@@ -4,7 +4,7 @@
 
 ### 本地构建与工具预览
 
-文本对比预览版基于完整的 text-compare-lite，源码、许可、上游版本与修改记录见 [接入说明](tools/text-compare-lite/README.ydd.md)。需要 Node.js 24 和 Hugo Extended。
+文本对比工具基于 text-compare-lite，源码、许可、上游版本与修改记录见接入说明。需要 Node.js 24 和 Hugo Extended。[接入说明](tools/text-compare-lite/README.ydd.md)
 
 ```sh
 npm --prefix tools/text-compare-lite ci --ignore-scripts
@@ -12,7 +12,7 @@ node scripts/build-text-compare.mjs
 hugo --minify --buildFuture
 ```
 
-`./serve.sh` 和部署流程会先构建工具。修改工具源码后重新运行构建脚本；生成的资源和 Hugo partial 不入库。预览入口为 `/tools/text-diff-preview/` 和 `/en/tools/text-diff-preview/`，原版继续保留。
+`./serve.sh` 和部署流程会先构建工具。修改工具源码后重新运行构建脚本。生成的资源和 Hugo partial 不入库。中英文入口分别是 `/tools/text-diff/` 和 `/en/tools/text-diff/`，旧预览地址会自动跳转。
 
 ### 站点导航维护
 
@@ -23,7 +23,7 @@ hugo --minify --buildFuture
 - [公共资源入口](layouts/partials/site-header-assets.html) 加载本地资源。[外观脚本](assets/js/site-header.js) 只处理菜单滚动和 `pref-theme` 外观偏好。普通页面的主题点击仍由 PaperMod 页脚负责，避免绑定两次。
 - 独立工具用 `dict "page" . "isolated" true` 调用导航及资源入口，由公共脚本接管主题点击；保留自己的 CSP、页面资源和计算逻辑，不引入博客的远程字体、评论或图表脚本。全屏演示等原有静态文件保持独立。
 
-修改后运行 `node --test tests/site-header.test.mjs tests/text-diff*.test.mjs`、`python3 -m unittest discover -s tests -p 'test_*.py'` 和 `hugo --minify --buildFuture`，并检查中英文页面、明暗模式及手机菜单。
+修改后运行 `node --test tests/*.test.mjs`、`python3 -m unittest discover -s tests -p 'test_*.py'` 和 `hugo --minify --buildFuture`，并检查中英文页面、明暗模式及手机菜单。
 
 <!--
 **Miss-you/miss-you** is a ✨ _special_ ✨ repository because its `README.md` (this file) appears on your GitHub profile.

@@ -1,0 +1,15 @@
+<!doctype html>
+<html lang="{{ with .Page }}{{ .Lang }}{{ else }}{{ site.Language.Lang }}{{ end }}">
+<head>
+  <meta charset="utf-8">
+  <title>{{ .Permalink }}</title>
+  <link rel="canonical" href="{{ .Permalink }}">
+  {{- if and .Page (eq .Page.Type "text-compare") }}
+    {{- /* Old comparison share links store both texts in the URL fragment. */}}
+    <script>location.replace({{ .Page.RelPermalink }} + location.search + location.hash);</script>
+    <noscript><meta http-equiv="refresh" content="0; url={{ .Page.RelPermalink }}"></noscript>
+  {{- else }}
+    <meta http-equiv="refresh" content="0; url={{ .Permalink }}">
+  {{- end }}
+</head>
+</html>

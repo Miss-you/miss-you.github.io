@@ -6,6 +6,6 @@ export default defineConfig({
   webServer: {
     cwd: fileURLToPath(new URL('../../', import.meta.url)),
     command: 'node scripts/build-text-compare.mjs && hugo --minify --buildFuture && python3 -m http.server 43871 --bind 127.0.0.1 --directory public',
-    url: 'http://127.0.0.1:43871/en/tools/text-diff-preview/', reuseExistingServer: false, timeout: 120_000,
+    url: 'http://127.0.0.1:43871/en/tools/text-diff/', reuseExistingServer: false, timeout: 120_000,
   },
 });

@@ -18,12 +18,11 @@
 <body>
   {{ partial "site-header.html" (dict "page" . "isolated" true) }}
   <section class="preview-intro" aria-labelledby="preview-title">
-    <div><p class="preview-eyebrow">{{ cond $en "LOCAL TOOLS / PREVIEW" "本地工具 / 预览版" }}</p><h1 id="preview-title">{{ .Title }}</h1></div>
-    <p>{{ cond $en "Edit, compare, and merge in your browser." "边编辑，边比较，逐处合并。" }} <a href="{{ "tools/text-diff/" | relLangURL }}">{{ cond $en "Basic version ↗" "基础版 ↗" }}</a></p>
+    <h1 id="preview-title">{{ .Title }}</h1>
   </section>
   <noscript><p class="preview-notice">{{ cond $en "Enable JavaScript to use this local comparison tool." "请启用 JavaScript，以使用浏览器本地对比工具。" }}</p></noscript>
   <p id="app-loading" class="preview-notice" role="status">{{ cond $en "Loading the local editor…" "正在加载本地编辑器…" }}</p>
   {{ partial "generated/text-compare/app.html" . }}
-  <details class="preview-notes"><summary>{{ cond $en "Privacy, file support and preview notes" "隐私、文件支持与预览说明" }}</summary>{{ .Content }}</details>
+  <details class="preview-notes"><summary>{{ cond $en "Privacy and supported files" "隐私与支持的文件" }}</summary>{{ .Content }}</details>
 </body>
 </html>

@@ -2,15 +2,15 @@ import { test, expect } from '@playwright/test';
 import { encodeShare } from '../src/share';
 import { defaultOptions } from '../src/normalize';
 
-const route = '/en/tools/text-diff-preview/';
+const route = '/en/tools/text-diff/';
 async function fill(page: import('@playwright/test').Page, a: string, b: string) {
   await page.locator('.cm-content').nth(0).fill(a);
   await page.locator('.cm-content').nth(1).fill(b);
 }
 
 test('Chinese character highlights, language routes, and theme preserve document state', async ({ page }) => {
-  await page.goto('/tools/text-diff-preview/');
-  await expect(page.locator('#preview-title')).toHaveText('文本对比 · 预览版');
+  await page.goto('/tools/text-diff/');
+  await expect(page.locator('#preview-title')).toHaveText('文本对比');
   await expect(page.locator('[data-view=unified]')).toHaveText('单栏');
   await fill(page, '今天计划发布旧文章。', '今天计划发布新文章。');
   await expect(page.locator('.cm-changedText').first()).toHaveText('旧');
@@ -20,7 +20,7 @@ test('Chinese character highlights, language routes, and theme preserve document
   await expect(page.locator('.cm-content').nth(0)).toHaveText('今天计划发布旧文章。');
   await page.click('#theme-toggle');
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
-  await expect(page.locator('.site-language-link')).toHaveAttribute('href', '/en/tools/text-diff-preview/');
+  await expect(page.locator('.site-language-link')).toHaveAttribute('href', '/en/tools/text-diff/');
 });
 
 test('default input is not written to local text storage or history', async ({ page }) => {
@@ -62,12 +62,22 @@ test('share links restore text locally and discard the fragment without external
   await page.goto(route + '#' + hash);
   await expect(page.locator('.cm-content').nth(0)).toContainText('<img src=x onerror=alert(1)>');
   await expect(page.locator('.cm-content').nth(1)).toContainText('<script>bad()</script>');
-  await expect(page).toHaveURL(/\/en\/tools\/text-diff-preview\/$/);
+  await expect(page).toHaveURL(/\/en\/tools\/text-diff\/$/);
   expect(requests.every(u => u.startsWith('http://127.0.0.1:43871/'))).toBe(true);
   expect(requests.some(u => u.includes('onerror') || u.includes('bad()'))).toBe(false);
   expect(errors).toEqual([]);
   expect(await page.evaluate(() => navigator.serviceWorker.getRegistrations().then(r => r.length))).toBe(0);
 });
+
+for (const prefix of ['', '/en']) {
+  test(`old ${prefix ? 'English' : 'Chinese'} share links still restore both texts`, async ({ page }) => {
+    const hash = encodeShare({ l: '原始内容', r: '修改后的内容', o: defaultOptions });
+    await page.goto(`${prefix}/tools/text-diff-preview/#${hash}`);
+    await expect(page).toHaveURL(`${prefix}/tools/text-diff/`);
+    await expect(page.locator('.cm-content').nth(0)).toHaveText('原始内容');
+    await expect(page.locator('.cm-content').nth(1)).toHaveText('修改后的内容');
+  });
+}
 
 test('merge, undo, collapse and patch download work in the final host', async ({ page }) => {
   await page.goto(route);
@@ -105,7 +115,7 @@ test('HTML report printing uses a local frame with escaped document content', as
 
 test('mobile uses unified view and keeps the document within viewport', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.goto('/tools/text-diff-preview/');
+  await page.goto('/tools/text-diff/');
   await expect(page.locator('.cm-content')).toHaveCount(1);
   await page.locator('.cm-content').fill('中文长段落。'.repeat(100));
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1)).toBe(true);
@@ -149,7 +159,7 @@ test('large Chinese input stays editable and preserves content through a view sw
 });
 
 test('local saving is explicit and reopens unchanged document data', async ({ page }) => {
-  await page.goto('/tools/text-diff-preview/');
+  await page.goto('/tools/text-diff/');
   await fill(page, 'Save 原始内容', 'Changed 修改内容');
   await page.click('#save-btn');
   const dialog = page.locator('dialog.modal-dialog');
@@ -213,5 +223,5 @@ test('copy link creates a reusable URL for the current language route', async ({
   await page.goto(link);
   await expect(page.locator('.cm-content').nth(0)).toContainText('share 原始文本');
   await expect(page.locator('.cm-content').nth(1)).toContainText('share 修改文本');
-  await expect(page).toHaveURL(/\/en\/tools\/text-diff-preview\/$/);
+  await expect(page).toHaveURL(/\/en\/tools\/text-diff\/$/);
 });

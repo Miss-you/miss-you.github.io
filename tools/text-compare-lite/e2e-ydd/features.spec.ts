@@ -45,7 +45,7 @@ const xlsx = (rows: string[][]) =>
   }));
 
 test("moved blocks are marked and the tag jumps to the other side", async ({ page }) => {
-  await page.goto("/en/tools/text-diff-preview/");
+  await page.goto("/en/tools/text-diff/");
   const block = "function one() {\n  return 1;\n}";
   await fill(page, `start\n${block}\nmiddle a\nmiddle b\nmiddle c\nend`, `start\nmiddle a\nmiddle b\nmiddle c\n${block}\nend`);
   await expect(page.locator("#summary")).toContainText("1 moved");
@@ -55,7 +55,7 @@ test("moved blocks are marked and the tag jumps to the other side", async ({ pag
 });
 
 test("character mode highlights single characters", async ({ page }) => {
-  await page.goto("/en/tools/text-diff-preview/");
+  await page.goto("/en/tools/text-diff/");
   await fill(page, "the quick fox", "the quack fox");
   await expect(page.locator(".cm-changedText").first()).toHaveText("i");
   await page.click("#options-btn");
@@ -66,7 +66,7 @@ test("character mode highlights single characters", async ({ page }) => {
 });
 
 test("ignore patterns hide timestamp differences", async ({ page }) => {
-  await page.goto("/en/tools/text-diff-preview/");
+  await page.goto("/en/tools/text-diff/");
   await fill(page, "2026-01-01 10:00:00 job ok", "2026-02-02 11:11:11 job ok");
   await expect(page.locator("#summary")).not.toContainText("identical");
   await page.click("#options-btn");
@@ -77,7 +77,7 @@ test("ignore patterns hide timestamp differences", async ({ page }) => {
 });
 
 test("data view compares JSON by structure", async ({ page }) => {
-  await page.goto("/en/tools/text-diff-preview/");
+  await page.goto("/en/tools/text-diff/");
   await fill(page, '{"b": 1, "a": {"x": true}}', '{"a": {"x": false}, "b": 1, "c": [1]}');
   await page.click("[data-view=data]");
   const panel = page.locator("#data-panel");
@@ -87,7 +87,7 @@ test("data view compares JSON by structure", async ({ page }) => {
 });
 
 test("data view compares CSV rows by key", async ({ page }) => {
-  await page.goto("/en/tools/text-diff-preview/");
+  await page.goto("/en/tools/text-diff/");
   await fill(page, "id,name\n1,Ann\n2,Bob", "id,name\n2,Rob\n1,Ann\n3,Cy");
   await page.click("[data-view=data]");
   const panel = page.locator("#data-panel");
@@ -97,7 +97,7 @@ test("data view compares CSV rows by key", async ({ page }) => {
 });
 
 test("opens PDF files as text and turns on document mode", async ({ page, browser }) => {
-  await page.goto("/en/tools/text-diff-preview/");
+  await page.goto("/en/tools/text-diff/");
   await page.click("#options-btn");
   await page.check("input[name=gran][value=word]");
   await page.click("#options-btn");
@@ -109,7 +109,7 @@ test("opens PDF files as text and turns on document mode", async ({ page, browse
 });
 
 test("opens Word and Excel files", async ({ page }) => {
-  await page.goto("/en/tools/text-diff-preview/");
+  await page.goto("/en/tools/text-diff/");
   await page.setInputFiles("#file-a", { name: "a.docx", mimeType: "application/octet-stream", buffer: docx(["Hello", "World"]) });
   await expect(page.locator(".cm-content").nth(0)).toContainText("World");
   await page.setInputFiles("#file-b", { name: "b.xlsx", mimeType: "application/octet-stream", buffer: xlsx([["id", "v"], ["1", "x"]]) });
@@ -118,7 +118,7 @@ test("opens Word and Excel files", async ({ page }) => {
 });
 
 test("compares images with a pixel difference view", async ({ page, browser }) => {
-  await page.goto("/en/tools/text-diff-preview/");
+  await page.goto("/en/tools/text-diff/");
   await page.setInputFiles("#file-a", { name: "a.png", mimeType: "image/png", buffer: await makePng(browser, "#d00") });
   await page.setInputFiles("#file-b", { name: "b.png", mimeType: "image/png", buffer: await makePng(browser, "#00d") });
   await expect(page.locator("#image-panel")).toBeVisible();
@@ -132,7 +132,7 @@ test("compares images with a pixel difference view", async ({ page, browser }) =
 });
 
 test("exports a report", async ({ page }) => {
-  await page.goto("/en/tools/text-diff-preview/");
+  await page.goto("/en/tools/text-diff/");
   await fill(page, "one\ntwo", "one\n2");
   await page.click("#export-btn");
   const download = page.waitForEvent("download");
@@ -144,7 +144,7 @@ test("exports a report", async ({ page }) => {
 });
 
 test("footer links to the code and the author", async ({ page }) => {
-  await page.goto("/en/tools/text-diff-preview/");
+  await page.goto("/en/tools/text-diff/");
   await expect(page.locator(".site-footer a[href*=\"Miss-you/miss-you.github.io\"]")).toHaveAttribute("href", "https://github.com/Miss-you/miss-you.github.io/tree/main/tools/text-compare-lite");
   await expect(page.locator(".site-footer a", { hasText: "James Patton" })).toHaveAttribute("href", "https://jamesclaypatton.com");
 });

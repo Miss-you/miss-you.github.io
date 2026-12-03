@@ -4,6 +4,7 @@ from pathlib import Path
 import subprocess
 import tempfile
 import unittest
+from urllib.parse import urlparse
 
 REPO = Path(__file__).resolve().parents[1]
 
@@ -18,10 +19,10 @@ class Tags(HTMLParser):
         self.tags.append((tag, dict(attrs)))
 
 
-class TextComparePreview(unittest.TestCase):
+class TextCompare(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.temp = tempfile.TemporaryDirectory(prefix='ydd-compare-preview-')
+        cls.temp = tempfile.TemporaryDirectory(prefix='ydd-compare-')
         cls.addClassCleanup(cls.temp.cleanup)
         cls.output = Path(cls.temp.name)
         subprocess.run(['hugo', '--minify', '--buildFuture', '--destination', str(cls.output)],
@@ -30,8 +31,8 @@ class TextComparePreview(unittest.TestCase):
     def test_complete_app_is_available_in_both_languages(self):
         for prefix, label in [('', '文本对比'), ('en/', 'Text compare')]:
             with self.subTest(prefix=prefix):
-                path = self.output / prefix / 'tools/text-diff-preview/index.html'
-                self.assertTrue(path.is_file(), 'new preview route must render')
+                path = self.output / prefix / 'tools/text-diff/index.html'
+                self.assertTrue(path.is_file(), 'comparison tool must render')
                 html = path.read_text()
                 tags = Tags(html).tags
                 ids = {attrs.get('id') for _, attrs in tags}
@@ -48,12 +49,24 @@ class TextComparePreview(unittest.TestCase):
                     if tag in ('script', 'link') and (url := attrs.get('src', attrs.get('href', ''))).startswith('/assets/'):
                         self.assertTrue((self.output / url.lstrip('/')).is_file(), url)
 
-    def test_tools_link_preview_and_keep_basic_tool(self):
+    def test_tools_link_to_one_comparator(self):
         for prefix in ['', 'en/']:
-            html = (self.output / prefix / 'tools/index.html').read_text()
-            self.assertIn(f'/{prefix}tools/text-diff-preview/', html)
-            self.assertIn(f'/{prefix}tools/text-diff/', html)
-            self.assertTrue((self.output / prefix / 'tools/text-diff/index.html').is_file())
+            with self.subTest(prefix=prefix):
+                html = (self.output / prefix / 'tools/index.html').read_text()
+                base = f'/{prefix}tools/text-diff'
+                links = [attrs['href'] for tag, attrs in Tags(html).tags
+                         if tag == 'a' and attrs.get('href', '').startswith(base)]
+                self.assertEqual(links, [base + '/'])
+
+    def test_preview_routes_point_to_the_matching_language(self):
+        for prefix in ['', 'en/']:
+            with self.subTest(prefix=prefix):
+                html = (self.output / prefix / 'tools/text-diff-preview/index.html').read_text()
+                tags = Tags(html).tags
+                canonical = next(attrs['href'] for tag, attrs in tags
+                                 if tag == 'link' and attrs.get('rel') == 'canonical')
+                self.assertEqual(urlparse(canonical).path, f'/{prefix}tools/text-diff/')
+                self.assertFalse(any(attrs.get('id') == 'editor' for _, attrs in tags))
 
 
 if __name__ == '__main__':

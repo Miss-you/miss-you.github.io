@@ -1,15 +1,18 @@
 ---
-title: "Text diff"
-description: "Compare text locally in your browser, with aligned lines and character highlights. No uploads or account needed."
+title: "Text compare"
+description: "Compare and edit text, code and data locally, with character highlights, merging, file imports and reports."
 lang: en
-type: text-diff
+type: text-compare
+aliases: ["/en/tools/text-diff-preview/"]
 comments: false
 ---
 
-Text is processed only by this page and its local background worker. It is never sent to a server or written to URLs, browser storage, or logs. Only clicking Copy writes text to your clipboard. Leaving or refreshing this page clears the tool's text.
+This tool is based on text-compare-lite. Comparing happens in your browser; text and files are not uploaded. The page loads local resources and has no analytics. History and reopening text are off by default. Preferences are stored locally; text is stored only when you save explicitly or enable history or reopening. Delete saved items in the Library.
 
-Each side accepts up to 200,000 UTF-16 units and 3,000 lines. CRLF and CR line endings are treated as LF. A final newline participates in comparison. “Ignore spaces and tabs” ignores spaces and tabs within each line, not line breaks.
+Copy link compresses both texts into the URL fragment after `#` and writes the link to your clipboard. Anyone with the complete link can read the content. This is not encrypted sharing.
 
-This page loads only local static assets, with no third-party scripts, fonts or comments. HTML, code and URLs in your text are displayed literally. Large changes or long lines may receive whole-region highlights; a notice explains this. Comparisons stop after 5 seconds. Shorten the input to retry.
+Supports text, code, JSON, CSV/TSV and text extracted from Word (.docx), Excel (.xlsx) and PDF. Document mode does not compare layout, PDFs have no OCR, and image comparison works on pixels. Convert legacy Chinese encodings to UTF-8 first. Large files or extensive changes may reduce diff precision and remain subject to browser limits.
 
-These measures reduce common injection and content disclosure risks; they do not guarantee absolute security. Your browser, extensions, device and website hosting remain trust boundaries. This page's CSP does not replace server response headers or site security maintenance.
+Custom ignore patterns use RE2 syntax; backreferences and lookahead are unsupported and reported. Switching views preserves text. Unsaved text is lost when the page closes or reloads, so copy or download work you need to keep.
+
+[Upstream](https://github.com/JamesClayPatton/text-compare-lite) · [Source and build instructions for this modified version](https://github.com/Miss-you/miss-you.github.io/tree/main/tools/text-compare-lite). Tool code is under GNU AGPL-3.0, with credit to James Patton.

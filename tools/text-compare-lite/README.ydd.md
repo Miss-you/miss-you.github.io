@@ -1,8 +1,8 @@
-# YDD text comparison preview
+# YDD text comparison tool
 
 This is a modified copy of [text-compare-lite](https://github.com/JamesClayPatton/text-compare-lite), by James Patton, imported from commit `f61842553d4ecc58682bf31c9c1d54ed3e29526b` on 2026-11-10. It retains the complete comparison application, with its original GNU AGPL-3.0 LICENSE and NOTICE. This notice applies to the tool; it does not change the licensing of unrelated blog content.
 
-Live routes: [中文](https://yousali.com/tools/text-diff-preview/) · [English](https://yousali.com/en/tools/text-diff-preview/). The existing basic comparator stays at `/tools/text-diff/` and its English route.
+The previous preview URLs redirect to the matching language and preserve the fragment in saved share links. [中文](https://yousali.com/tools/text-diff/) · [English](https://yousali.com/en/tools/text-diff/)
 
 ## Build and develop
 
@@ -20,7 +20,7 @@ The build script produces ignored local assets at `static/assets/text-compare/` 
 
 ## Local changes
 
-- Hugo hosts the app with shared site navigation, appearance and language routes; tool pages link back to the basic comparator.
+- Hugo hosts the app with shared site navigation, appearance and language routes.
 - Chinese interface strings are translated explicitly, without translating user documents, filenames or saved titles.
 - Character highlights and wrapping default on. Text history/reopening default off. Preferences and explicit saves use a YDD-specific local storage namespace. Share links contain readable text in their fragment; sharing is an explicit action and is not encryption.
 - Editor view/option changes preserve undo history and selection. Unified original-document changes also participate in undo.

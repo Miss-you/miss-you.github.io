@@ -6,15 +6,9 @@ lang = "en"
 +++
 
 <div class="tool-card">
-  <h2>Text compare · Preview</h2>
-  <p>Edit and merge live, switch between split and unified views, import files and export reports. Also compares JSON, documents and images. Local processing; automatic text saving is off by default.</p>
-  <p><a class="cursor-btn" href="/en/tools/text-diff-preview/">Open preview ↗</a></p>
-</div>
-
-<div class="tool-card">
-  <h2>Text diff</h2>
-  <p>Compare two texts side by side, with line and character highlights. All comparison happens in your browser. Text is never uploaded or automatically saved.</p>
-  <p><a class="cursor-btn" href="/en/tools/text-diff/">Open text diff ↗</a></p>
+  <h2>Text compare</h2>
+  <p>Edit and merge live, switch between split and unified views, import files and export reports. Also compares JSON, documents and images. Comparison runs locally in your browser, with automatic text saving off by default.</p>
+  <p><a class="cursor-btn" href="/en/tools/text-diff/">Open text compare ↗</a></p>
 </div>
 
 <div class="tool-card">

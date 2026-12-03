@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test';
 
-const route = '/en/tools/text-diff-preview/';
+const route = '/en/tools/text-diff/';
 async function fill(page: import('@playwright/test').Page, a = '旧内容', b = '新内容') {
   const editors = page.locator('.cm-content');
   await editors.nth(0).fill(a);

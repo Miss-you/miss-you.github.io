@@ -77,7 +77,7 @@ class SiteHeaderAcceptance(unittest.TestCase):
         return Header((self.output / path / 'index.html').read_text())
 
     def test_same_navigation_and_brand_across_every_site_section(self):
-        routes = ['', 'tools', 'tools/text-diff', 'tools/text-diff-preview', 'kb', 'kb/writing-notes',
+        routes = ['', 'tools', 'tools/text-diff', 'kb', 'kb/writing-notes',
                   'stories', 'subscribe', 'posts/20261109-header-probe', 'archives', 'tags', 'categories', 'lab']
         expected = ['归档', '标签', '知识库', '一千零一夜', '实验室', '会议', '工具', 'RSS', 'GitHub']
         for route in routes:
@@ -148,6 +148,14 @@ class SiteHeaderAcceptance(unittest.TestCase):
             self.assertIsNotNone(header, route)
             self.assertNotIn('<script', header.group())
             self.assertIsNone(re.search(r'\son[a-z]+=', header.group()))
+
+    def test_shared_header_only_persists_appearance_and_never_collects_text(self):
+        source = (REPO / 'assets/js/site-header.js').read_text()
+        for pattern in [r'\bfetch\s*\(', r'XMLHttpRequest', r'sendBeacon', r'WebSocket', r'\.value\b',
+                        r'innerHTML', r'textContent', r'textarea', r'left-input', r'right-input', r'document\.cookie']:
+            self.assertIsNone(re.search(pattern, source), pattern)
+        keys = re.findall(r'localStorage\.(?:getItem|setItem)\([\'\"]([^\'\"]+)', source)
+        self.assertEqual(keys, ['pref-theme', 'pref-theme'])
 
     def test_subpath_deployment_keeps_subscription_and_feeds_under_the_base_path(self):
         for prefix in ['', 'en/']:
