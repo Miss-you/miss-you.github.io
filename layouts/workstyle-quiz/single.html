@@ -94,7 +94,7 @@
       </article>
 
       <div class="result-actions">
-        <button type="button" class="primary btn-block" id="btn-download">保存专属企鹅海报 (PNG) <span aria-hidden="true">↓</span></button>
+        <button type="button" class="primary btn-block" id="btn-download">生成专属分享海报 <span aria-hidden="true">↗</span></button>
         <div class="result-actions-sub">
           <button type="button" id="btn-copy">复制发群吐槽</button>
           <button type="button" id="btn-retake">重新测一次</button>
@@ -199,5 +199,24 @@
       <span id="variant-badge">YDD / WORKSTYLE QUIZ</span>
     </footer>
   </main>
+
+  <div id="poster-modal" class="poster-modal" role="dialog" aria-modal="true" aria-labelledby="poster-modal-tip" hidden>
+    <div class="poster-modal-backdrop" id="poster-modal-backdrop"></div>
+    <div class="poster-modal-dialog">
+      <div class="poster-modal-head">
+        <p id="poster-modal-tip" class="poster-modal-tip">长按下方海报 → 直接转发给群友或保存相册</p>
+        <button type="button" id="btn-poster-close" class="poster-close-btn" aria-label="关闭预览">×</button>
+      </div>
+      <div class="poster-modal-body">
+        <img id="poster-preview-img" class="poster-preview-img" src="" alt="专属职场兵种企鹅海报">
+      </div>
+      <div class="poster-modal-actions">
+        <button type="button" id="btn-poster-copy-img" class="primary" hidden>复制图片发群</button>
+        <button type="button" id="btn-poster-native-share" class="primary" hidden>调用系统分享</button>
+        <button type="button" id="btn-poster-download">下载 PNG</button>
+      </div>
+      <span id="poster-modal-status" class="action-status" role="status" aria-live="polite"></span>
+    </div>
+  </div>
 </body>
 </html>

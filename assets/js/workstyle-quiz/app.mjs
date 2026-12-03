@@ -16,7 +16,10 @@ const state = {
   result: null,
   quizStartedAt: 0,
   stepEnteredAt: 0,
-  sentFeedback: {}
+  sentFeedback: {},
+  posterBlob: null,
+  posterDataUrl: "",
+  posterFilename: ""
 };
 
 const el = {
@@ -59,7 +62,16 @@ const el = {
   btnRetake: document.getElementById("btn-retake"),
   actionStatus: document.getElementById("action-status"),
   feedbackThanks: document.getElementById("feedback-thanks"),
-  variantBadge: document.getElementById("variant-badge")
+  variantBadge: document.getElementById("variant-badge"),
+  posterModal: document.getElementById("poster-modal"),
+  posterBackdrop: document.getElementById("poster-modal-backdrop"),
+  posterTip: document.getElementById("poster-modal-tip"),
+  posterImg: document.getElementById("poster-preview-img"),
+  posterStatus: document.getElementById("poster-modal-status"),
+  btnPosterClose: document.getElementById("btn-poster-close"),
+  btnPosterCopyImg: document.getElementById("btn-poster-copy-img"),
+  btnPosterNativeShare: document.getElementById("btn-poster-native-share"),
+  btnPosterDownload: document.getElementById("btn-poster-download")
 };
 
 function getQuizHint(idx, total) {
@@ -465,7 +477,10 @@ async function downloadCardPng() {
         accentSoft: "#f7eae5"
       };
 
-  const avatarImg = await loadImage(archetype.image);
+  const [avatarImg, qrImg] = await Promise.all([
+    loadImage(archetype.image),
+    loadImage("/assets/workstyle-quiz/qr-quiz.png")
+  ]);
 
   const W = 1080;
   const pad = 52;
@@ -487,6 +502,7 @@ async function downloadCardPng() {
   const splitBoxH = Math.max(330, rightPanelH);
 
   const artSize = 500;
+  const footerH = qrImg ? 156 : 74;
   const H = Math.round(
     pad * 2 +
     56 + // eyebrow
@@ -497,7 +513,7 @@ async function downloadCardPng() {
     28 + mottoBoxH +
     24 + 40 + // tags
     28 + splitBoxH +
-    74 // footer
+    footerH
   );
 
   const canvas = document.createElement("canvas");
@@ -663,26 +679,144 @@ async function downloadCardPng() {
   ctx.font = `400 22px ${sans}`;
   drawWrappedLines(ctx, pitLines, rx, ry, 32, false);
 
-  // Footer
-  const footerY = H - pad - 34;
-  ctx.textAlign = "center";
-  ctx.fillStyle = palette.muted;
-  ctx.font = `500 20px ${mono}`;
-  ctx.fillText("测测你是陆军还是海军 → yousali.com/tools/workstyle-quiz/", W / 2, footerY);
+  // Footer with Offline QR Code for WeChat Group Sharing
+  if (qrImg) {
+    const fTop = y + splitBoxH + 24;
+    const qrBox = 112;
+    const qrX = x + innerW - qrBox;
+    const qrY = fTop;
 
-  canvas.toBlob((blob) => {
-    if (!blob) return;
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = `职场作战风格-${archetype.name}.png`;
-    document.body.appendChild(a);
-    a.click();
-    a.remove();
+    ctx.textAlign = "left";
+    ctx.fillStyle = palette.text;
+    ctx.font = `700 25px ${sans}`;
+    ctx.fillText("长按扫码，测测你该上船还是守土", x, fTop + 44);
+    ctx.fillStyle = palette.muted;
+    ctx.font = `500 19px ${mono}`;
+    ctx.fillText("陆军守盘 vs 海军上船 · yousali.com/tools/workstyle-quiz/", x, fTop + 82);
+
+    ctx.fillStyle = "#ffffff";
+    ctx.strokeStyle = palette.border;
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.roundRect(qrX, qrY, qrBox, qrBox, 14);
+    ctx.fill();
+    ctx.stroke();
+    ctx.drawImage(qrImg, qrX + 6, qrY + 6, qrBox - 12, qrBox - 12);
+  } else {
+    const footerY = H - pad - 34;
+    ctx.textAlign = "center";
+    ctx.fillStyle = palette.muted;
+    ctx.font = `500 20px ${mono}`;
+    ctx.fillText("测测你是陆军还是海军 → yousali.com/tools/workstyle-quiz/", W / 2, footerY);
+  }
+
+  const filename = `职场作战风格-${archetype.name}.png`;
+  const dataUrl = canvas.toDataURL("image/png");
+  const blob = await new Promise((resolve) => canvas.toBlob(resolve, "image/png"));
+
+  state.posterDataUrl = dataUrl;
+  state.posterBlob = blob;
+  state.posterFilename = filename;
+
+  openPosterModal(archetype.id);
+}
+
+function openPosterModal(archetypeId) {
+  if (!el.posterModal || !state.posterDataUrl) return;
+  const ua = navigator.userAgent || "";
+  const isWeChat = /MicroMessenger/i.test(ua);
+  const isMobile = /Android|iPhone|iPad|iPod|Mobile/i.test(ua);
+
+  el.posterImg.src = state.posterDataUrl;
+  el.posterStatus.textContent = "";
+
+  if (isWeChat) {
+    el.posterTip.textContent = "长按下方海报 → 直接转发给群友或保存相册";
+  } else if (isMobile) {
+    el.posterTip.textContent = "长按海报保存，或点下方按钮直接分享";
+  } else {
+    el.posterTip.textContent = "点「复制图片发群」可直接粘贴到微信，或下载 PNG";
+  }
+
+  const canCopyImg =
+    !isWeChat &&
+    Boolean(state.posterBlob) &&
+    Boolean(navigator.clipboard && typeof navigator.clipboard.write === "function" && typeof window.ClipboardItem !== "undefined");
+  el.btnPosterCopyImg.hidden = !canCopyImg;
+
+  let canNativeShare = false;
+  if (!isWeChat && isMobile && state.posterBlob && typeof navigator.canShare === "function") {
+    try {
+      const f = new File([state.posterBlob], state.posterFilename, { type: "image/png" });
+      canNativeShare = navigator.canShare({ files: [f] });
+    } catch {
+      canNativeShare = false;
+    }
+  }
+  el.btnPosterNativeShare.hidden = !canNativeShare;
+  el.btnPosterDownload.hidden = isWeChat;
+
+  el.posterModal.hidden = false;
+  document.body.style.overflow = "hidden";
+  el.actionStatus.textContent = isWeChat ? "海报已生成，长按图片直接转发进群" : "海报已生成，可复制或下载分享";
+  tracker.track("quiz_share", { meta: { action: "open_poster", archetype: archetypeId } });
+}
+
+function closePosterModal() {
+  if (!el.posterModal || el.posterModal.hidden) return;
+  el.posterModal.hidden = true;
+  document.body.style.overflow = "";
+}
+
+function triggerPosterDownload() {
+  if (!state.posterBlob && !state.posterDataUrl) return;
+  const url = state.posterBlob ? URL.createObjectURL(state.posterBlob) : state.posterDataUrl;
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = state.posterFilename || "职场作战风格海报.png";
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  if (state.posterBlob) {
     setTimeout(() => URL.revokeObjectURL(url), 4000);
-    el.actionStatus.textContent = "已保存专属企鹅海报 (PNG)";
-    tracker.track("quiz_share", { meta: { action: "download", archetype: archetype.id } });
-  }, "image/png");
+  }
+  el.posterStatus.textContent = "已触发下载 PNG 海报";
+  if (state.result) {
+    tracker.track("quiz_share", { meta: { action: "download", archetype: state.result.archetype.id } });
+  }
+}
+
+async function copyPosterImage() {
+  if (!state.posterBlob || !navigator.clipboard || typeof window.ClipboardItem === "undefined") return;
+  try {
+    await navigator.clipboard.write([new window.ClipboardItem({ "image/png": state.posterBlob })]);
+    el.posterStatus.textContent = "已复制图片，去微信群直接粘贴即可";
+    if (state.result) {
+      tracker.track("quiz_share", { meta: { action: "copy_image", archetype: state.result.archetype.id } });
+    }
+  } catch {
+    el.posterStatus.textContent = "当前浏览器不支持直接复制图片，请右键复制或下载 PNG";
+  }
+}
+
+async function nativeSharePoster() {
+  if (!state.posterBlob || typeof navigator.share !== "function") return;
+  try {
+    const file = new File([state.posterBlob], state.posterFilename, { type: "image/png" });
+    await navigator.share({
+      title: `我的职场兵种：${state.result?.archetype?.name || ""}`,
+      text: "测测你是陆军还是海军",
+      files: [file]
+    });
+    el.posterStatus.textContent = "已调起系统分享";
+    if (state.result) {
+      tracker.track("quiz_share", { meta: { action: "native_share", archetype: state.result.archetype.id } });
+    }
+  } catch (err) {
+    if (err && err.name !== "AbortError") {
+      el.posterStatus.textContent = "系统分享未完成，可直接长按海报保存";
+    }
+  }
 }
 
 async function copySummaryText() {
@@ -756,6 +890,11 @@ function bindEvents() {
   });
 
   el.btnDownload.addEventListener("click", downloadCardPng);
+  el.btnPosterClose?.addEventListener("click", closePosterModal);
+  el.posterBackdrop?.addEventListener("click", closePosterModal);
+  el.btnPosterDownload?.addEventListener("click", triggerPosterDownload);
+  el.btnPosterCopyImg?.addEventListener("click", copyPosterImage);
+  el.btnPosterNativeShare?.addEventListener("click", nativeSharePoster);
   el.btnCopy.addEventListener("click", copySummaryText);
   el.btnRetake.addEventListener("click", () => {
     state.answers = Array(ACTIVE_QUESTIONS.length).fill(null);
@@ -787,6 +926,10 @@ function bindEvents() {
   });
 
   document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape" && el.posterModal && !el.posterModal.hidden) {
+      closePosterModal();
+      return;
+    }
     if (state.view !== "quiz") return;
     const key = e.key.toLowerCase();
     const map = { "1": 0, "2": 1, "3": 2, "4": 3, a: 0, b: 1, c: 2, d: 3 };
