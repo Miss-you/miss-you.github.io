@@ -1,5 +1,7 @@
-import { QUESTIONS } from "./data.mjs";
+import { ARCHETYPES, QUESTIONS } from "./data.mjs";
 import { calculateResult } from "./scoring.mjs";
+
+const ARCHETYPE_BY_ID = Object.fromEntries(ARCHETYPES.map((a) => [a.id, a]));
 
 const state = {
   view: "landing", // landing | quiz | result
@@ -22,16 +24,24 @@ const el = {
   quizHint: document.getElementById("quiz-hint"),
   btnPrev: document.getElementById("btn-prev"),
   btnNext: document.getElementById("btn-next"),
-  resEmblem: document.getElementById("result-emblem"),
   resAvatar: document.getElementById("result-avatar"),
+  resBubble: document.getElementById("result-bubble"),
   resStage: document.getElementById("result-stage"),
   resTitle: document.getElementById("result-title"),
   resSubtitle: document.getElementById("result-subtitle"),
   resMotto: document.getElementById("result-motto"),
-  resCatchphrase: document.getElementById("result-catchphrase"),
   resSummary: document.getElementById("result-summary"),
   resTags: document.getElementById("result-tags"),
+  radarChart: document.getElementById("radar-chart"),
   spectrumList: document.getElementById("spectrum-list"),
+  partnerAvatar: document.getElementById("partner-avatar"),
+  partnerName: document.getElementById("partner-name"),
+  partnerStage: document.getElementById("partner-stage"),
+  partnerNote: document.getElementById("partner-note"),
+  clashAvatar: document.getElementById("clash-avatar"),
+  clashName: document.getElementById("clash-name"),
+  clashStage: document.getElementById("clash-stage"),
+  clashNote: document.getElementById("clash-note"),
   resStrengths: document.getElementById("result-strengths"),
   resPitfalls: document.getElementById("result-pitfalls"),
   resReadings: document.getElementById("result-readings"),
@@ -113,18 +123,67 @@ function selectOption(optIdx) {
   el.btnNext.disabled = false;
 }
 
+function renderRadarSvg(scores) {
+  const cx = 200;
+  const cy = 142;
+  const r = 86;
+  const axes = [
+    { key: "stage", label: "闯新坑", dx: 0, dy: -1, tx: cx, ty: 26, anchor: "middle" },
+    { key: "decision", label: "先试错", dx: 1, dy: 0, tx: cx + r + 12, ty: cy + 4, anchor: "start" },
+    { key: "influence", label: "亲自下场", dx: 0, dy: 1, tx: cx, ty: cy + r + 26, anchor: "middle" },
+    { key: "payoff", label: "重注大事", dx: -1, dy: 0, tx: cx - r - 12, ty: cy + 4, anchor: "end" }
+  ];
+
+  const rings = [0.25, 0.5, 0.75, 1]
+    .map((scale) => {
+      const pts = axes.map((a) => `${cx + a.dx * r * scale},${cy + a.dy * r * scale}`).join(" ");
+      return `<polygon points="${pts}" fill="none" stroke="var(--border)" stroke-width="${scale === 1 ? 1.5 : 1}" stroke-dasharray="${scale === 1 ? "" : "3 3"}"/>`;
+    })
+    .join("");
+
+  const spokes = axes
+    .map((a) => `<line x1="${cx}" y1="${cy}" x2="${cx + a.dx * r}" y2="${cy + a.dy * r}" stroke="var(--border)" stroke-width="1"/>`)
+    .join("");
+
+  const dataCoords = axes.map((a) => {
+    const v = Math.max(14, scores[a.key]) / 100;
+    return { x: cx + a.dx * r * v, y: cy + a.dy * r * v, val: scores[a.key] };
+  });
+
+  const dataPts = dataCoords.map((p) => `${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(" ");
+  const dots = dataCoords
+    .map((p) => `<circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="5" fill="var(--accent)" stroke="var(--surface)" stroke-width="2"/>`)
+    .join("");
+
+  const labels = axes
+    .map((a) => {
+      const val = scores[a.key];
+      return `<text x="${a.tx}" y="${a.ty}" text-anchor="${a.anchor}" fill="var(--text)" font-size="12" font-weight="600">${a.label} <tspan fill="var(--accent)" font-family="var(--mono)">${val}%</tspan></text>`;
+    })
+    .join("");
+
+  return `<svg viewBox="0 0 400 284" xmlns="http://www.w3.org/2000/svg">
+    <circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="var(--border)" stroke-width="1" stroke-opacity="0.45"/>
+    ${rings}
+    ${spokes}
+    <polygon points="${dataPts}" fill="var(--accent)" fill-opacity="0.22" stroke="var(--accent)" stroke-width="2.5" stroke-linejoin="round"/>
+    ${dots}
+    ${labels}
+  </svg>`;
+}
+
 function renderResult() {
   const res = calculateResult(state.answers);
   state.result = res;
-  const { archetype, spectrum } = res;
+  const { archetype, scores, spectrum } = res;
 
   el.resAvatar.src = archetype.image;
   el.resAvatar.alt = archetype.imageAlt;
+  el.resBubble.textContent = `“${archetype.bubble}”`;
   el.resStage.textContent = archetype.bestStage;
   el.resTitle.textContent = archetype.name;
   el.resSubtitle.textContent = archetype.english;
   el.resMotto.textContent = `“${archetype.motto}”`;
-  el.resCatchphrase.textContent = archetype.catchphrase;
   el.resSummary.textContent = archetype.summary;
 
   el.resTags.innerHTML = "";
@@ -134,6 +193,8 @@ function renderResult() {
     span.textContent = `# ${tag}`;
     el.resTags.appendChild(span);
   }
+
+  el.radarChart.innerHTML = renderRadarSvg(scores);
 
   el.spectrumList.innerHTML = "";
   for (const dim of spectrum) {
@@ -184,6 +245,24 @@ function renderResult() {
     el.spectrumList.appendChild(item);
   }
 
+  // Compatibility cards
+  const partner = ARCHETYPE_BY_ID[archetype.bestPartner.id];
+  const clash = ARCHETYPE_BY_ID[archetype.clashWith.id];
+  if (partner) {
+    el.partnerAvatar.src = partner.image;
+    el.partnerAvatar.alt = partner.name;
+    el.partnerName.textContent = partner.name;
+    el.partnerStage.textContent = partner.bestStage.replace("最适配：", "");
+    el.partnerNote.textContent = archetype.bestPartner.note;
+  }
+  if (clash) {
+    el.clashAvatar.src = clash.image;
+    el.clashAvatar.alt = clash.name;
+    el.clashName.textContent = clash.name;
+    el.clashStage.textContent = clash.bestStage.replace("最适配：", "");
+    el.clashNote.textContent = archetype.clashWith.note;
+  }
+
   el.resStrengths.innerHTML = "";
   for (const s of archetype.strengths) {
     const li = document.createElement("li");
@@ -216,17 +295,19 @@ function renderResult() {
 
 function measureWrappedLines(ctx, text, maxWidth, maxLines = 4) {
   const chars = Array.from(text);
+  const noLineStart = new Set(["，", "。", "、", "；", "：", "！", "？", "》", "”", "」", "）"]);
   const lines = [];
   let line = "";
   for (let i = 0; i < chars.length; i++) {
-    const test = line + chars[i];
-    if (ctx.measureText(test).width > maxWidth && line.length > 0) {
+    const ch = chars[i];
+    const test = line + ch;
+    if (ctx.measureText(test).width > maxWidth && line.length > 0 && !noLineStart.has(ch)) {
       if (lines.length + 1 >= maxLines) {
         lines.push(line.slice(0, -1) + "…");
         return lines;
       }
       lines.push(line);
-      line = chars[i];
+      line = ch;
     } else {
       line = test;
     }
@@ -235,10 +316,15 @@ function measureWrappedLines(ctx, text, maxWidth, maxLines = 4) {
   return lines;
 }
 
-function drawWrappedLines(ctx, lines, x, y, lineHeight) {
+function drawWrappedLines(ctx, lines, x, y, lineHeight, centered = false) {
   let currentY = y;
   for (const l of lines) {
-    ctx.fillText(l, x, currentY);
+    if (centered) {
+      const w = ctx.measureText(l).width;
+      ctx.fillText(l, x - w / 2, currentY);
+    } else {
+      ctx.fillText(l, x, currentY);
+    }
     currentY += lineHeight;
   }
   return currentY;
@@ -253,27 +339,108 @@ function loadImage(src) {
   });
 }
 
+function drawCanvasRadar(ctx, cx, cy, r, scores, palette, sans) {
+  const axes = [
+    { key: "stage", label: "闯新坑", dx: 0, dy: -1, ox: 0, oy: -16, align: "center" },
+    { key: "decision", label: "先试错", dx: 1, dy: 0, ox: 12, oy: 6, align: "left" },
+    { key: "influence", label: "亲自下场", dx: 0, dy: 1, ox: 0, oy: 26, align: "center" },
+    { key: "payoff", label: "重注大事", dx: -1, dy: 0, ox: -12, oy: 6, align: "right" }
+  ];
+
+  // Outer subtle circle
+  ctx.strokeStyle = palette.border;
+  ctx.lineWidth = 1.5;
+  ctx.beginPath();
+  ctx.arc(cx, cy, r, 0, Math.PI * 2);
+  ctx.stroke();
+
+  // Concentric diamonds
+  for (const scale of [0.25, 0.5, 0.75, 1]) {
+    ctx.beginPath();
+    axes.forEach((a, i) => {
+      const px = cx + a.dx * r * scale;
+      const py = cy + a.dy * r * scale;
+      if (i === 0) ctx.moveTo(px, py);
+      else ctx.lineTo(px, py);
+    });
+    ctx.closePath();
+    ctx.strokeStyle = palette.border;
+    ctx.lineWidth = scale === 1 ? 2 : 1;
+    ctx.stroke();
+  }
+
+  // Spokes
+  for (const a of axes) {
+    ctx.beginPath();
+    ctx.moveTo(cx, cy);
+    ctx.lineTo(cx + a.dx * r, cy + a.dy * r);
+    ctx.strokeStyle = palette.border;
+    ctx.lineWidth = 1;
+    ctx.stroke();
+  }
+
+  // Data polygon
+  const pts = axes.map((a) => {
+    const v = Math.max(14, scores[a.key]) / 100;
+    return { x: cx + a.dx * r * v, y: cy + a.dy * r * v };
+  });
+  ctx.beginPath();
+  pts.forEach((p, i) => {
+    if (i === 0) ctx.moveTo(p.x, p.y);
+    else ctx.lineTo(p.x, p.y);
+  });
+  ctx.closePath();
+  ctx.fillStyle = palette.accent;
+  ctx.globalAlpha = 0.24;
+  ctx.fill();
+  ctx.globalAlpha = 1;
+  ctx.strokeStyle = palette.accent;
+  ctx.lineWidth = 3.5;
+  ctx.stroke();
+
+  for (const p of pts) {
+    ctx.beginPath();
+    ctx.arc(p.x, p.y, 7, 0, Math.PI * 2);
+    ctx.fillStyle = palette.accent;
+    ctx.fill();
+    ctx.strokeStyle = palette.card;
+    ctx.lineWidth = 2.5;
+    ctx.stroke();
+  }
+
+  // Labels
+  ctx.font = `600 19px ${sans}`;
+  ctx.fillStyle = palette.text;
+  ctx.textAlign = "center";
+  for (const a of axes) {
+    ctx.textAlign = a.align;
+    ctx.fillText(`${a.label}`, cx + a.dx * r + a.ox, cy + a.dy * r + a.oy);
+  }
+  ctx.textAlign = "left";
+}
+
 async function downloadCardPng() {
   if (!state.result) return;
-  const { archetype, spectrum } = state.result;
+  const { archetype, scores, spectrum } = state.result;
+  const partner = ARCHETYPE_BY_ID[archetype.bestPartner.id];
   const isDark = document.documentElement.getAttribute("data-theme") === "dark";
 
   const palette = isDark
     ? {
-        bg: "#1a1a1a",
-        card: "#242424",
-        subtle: "#2c2c29",
-        border: "#44443e",
-        text: "#e8e8e3",
-        muted: "#b0b0a8",
+        bg: "#171716",
+        card: "#222220",
+        subtle: "#2a2a27",
+        border: "#3c3c37",
+        text: "#ecece6",
+        muted: "#a9a9a1",
         accent: "#eea086",
         accentSoft: "#3a2721"
       }
     : {
         bg: "#f4f3ee",
         card: "#ffffff",
-        subtle: "#f8f8f4",
-        border: "#d4d4cf",
+        subtle: "#f8f7f3",
+        border: "#dcdcd6",
         text: "#242422",
         muted: "#696963",
         accent: "#ac482e",
@@ -283,48 +450,38 @@ async function downloadCardPng() {
   const avatarImg = await loadImage(archetype.image);
 
   const W = 1080;
-  const pad = 56;
+  const pad = 52;
   const x = pad + 54;
   const innerW = W - x * 2;
-  const avatarSize = 228;
-  const leftColW = innerW - avatarSize - 32;
   const sans = 'system-ui, -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif';
   const mono = 'ui-monospace, "SFMono-Regular", Consolas, monospace';
 
-  // Measure dynamic text blocks first so card height stays balanced with zero huge gap
   const measureCanvas = document.createElement("canvas");
   const mctx = measureCanvas.getContext("2d");
 
-  mctx.font = `600 26px ${sans}`;
-  const mottoLines = measureWrappedLines(mctx, `“${archetype.motto}”`, innerW - 48, 2);
-  const mottoBoxH = mottoLines.length * 38 + 34;
+  mctx.font = `700 28px ${sans}`;
+  const mottoLines = measureWrappedLines(mctx, `“${archetype.motto}”`, innerW - 64, 2);
+  const mottoBoxH = mottoLines.length * 40 + 36;
 
-  mctx.font = `600 22px ${sans}`;
-  const catchPrefix = "常见口头禅  ";
-  const cpW = mctx.measureText(catchPrefix).width;
-  mctx.font = `500 23px ${sans}`;
-  const catchLines = measureWrappedLines(mctx, archetype.catchphrase, innerW - cpW, 2);
-  const catchH = catchLines.length * 34;
+  mctx.font = `400 22px ${sans}`;
+  const pitLines = measureWrappedLines(mctx, archetype.pitfalls[0], 470, 3);
+  const rightPanelH = 264 + pitLines.length * 32;
+  const splitBoxH = Math.max(330, rightPanelH);
 
-  mctx.font = `400 24px ${sans}`;
-  const pitLines = measureWrappedLines(mctx, archetype.pitfalls[0], innerW - 52, 4);
-  const pitBoxH = pitLines.length * 36 + 72;
-
-  // Header block height covers both left text column and right 228px penguin portrait
-  const headerH = Math.max(avatarSize, 224);
-
-  const contentHeight =
-    52 + headerH +
+  const artSize = 500;
+  const H = Math.round(
+    pad * 2 +
+    56 + // eyebrow
+    82 + // title
+    36 + // english
+    52 + // stage pill
+    34 + artSize +
     28 + mottoBoxH +
-    30 + catchH +
-    14 + 46 + 40 + // divider + spectrum header
-    spectrum.length * 90 +
-    6 + pitBoxH +
-    26 + 36 + // tags row
-    74 + // footer breathing room
-    pad * 2;
+    24 + 40 + // tags
+    28 + splitBoxH +
+    74 // footer
+  );
 
-  const H = Math.max(1180, Math.round(contentHeight));
   const canvas = document.createElement("canvas");
   canvas.width = W;
   canvas.height = H;
@@ -334,184 +491,166 @@ async function downloadCardPng() {
   ctx.fillStyle = palette.bg;
   ctx.fillRect(0, 0, W, H);
 
-  // Main card container
+  // Outer Poster Card
   ctx.fillStyle = palette.card;
   ctx.strokeStyle = palette.border;
   ctx.lineWidth = 2;
   ctx.beginPath();
-  ctx.roundRect(pad, pad, W - pad * 2, H - pad * 2, 24);
+  ctx.roundRect(pad, pad, W - pad * 2, H - pad * 2, 28);
   ctx.fill();
   ctx.stroke();
 
-  const headerTop = pad + 52;
+  let y = pad + 56;
+  ctx.textAlign = "center";
 
-  // Right-side Penguin Portrait (clipped rounded square)
-  const avatarX = x + innerW - avatarSize;
-  const avatarY = headerTop;
+  // Eyebrow
+  ctx.fillStyle = palette.muted;
+  ctx.font = `600 20px ${mono}`;
+  ctx.fillText("WORKSTYLE QUIZ · 陆军还是海军", W / 2, y);
+
+  // Big Title
+  y += 80;
+  ctx.fillStyle = palette.text;
+  ctx.font = `700 68px ${sans}`;
+  ctx.fillText(archetype.name, W / 2, y);
+
+  // English Subtitle
+  y += 38;
+  ctx.fillStyle = palette.muted;
+  ctx.font = `500 21px ${mono}`;
+  ctx.fillText(archetype.english, W / 2, y);
+
+  // Stage Pill
+  y += 20;
+  ctx.font = `600 21px ${sans}`;
+  const pillW = Math.min(innerW, ctx.measureText(archetype.bestStage).width + 40);
+  ctx.fillStyle = palette.accentSoft;
+  ctx.beginPath();
+  ctx.roundRect(W / 2 - pillW / 2, y, pillW, 42, 21);
+  ctx.fill();
+  ctx.fillStyle = palette.accent;
+  ctx.fillText(archetype.bestStage, W / 2, y + 29);
+
+  // BIG Centered Penguin Illustration
+  y += 70;
+  const artX = W / 2 - artSize / 2;
   if (avatarImg) {
     ctx.save();
     ctx.beginPath();
-    ctx.roundRect(avatarX, avatarY, avatarSize, avatarSize, 22);
+    ctx.roundRect(artX, y, artSize, artSize, 28);
     ctx.clip();
-    ctx.drawImage(avatarImg, avatarX, avatarY, avatarSize, avatarSize);
+    ctx.drawImage(avatarImg, artX, y, artSize, artSize);
     ctx.restore();
     ctx.strokeStyle = palette.border;
-    ctx.lineWidth = 2;
+    ctx.lineWidth = 2.5;
     ctx.beginPath();
-    ctx.roundRect(avatarX, avatarY, avatarSize, avatarSize, 22);
+    ctx.roundRect(artX, y, artSize, artSize, 28);
     ctx.stroke();
   }
 
-  // Left-side Header Text Column (strictly within leftColW = 600px)
-  let ly = headerTop + 18;
-  ctx.fillStyle = palette.muted;
-  ctx.font = `600 19px ${mono}`;
-  ctx.fillText("WORKSTYLE QUIZ · 陆军还是海军", x, ly);
-
-  ly += 76;
+  // Comic Speech Bubble overlapping top-right of big penguin
+  ctx.font = `700 24px ${sans}`;
+  const bubbleText = `“${archetype.bubble}”`;
+  const bubbleW = Math.min(420, ctx.measureText(bubbleText).width + 44);
+  const bubbleX = artX + artSize - bubbleW + 24;
+  const bubbleY = y - 18;
   ctx.fillStyle = palette.text;
-  ctx.font = `700 62px ${sans}`;
-  ctx.fillText(archetype.name, x, ly);
-
-  ly += 38;
-  ctx.fillStyle = palette.muted;
-  ctx.font = `500 20px ${mono}`;
-  ctx.fillText(archetype.english, x, ly);
-
-  ly += 24;
-  ctx.font = `600 19px ${sans}`;
-  const pillW = Math.min(leftColW, ctx.measureText(archetype.bestStage).width + 32);
-  ctx.fillStyle = palette.accentSoft;
   ctx.beginPath();
-  ctx.roundRect(x, ly, pillW, 38, 19);
+  ctx.roundRect(bubbleX, bubbleY, bubbleW, 54, [24, 24, 24, 6]);
   ctx.fill();
-  ctx.fillStyle = palette.accent;
-  ctx.fillText(archetype.bestStage, x + 16, ly + 25);
+  ctx.fillStyle = palette.card;
+  ctx.textAlign = "center";
+  ctx.fillText(bubbleText, bubbleX + bubbleW / 2, bubbleY + 35);
 
-  // Full-width Motto Box below header
-  let y = headerTop + headerH + 28;
+  // Motto Box
+  y += artSize + 28;
   ctx.fillStyle = palette.subtle;
-  ctx.beginPath();
-  ctx.roundRect(x, y, innerW, mottoBoxH, 10);
-  ctx.fill();
-  ctx.fillStyle = palette.accent;
-  ctx.fillRect(x, y, 8, mottoBoxH);
-  ctx.fillStyle = palette.text;
-  ctx.font = `600 26px ${sans}`;
-  drawWrappedLines(ctx, mottoLines, x + 26, y + 42, 38);
-
-  y += mottoBoxH + 30;
-  // Catchphrase line
-  ctx.fillStyle = palette.accent;
-  ctx.font = `600 22px ${sans}`;
-  ctx.fillText(catchPrefix, x, y);
-  ctx.fillStyle = palette.muted;
-  ctx.font = `500 23px ${sans}`;
-  y = drawWrappedLines(ctx, catchLines, x + cpW, y, 34);
-
-  // Divider
-  y += 14;
   ctx.strokeStyle = palette.border;
   ctx.lineWidth = 1.5;
   ctx.beginPath();
-  ctx.moveTo(x, y);
-  ctx.lineTo(x + innerW, y);
+  ctx.roundRect(x, y, innerW, mottoBoxH, 16);
+  ctx.fill();
   ctx.stroke();
 
-  y += 46;
-  ctx.fillStyle = palette.muted;
-  ctx.font = `600 22px ${mono}`;
-  ctx.fillText("四维打法光谱", x, y);
-  y += 40;
+  ctx.textAlign = "left";
+  ctx.fillStyle = palette.text;
+  ctx.font = `700 28px ${sans}`;
+  drawWrappedLines(ctx, mottoLines, W / 2, y + 46, 40, true);
 
+  // Centered Tags Row
+  y += mottoBoxH + 22;
+  ctx.font = `600 20px ${sans}`;
+  const tagWidths = archetype.tags.map((t) => ctx.measureText(`# ${t}`).width + 32);
+  const totalTagW = tagWidths.reduce((a, b) => a + b, 0) + (archetype.tags.length - 1) * 14;
+  let tagX = W / 2 - totalTagW / 2;
+  archetype.tags.forEach((t, i) => {
+    ctx.fillStyle = palette.accentSoft;
+    ctx.beginPath();
+    ctx.roundRect(tagX, y, tagWidths[i], 38, 19);
+    ctx.fill();
+    ctx.fillStyle = palette.accent;
+    ctx.fillText(`# ${t}`, tagX + 16, y + 26);
+    tagX += tagWidths[i] + 14;
+  });
+
+  // Bottom Split Card: Left = 4-Axis Radar Chart, Right = Scores + Partner + Pitfall
+  y += 62;
+  ctx.fillStyle = palette.subtle;
+  ctx.strokeStyle = palette.border;
+  ctx.lineWidth = 1.5;
+  ctx.beginPath();
+  ctx.roundRect(x, y, innerW, splitBoxH, 18);
+  ctx.fill();
+  ctx.stroke();
+
+  // Left Radar
+  drawCanvasRadar(ctx, x + 184, y + splitBoxH / 2, 102, scores, palette, sans);
+
+  // Vertical divider
+  ctx.strokeStyle = palette.border;
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  ctx.moveTo(x + 364, y + 26);
+  ctx.lineTo(x + 364, y + splitBoxH - 26);
+  ctx.stroke();
+
+  // Right column details
+  const rx = x + 392;
+  let ry = y + 44;
+  ctx.fillStyle = palette.accent;
+  ctx.font = `600 20px ${mono}`;
+  ctx.fillText("四维属性", rx, ry);
+
+  ry += 36;
+  ctx.font = `600 21px ${sans}`;
   for (const dim of spectrum) {
-    ctx.font = `600 24px ${sans}`;
-    ctx.fillStyle = dim.lean === "left" ? palette.accent : palette.text;
-    ctx.fillText(dim.shortLeft, x, y);
-
-    const scoreTxt = `${100 - dim.value}% / ${dim.value}%`;
-    ctx.fillStyle = palette.muted;
-    ctx.font = `600 20px ${mono}`;
-    const sw = ctx.measureText(scoreTxt).width;
-    ctx.fillText(scoreTxt, x + innerW / 2 - sw / 2, y);
-
-    ctx.font = `600 24px ${sans}`;
-    ctx.fillStyle = dim.lean === "right" ? palette.accent : palette.text;
-    const rw = ctx.measureText(dim.shortRight).width;
-    ctx.fillText(dim.shortRight, x + innerW - rw, y);
-
-    y += 18;
-    ctx.fillStyle = palette.subtle;
-    ctx.strokeStyle = palette.border;
-    ctx.lineWidth = 1.5;
-    ctx.beginPath();
-    ctx.roundRect(x, y, innerW, 18, 9);
-    ctx.fill();
-    ctx.stroke();
-
-    const centerX = x + innerW / 2;
-    const markerX = x + (innerW * dim.value) / 100;
-    const barStart = Math.min(centerX, markerX);
-    const barW = Math.abs(markerX - centerX);
-    ctx.fillStyle = palette.accent;
-    ctx.globalAlpha = 0.35;
-    ctx.beginPath();
-    ctx.roundRect(barStart, y + 1, barW, 16, 8);
-    ctx.fill();
-    ctx.globalAlpha = 1;
-
-    ctx.fillStyle = palette.accent;
-    ctx.beginPath();
-    ctx.arc(markerX, y + 9, 12, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.strokeStyle = palette.card;
-    ctx.lineWidth = 3;
-    ctx.stroke();
-
-    y += 72;
+    ctx.fillStyle = palette.text;
+    ctx.fillText(`${dim.shortLeft} ${100 - dim.value}%  ·  ${dim.shortRight} ${dim.value}%`, rx, ry);
+    ry += 32;
   }
 
-  // Pitfall highlight box
-  y += 6;
-  ctx.fillStyle = palette.subtle;
-  ctx.strokeStyle = palette.border;
-  ctx.lineWidth = 1.5;
-  ctx.beginPath();
-  ctx.roundRect(x, y, innerW, pitBoxH, 14);
-  ctx.fill();
-  ctx.stroke();
+  if (partner) {
+    ry += 12;
+    ctx.fillStyle = palette.muted;
+    ctx.font = `600 20px ${sans}`;
+    ctx.fillText(`最佳拍档：${partner.name}`, rx, ry);
+    ry += 34;
+  }
 
   ctx.fillStyle = palette.accent;
-  ctx.font = `600 22px ${sans}`;
-  ctx.fillText("换个阶段容易踩的坑", x + 26, y + 40);
+  ctx.font = `600 20px ${sans}`;
+  ctx.fillText("容易踩的坑", rx, ry);
+  ry += 32;
   ctx.fillStyle = palette.text;
-  ctx.font = `400 24px ${sans}`;
-  drawWrappedLines(ctx, pitLines, x + 26, y + 80, 36);
-
-  // Tags row
-  y += pitBoxH + 26;
-  ctx.font = `500 20px ${sans}`;
-  let tagX = x;
-  for (const tag of archetype.tags) {
-    const label = `# ${tag}`;
-    const tw = ctx.measureText(label).width + 26;
-    ctx.fillStyle = palette.subtle;
-    ctx.strokeStyle = palette.border;
-    ctx.lineWidth = 1;
-    ctx.beginPath();
-    ctx.roundRect(tagX, y, tw, 36, 8);
-    ctx.fill();
-    ctx.stroke();
-    ctx.fillStyle = palette.muted;
-    ctx.fillText(label, tagX + 13, y + 25);
-    tagX += tw + 12;
-  }
+  ctx.font = `400 22px ${sans}`;
+  drawWrappedLines(ctx, pitLines, rx, ry, 32, false);
 
   // Footer
-  const footerY = H - pad - 38;
+  const footerY = H - pad - 34;
+  ctx.textAlign = "center";
   ctx.fillStyle = palette.muted;
   ctx.font = `500 20px ${mono}`;
-  ctx.fillText("测测你是陆军还是海军 → yousali.com/tools/workstyle-quiz/", x, footerY);
+  ctx.fillText("测测你是陆军还是海军 → yousali.com/tools/workstyle-quiz/", W / 2, footerY);
 
   canvas.toBlob((blob) => {
     if (!blob) return;
@@ -523,23 +662,26 @@ async function downloadCardPng() {
     a.click();
     a.remove();
     setTimeout(() => URL.revokeObjectURL(url), 4000);
-    el.actionStatus.textContent = "已保存 PNG 分享卡";
+    el.actionStatus.textContent = "已保存专属企鹅海报 (PNG)";
   }, "image/png");
 }
 
 async function copySummaryText() {
   if (!state.result) return;
   const { archetype, spectrum } = state.result;
+  const partner = ARCHETYPE_BY_ID[archetype.bestPartner.id];
   const stageDim = spectrum[0];
   const infDim = spectrum[2];
   const lines = [
     `测了个职场兵种测试，我居然是【${archetype.name}】：“${archetype.motto}”`,
     `口头禅：${archetype.catchphrase}`,
     `容易踩的坑：${archetype.pitfalls[0]}`,
+    partner ? `最佳拍档：【${partner.name}】` : "",
     "",
     `打法光谱：${stageDim.shortLeft} ${100 - stageDim.value}% / ${stageDim.shortRight} ${stageDim.value}% · ${infDim.shortLeft} ${100 - infDim.value}% / ${infDim.shortRight} ${infDim.value}%`,
     `你们来测测看自己是守大盘的陆军，还是爱闯新坑的海军：https://yousali.com/tools/workstyle-quiz/`
-  ];
+  ].filter((l, i, arr) => l !== "" || (i > 0 && arr[i - 1] !== ""));
+
   try {
     await navigator.clipboard.writeText(lines.join("\n"));
     el.actionStatus.textContent = "已复制，快去群里找搭子对线";

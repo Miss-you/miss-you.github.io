@@ -19,57 +19,35 @@
   {{ partial "site-header.html" (dict "page" . "isolated" true) }}
   <main id="workspace">
     <noscript>
-      <p class="notice">此互动测试需要启用 JavaScript 才能在浏览器本地计分与生成结果卡片。</p>
+      <p class="notice">此互动测试需要启用 JavaScript 才能在浏览器本地计分与生成结果海报。</p>
     </noscript>
 
-    <!-- Landing View -->
+    <!-- Landing View: Mobile-First Single Screen -->
     <section id="view-landing" class="panel landing-panel" aria-labelledby="landing-title">
-      <div class="landing-top">
-        <div>
-          <p class="eyebrow">WORKSTYLE QUIZ · 0→1 / 100→1000</p>
-          <h1 id="landing-title">你是陆军，还是海军？</h1>
-          <p class="lead">12 道真实职场两难局，别按面试标准答，按你周一早上的本能选。测测你适合守大盘还是闯新坑，顺便看看换个业务阶段最容易在哪翻车。</p>
-        </div>
-        <div class="landing-side">
-          <div class="landing-versus" aria-hidden="true">
-            <img src="/assets/workstyle-quiz/heavy-infantry.jpg" alt="" width="88" height="88">
-            <span class="vs-badge">VS</span>
-            <img src="/assets/workstyle-quiz/ocean-fleet.jpg" alt="" width="88" height="88">
-          </div>
-          <p class="privacy-badge"><span aria-hidden="true">●</span> 纯本地计分 · 不上传数据</p>
-        </div>
+      <p class="eyebrow">WORKSTYLE QUIZ · 0→1 / 100→1000</p>
+
+      <div class="landing-hero-art" aria-hidden="true">
+        <figure class="hero-penguin">
+          <img src="/assets/workstyle-quiz/heavy-infantry.jpg" alt="" width="200" height="200">
+          <figcaption>陆军 · 守大盘</figcaption>
+        </figure>
+        <span class="vs-stamp">VS</span>
+        <figure class="hero-penguin">
+          <img src="/assets/workstyle-quiz/ocean-fleet.jpg" alt="" width="200" height="200">
+          <figcaption>海军 · 闯新坑</figcaption>
+        </figure>
       </div>
 
-      <div class="dim-preview-grid" aria-label="你会遇到的四类选择">
-        <div class="dim-preview-card">
-          <span class="dim-index">01</span>
-          <strong>守大盘 ↔ 闯新坑</strong>
-          <p>把 100 分的业务抠到 101，还是拿草台班子去试 0→1</p>
-        </div>
-        <div class="dim-preview-card">
-          <span class="dim-index">02</span>
-          <strong>先兜底 ↔ 先试错</strong>
-          <p>怕翻车先把回滚和预案焊死，还是先扔个粗糙版本看反应</p>
-        </div>
-        <div class="dim-preview-card">
-          <span class="dim-index">03</span>
-          <strong>借力攒局 ↔ 亲自下场</strong>
-          <p>先摸清各方 KPI 再攒局，还是绕开周报直接看一线现场</p>
-        </div>
-        <div class="dim-preview-card">
-          <span class="dim-index">04</span>
-          <strong>稳稳积累 ↔ 重注大事</strong>
-          <p>把手里稳妥的活先保住，还是砍掉杂活赌那件能翻盘的大事</p>
-        </div>
-      </div>
+      <h1 id="landing-title">你是陆军，还是海军？</h1>
+      <p class="lead">12 道真实职场两难局，别按面试标准答，按你周一早上的本能选。测完生成你的专属企鹅兵种海报和四维星盘。</p>
 
       <div class="landing-cta">
-        <button type="button" class="primary" id="btn-start">开始测测（约 2 分钟） <span aria-hidden="true">→</span></button>
-        <span class="meta-hint">12 道情境题 · 无标准答案 · 支持键盘 1–4 快捷选择</span>
+        <button type="button" class="primary btn-block" id="btn-start">开始测测（约 2 分钟） <span aria-hidden="true">→</span></button>
+        <p class="meta-hint">纯本地算分 · 不上传数据 · 无标准答案</p>
       </div>
     </section>
 
-    <!-- Quiz View -->
+    <!-- Quiz View: One Question Per Screen -->
     <section id="view-quiz" class="panel quiz-panel" aria-labelledby="question-title" hidden>
       <div class="quiz-header">
         <div class="quiz-progress-meta">
@@ -86,58 +64,98 @@
         <div id="options-list" class="options-list" role="radiogroup" aria-labelledby="question-title"></div>
       </article>
 
+      <p class="quiz-hint" id="quiz-hint">别按面试标准答，按你平时第一反应选</p>
+
       <div class="quiz-footer">
         <button type="button" id="btn-prev">← 返回首页</button>
-        <span class="quiz-hint" id="quiz-hint">别按面试标准答，按你平时第一反应选</span>
         <button type="button" class="primary" id="btn-next" disabled>下一题 <span aria-hidden="true">→</span></button>
       </div>
     </section>
 
-    <!-- Result View -->
+    <!-- Result View: Big Poster First, Scroll Down for Radar & Zodiac-Style Breakdown -->
     <section id="view-result" class="result-view" aria-labelledby="result-title" hidden>
-      <article class="panel result-hero">
-        <div class="result-emblem" id="result-emblem">
-          <img id="result-avatar" src="" alt="" width="184" height="184">
-        </div>
-        <div class="result-hero-body">
-          <div class="result-kicker-row">
-            <span class="eyebrow">你的职场兵种</span>
-            <span class="stage-pill" id="result-stage"></span>
-          </div>
+      <!-- Screen 1: Big Hero Poster Card -->
+      <article class="panel result-poster">
+        <div class="poster-head">
+          <span class="eyebrow">你的职场兵种鉴定结果</span>
           <h2 id="result-title" tabindex="-1"></h2>
           <p class="result-subtitle" id="result-subtitle"></p>
-          <blockquote class="result-motto" id="result-motto"></blockquote>
-          <p class="result-catchphrase"><span class="catch-label">常见口头禅</span><span id="result-catchphrase"></span></p>
-          <p class="result-summary" id="result-summary"></p>
-          <div class="result-tags" id="result-tags"></div>
+          <span class="stage-pill" id="result-stage"></span>
         </div>
+
+        <div class="poster-art-wrap">
+          <div class="comic-bubble" id="result-bubble"></div>
+          <img id="result-avatar" class="poster-art" src="" alt="" width="400" height="400">
+        </div>
+
+        <blockquote class="result-motto" id="result-motto"></blockquote>
+        <p class="result-summary" id="result-summary"></p>
+        <div class="result-tags" id="result-tags"></div>
       </article>
 
       <div class="result-actions">
-        <button type="button" class="primary" id="btn-download">保存结果卡片 (PNG) <span aria-hidden="true">↓</span></button>
-        <button type="button" id="btn-copy">复制发群吐槽</button>
-        <button type="button" id="btn-retake">重新测一次</button>
+        <button type="button" class="primary btn-block" id="btn-download">保存专属企鹅海报 (PNG) <span aria-hidden="true">↓</span></button>
+        <div class="result-actions-sub">
+          <button type="button" id="btn-copy">复制发群吐槽</button>
+          <button type="button" id="btn-retake">重新测一次</button>
+        </div>
         <span id="action-status" class="action-status" role="status" aria-live="polite"></span>
       </div>
 
-      <section class="panel spectrum-panel" aria-labelledby="spectrum-heading">
+      <p class="scroll-cue" aria-hidden="true">↓ 往下滑，看你的四维星盘、合拍搭子与翻车预警 ↓</p>
+
+      <!-- Screen 2: Zodiac / RPG Style 4-Axis Radar Chart + Spectrum -->
+      <section class="panel radar-panel" aria-labelledby="radar-heading">
         <div class="section-head">
-          <h3 id="spectrum-heading">四维打法光谱</h3>
-          <span class="section-note">左右两端没有高低之分，只看你在哪种场子里更顺手</span>
+          <h3 id="radar-heading">四维打法星盘</h3>
+          <span class="section-note">像星座属性盘一样，看清你的职场本能形状</span>
         </div>
+        <div class="radar-wrap" id="radar-chart" aria-hidden="true"></div>
         <div id="spectrum-list" class="spectrum-list"></div>
       </section>
 
-      <div class="insight-grid">
-        <section class="panel insight-card" aria-labelledby="strengths-heading">
-          <h3 id="strengths-heading">你最拿手的地方</h3>
-          <ul id="result-strengths"></ul>
-        </section>
-        <section class="panel insight-card insight-card--warn" aria-labelledby="pitfalls-heading">
-          <h3 id="pitfalls-heading">换个阶段最容易踩的坑</h3>
-          <ul id="result-pitfalls"></ul>
-        </section>
-      </div>
+      <!-- Screen 3: Workplace Compatibility (Zodiac Style) -->
+      <section class="panel compat-panel" aria-labelledby="compat-heading">
+        <div class="section-head">
+          <h3 id="compat-heading">职场相性图鉴</h3>
+          <span class="section-note">发群里看看谁是你的天选搭子</span>
+        </div>
+        <div class="compat-grid">
+          <div class="compat-card compat-card--good">
+            <span class="compat-badge">最佳拍档</span>
+            <div class="compat-who">
+              <img id="partner-avatar" src="" alt="" width="56" height="56">
+              <div>
+                <strong id="partner-name"></strong>
+                <span id="partner-stage" class="compat-sub"></span>
+              </div>
+            </div>
+            <p id="partner-note" class="compat-note"></p>
+          </div>
+          <div class="compat-card compat-card--clash">
+            <span class="compat-badge">开会最易吵起来</span>
+            <div class="compat-who">
+              <img id="clash-avatar" src="" alt="" width="56" height="56">
+              <div>
+                <strong id="clash-name"></strong>
+                <span id="clash-stage" class="compat-sub"></span>
+              </div>
+            </div>
+            <p id="clash-note" class="compat-note"></p>
+          </div>
+        </div>
+      </section>
+
+      <!-- Screen 4: Strengths & Pitfalls -->
+      <section class="panel insight-card" aria-labelledby="strengths-heading">
+        <h3 id="strengths-heading">你最拿手的地方</h3>
+        <ul id="result-strengths"></ul>
+      </section>
+
+      <section class="panel insight-card insight-card--warn" aria-labelledby="pitfalls-heading">
+        <h3 id="pitfalls-heading">换个阶段最容易踩的坑</h3>
+        <ul id="result-pitfalls"></ul>
+      </section>
 
       <section class="panel reading-panel" aria-labelledby="reading-heading">
         <div class="section-head">
