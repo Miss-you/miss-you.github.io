@@ -39,11 +39,11 @@
       </div>
 
       <h1 id="landing-title">你是陆军，还是海军？</h1>
-      <p class="lead">12 道真实职场两难局，别按面试标准答，按你周一早上的本能选。测完生成你的专属企鹅兵种海报和四维星盘。</p>
+      <p class="lead">每个阶段都有适配的打法与天然优势。12 道真实工作场景，按直觉选出你的默认姿势。</p>
 
       <div class="landing-cta">
-        <button type="button" class="primary btn-block" id="btn-start">开始测测（约 2 分钟） <span aria-hidden="true">→</span></button>
-        <p class="meta-hint">纯本地算分 · 不上传数据 · 无标准答案</p>
+        <button type="button" class="primary btn-block" id="btn-start">开始测试 <span aria-hidden="true">→</span></button>
+        <p class="meta-hint">12 题 · 约 2 分钟 · 纯本地算分</p>
       </div>
     </section>
 
@@ -64,132 +64,138 @@
         <div id="options-list" class="options-list" role="radiogroup" aria-labelledby="question-title"></div>
       </article>
 
-      <p class="quiz-hint" id="quiz-hint">别按面试标准答，按你平时第一反应选</p>
+      <p class="quiz-hint" id="quiz-hint">按平时第一反应选，点选即进入下一题</p>
 
       <div class="quiz-footer">
-        <button type="button" id="btn-prev">← 返回首页</button>
-        <button type="button" class="primary" id="btn-next" disabled>下一题 <span aria-hidden="true">→</span></button>
+        <button type="button" class="btn-ghost" id="btn-prev">← 返回首页</button>
+        <button type="button" class="btn-ghost btn-ghost--accent" id="btn-continue" hidden>继续 <span aria-hidden="true">→</span></button>
       </div>
     </section>
 
-    <!-- Result View: Big Poster First, Scroll Down for Radar & Zodiac-Style Breakdown -->
+    <!-- Result View: Editorial Two-Column on Desktop, Unified Report Flow on Mobile -->
     <section id="view-result" class="result-view" aria-labelledby="result-title" hidden>
-      <!-- Screen 1: Big Hero Poster Card -->
-      <article class="panel result-poster">
-        <div class="poster-head">
-          <span class="eyebrow">你的职场兵种鉴定结果</span>
-          <h2 id="result-title" tabindex="-1"></h2>
-          <p class="result-subtitle" id="result-subtitle"></p>
-          <span class="stage-pill" id="result-stage"></span>
-        </div>
+      <!-- Left Rail (Sticky on Desktop >= 960px): Hero Archetype Card + Actions -->
+      <div class="result-rail">
+        <article class="panel result-poster">
+          <div class="poster-head">
+            <span class="eyebrow">你的职场兵种鉴定结果</span>
+            <h2 id="result-title" tabindex="-1"></h2>
+            <p class="result-subtitle" id="result-subtitle"></p>
+            <span class="stage-pill" id="result-stage"></span>
+          </div>
 
-        <div class="poster-art-wrap">
-          <div class="comic-bubble" id="result-bubble"></div>
-          <img id="result-avatar" class="poster-art" src="" alt="" width="400" height="400">
-        </div>
+          <div class="poster-art-wrap">
+            <div class="comic-bubble" id="result-bubble"></div>
+            <img id="result-avatar" class="poster-art" src="" alt="" width="400" height="400">
+          </div>
 
-        <blockquote class="result-motto" id="result-motto"></blockquote>
-        <p class="result-summary" id="result-summary"></p>
-        <div class="result-tags" id="result-tags"></div>
-      </article>
+          <blockquote class="result-motto" id="result-motto"></blockquote>
+          <p class="result-summary" id="result-summary"></p>
+          <div class="result-tags" id="result-tags"></div>
+        </article>
 
-      <div class="result-actions">
-        <button type="button" class="primary btn-block" id="btn-download">生成专属分享海报 <span aria-hidden="true">↗</span></button>
-        <div class="result-actions-sub">
-          <button type="button" id="btn-copy">复制发群吐槽</button>
-          <button type="button" id="btn-retake">重新测一次</button>
+        <div class="result-actions">
+          <button type="button" class="primary btn-block" id="btn-download">生成专属分享海报 <span aria-hidden="true">↗</span></button>
+          <div class="result-actions-sub">
+            <button type="button" id="btn-copy">复制发群吐槽</button>
+            <button type="button" id="btn-retake">重新测一次</button>
+          </div>
+          <span id="action-status" class="action-status" role="status" aria-live="polite"></span>
         </div>
-        <span id="action-status" class="action-status" role="status" aria-live="polite"></span>
       </div>
 
-      <p class="scroll-cue" aria-hidden="true">↓ 往下滑，看你的四维星盘、合拍搭子与翻车预警 ↓</p>
+      <!-- Right Column: Unified Editorial Report Flow -->
+      <div class="result-report">
+        <!-- 4-Axis Radar Chart + Short-Label Spectrum -->
+        <section class="report-section radar-section" aria-labelledby="radar-heading">
+          <div class="section-head">
+            <h3 id="radar-heading">四维打法星盘</h3>
+            <span class="section-note">外圈偏海军/单兵，内圈偏陆军/稳盘，无高低之分</span>
+          </div>
+          <div class="radar-wrap" id="radar-chart" aria-hidden="true"></div>
+          <div id="spectrum-list" class="spectrum-list"></div>
+        </section>
 
-      <!-- Screen 2: Zodiac / RPG Style 4-Axis Radar Chart + Spectrum -->
-      <section class="panel radar-panel" aria-labelledby="radar-heading">
-        <div class="section-head">
-          <h3 id="radar-heading">四维打法星盘</h3>
-          <span class="section-note">外圈偏海军/单兵，内圈偏陆军/稳盘，无高低之分</span>
-        </div>
-        <div class="radar-wrap" id="radar-chart" aria-hidden="true"></div>
-        <div id="spectrum-list" class="spectrum-list"></div>
-      </section>
+        <!-- Workplace Compatibility -->
+        <section class="report-section compat-section" aria-labelledby="compat-heading">
+          <div class="section-head">
+            <h3 id="compat-heading">职场相性图鉴</h3>
+            <span class="section-note">发群里看看谁是你的天选搭子</span>
+          </div>
+          <div class="compat-grid">
+            <div class="compat-item compat-item--good">
+              <span class="compat-badge">最佳拍档</span>
+              <div class="compat-who">
+                <img id="partner-avatar" src="" alt="" width="56" height="56">
+                <div>
+                  <strong id="partner-name"></strong>
+                  <span id="partner-stage" class="compat-sub"></span>
+                </div>
+              </div>
+              <p id="partner-note" class="compat-note"></p>
+            </div>
+            <div class="compat-item compat-item--clash">
+              <span class="compat-badge">开会最易吵起来</span>
+              <div class="compat-who">
+                <img id="clash-avatar" src="" alt="" width="56" height="56">
+                <div>
+                  <strong id="clash-name"></strong>
+                  <span id="clash-stage" class="compat-sub"></span>
+                </div>
+              </div>
+              <p id="clash-note" class="compat-note"></p>
+            </div>
+          </div>
+        </section>
 
-      <!-- Screen 3: Workplace Compatibility (Zodiac Style) -->
-      <section class="panel compat-panel" aria-labelledby="compat-heading">
-        <div class="section-head">
-          <h3 id="compat-heading">职场相性图鉴</h3>
-          <span class="section-note">发群里看看谁是你的天选搭子</span>
-        </div>
-        <div class="compat-grid">
-          <div class="compat-card compat-card--good">
-            <span class="compat-badge">最佳拍档</span>
-            <div class="compat-who">
-              <img id="partner-avatar" src="" alt="" width="56" height="56">
-              <div>
-                <strong id="partner-name"></strong>
-                <span id="partner-stage" class="compat-sub"></span>
+        <!-- Strengths & Stage Transition Reminders -->
+        <section class="report-section insights-section" aria-labelledby="strengths-heading pitfalls-heading">
+          <div class="insight-block">
+            <h3 id="strengths-heading">你最拿手的地方</h3>
+            <ul id="result-strengths" class="insight-list"></ul>
+          </div>
+          <div class="insight-block insight-block--warn">
+            <h3 id="pitfalls-heading">换个阶段最容易踩的坑</h3>
+            <ul id="result-pitfalls" class="insight-list"></ul>
+          </div>
+        </section>
+
+        <!-- Further Reading -->
+        <section class="report-section reading-section" aria-labelledby="reading-heading">
+          <div class="section-head">
+            <h3 id="reading-heading">延伸阅读与参考来源</h3>
+            <span class="section-note">按你的兵种挑了 3 篇对胃口的</span>
+          </div>
+          <ul id="result-readings" class="reading-list"></ul>
+        </section>
+
+        <!-- Restrained Footer Feedback Line -->
+        <section class="report-section feedback-strip" aria-labelledby="feedback-heading">
+          <div class="feedback-strip-head">
+            <h3 id="feedback-heading">1 秒匿名反馈</h3>
+            <span class="feedback-thanks" id="feedback-thanks">不采集你的答题选项，只统计整体顺手程度</span>
+          </div>
+          <div class="feedback-rows">
+            <div class="feedback-row">
+              <span class="feedback-q">题目读着</span>
+              <div class="feedback-btns">
+                <button type="button" class="fb-btn" data-fb-kind="readability" data-fb-value="smooth">刷着挺顺</button>
+                <button type="button" class="fb-btn" data-fb-kind="readability" data-fb-value="tiring">字多有点累</button>
               </div>
             </div>
-            <p id="partner-note" class="compat-note"></p>
-          </div>
-          <div class="compat-card compat-card--clash">
-            <span class="compat-badge">开会最易吵起来</span>
-            <div class="compat-who">
-              <img id="clash-avatar" src="" alt="" width="56" height="56">
-              <div>
-                <strong id="clash-name"></strong>
-                <span id="clash-stage" class="compat-sub"></span>
+            <div class="feedback-row">
+              <span class="feedback-q">结果准度</span>
+              <div class="feedback-btns">
+                <button type="button" class="fb-btn" data-fb-kind="accuracy" data-fb-value="accurate">像装了监控</button>
+                <button type="button" class="fb-btn" data-fb-kind="accuracy" data-fb-value="off">不太像我</button>
               </div>
             </div>
-            <p id="clash-note" class="compat-note"></p>
           </div>
-        </div>
-      </section>
-
-      <!-- Screen 4: Strengths & Pitfalls -->
-      <section class="panel insight-card" aria-labelledby="strengths-heading">
-        <h3 id="strengths-heading">你最拿手的地方</h3>
-        <ul id="result-strengths"></ul>
-      </section>
-
-      <section class="panel insight-card insight-card--warn" aria-labelledby="pitfalls-heading">
-        <h3 id="pitfalls-heading">换个阶段最容易踩的坑</h3>
-        <ul id="result-pitfalls"></ul>
-      </section>
-
-      <section class="panel feedback-panel" aria-labelledby="feedback-heading">
-        <div class="section-head">
-          <h3 id="feedback-heading">1 秒匿名反馈（帮我优化题目）</h3>
-          <span class="section-note" id="feedback-thanks">不采集你的答题选项，只统计整体顺手程度</span>
-        </div>
-        <div class="feedback-rows">
-          <div class="feedback-row">
-            <span class="feedback-q">题目读着怎么样？</span>
-            <div class="feedback-btns">
-              <button type="button" class="fb-btn" data-fb-kind="readability" data-fb-value="smooth">刷着挺顺</button>
-              <button type="button" class="fb-btn" data-fb-kind="readability" data-fb-value="tiring">字多有点累</button>
-            </div>
-          </div>
-          <div class="feedback-row">
-            <span class="feedback-q">结果准不准？</span>
-            <div class="feedback-btns">
-              <button type="button" class="fb-btn" data-fb-kind="accuracy" data-fb-value="accurate">像装了监控</button>
-              <button type="button" class="fb-btn" data-fb-kind="accuracy" data-fb-value="off">不太像我</button>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      <section class="panel reading-panel" aria-labelledby="reading-heading">
-        <div class="section-head">
-          <h3 id="reading-heading">延伸阅读与参考来源</h3>
-          <span class="section-note">按你的兵种挑了 3 篇对胃口的</span>
-        </div>
-        <ul id="result-readings" class="reading-list"></ul>
-      </section>
+        </section>
+      </div>
     </section>
 
-    <details class="method-details">
+    <details class="method-details" id="method-details">
       <summary>关于这套题怎么设计的 & 隐私说明</summary>
       <div class="method-body">{{ .Content }}</div>
     </details>
