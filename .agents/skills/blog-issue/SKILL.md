@@ -27,7 +27,7 @@ Write steps that someone can run against `./serve.sh` (`hugo server -D --buildFu
 
 | # | Route & Viewport | Theme | Action | Expected result | Screenshot |
 |---|---|---|---|---|---|
-| 1 | `/tools/workstyle-quiz/` (390×844 mobile) | Light & Dark | Click start and answer 1 question | Progress bar advances and options render without overflow | `quiz-step-1` |
+| 1 | `/en/tools/text-diff/` (390×844 mobile) | Light & Dark | Paste two texts and click compare | Diff view renders both panes without horizontal overflow | `text-diff-mobile` |
 
 - Route & Viewport: exact route (including EN/ZH variants when applicable) and desktop/mobile viewport.
 - Theme: `Light`, `Dark`, or `Light & Dark`.

@@ -130,6 +130,8 @@ else
         || die "usage: scripts/ai-review.sh [options] <base> [<head>] | --pr <number>" 2
     base=$(git rev-parse --verify "${positional[0]}^{commit}") || die "unknown base ${positional[0]}" 2
     head=$(git rev-parse --verify "${positional[1]:-HEAD}^{commit}") || die "unknown head ${positional[1]:-HEAD}" 2
+    git merge-base --is-ancestor "$base" "$head" \
+        || die "base ${base:0:7} is not an ancestor of head ${head:0:7}; pass \$(git merge-base ${positional[0]} ${positional[1]:-HEAD}) as <base>" 2
     [[ -n $what ]] || what=$(git log --reverse --format='- %s' "$base..$head")
 fi
 head=$(git rev-parse "$head")
@@ -142,9 +144,10 @@ if [[ ! -f $template && -z ${AI_REVIEW_TEMPLATE:-} ]]; then
     found=$(compgen -G "${HOME:-}/.claude/plugins/cache/*/superpowers/*/skills/requesting-code-review/code-reviewer.md" | tail -n 1 || true)
     [[ -n $found ]] && template=$found
 fi
-if [[ ! -f $template ]]; then
-    die "prompt template not found: $template. Set AI_REVIEW_TEMPLATE to superpowers' requesting-code-review/code-reviewer.md." 2
+if [[ ! -f $template && -n ${AI_REVIEW_TEMPLATE:-} ]]; then
+    die "prompt template not found: $template" 2
 fi
+[[ -f $template ]] || template=''
 
 shown_proxy=none
 [[ -z ${HTTPS_PROXY:-} ]] || shown_proxy=$(sed -E 's#://[^/@]+@#://***@#' <<<"$HTTPS_PROXY")
@@ -166,7 +169,28 @@ python3 - "$template" "$prompt_file" "$base" "$head" "$what" "$requirements" "$t
     "$out_dir/diff-stat.txt" "$out_dir/diff.patch" <<'PY'
 import re, sys
 template, out, base, head, what, reqs, tree_note, stat_path, diff_path = sys.argv[1:]
-text = open(template, encoding="utf-8").read()
+if template:
+    text = open(template, encoding="utf-8").read()
+else:
+    text = """# Code Review
+
+Review the change below against the requirements and repository conventions.
+
+- **What was implemented:** {WHAT_WAS_IMPLEMENTED}
+- **Base SHA:** {BASE_SHA}
+- **Head SHA:** {HEAD_SHA}
+
+## Requirements
+
+{PLAN_REFERENCE}
+
+## Output Format
+
+Organize your review with:
+- `### Strengths`
+- `### Issues` split into `#### Critical (Must Fix)`, `#### Important (Should Fix)`, and `#### Minor (Nice to Have)` (write `None.` if empty)
+- `### Assessment` with `**Ready to merge?** Yes / No / With fixes` and brief reasoning.
+"""
 values = {
     "WHAT_WAS_IMPLEMENTED": what, "DESCRIPTION": what,
     "PLAN_OR_REQUIREMENTS": ("the requirements below", reqs), "PLAN_REFERENCE": reqs,

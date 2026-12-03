@@ -83,7 +83,11 @@ if [[ $with_browser -eq 1 ]]; then
     if [[ -d tools/text-compare-lite/node_modules ]]; then
         run_step "browser-acceptance" npm --prefix tools/text-compare-lite run test:blog
     else
-        skip_step "browser-acceptance" "tools/text-compare-lite/node_modules missing"
+        total=$((total + 1))
+        failed=$((failed + 1))
+        reason="tools/text-compare-lite/node_modules missing (required for --with-browser; run npm --prefix tools/text-compare-lite ci --ignore-scripts)"
+        printf '%s\tfail\t%s\n' "browser-acceptance" "$reason" >>"$results_file"
+        printf '==> browser-acceptance\n    FAIL (%s)\n' "$reason" >&2
     fi
 fi
 

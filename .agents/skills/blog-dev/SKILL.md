@@ -46,7 +46,7 @@ hugo --minify --buildFuture
 python3 -m unittest discover -s tests -p 'test_*.py'
 ```
 
-When modifying `tools/text-compare-lite/`, also run `npm --prefix tools/text-compare-lite test && npm --prefix tools/text-compare-lite run typecheck && node scripts/build-text-compare.mjs`. Record failures that also occur on `origin/main` as handed off instead of fixing them.
+When modifying `tools/text-compare-lite/`, run `npm --prefix tools/text-compare-lite test && npm --prefix tools/text-compare-lite run typecheck && node scripts/build-text-compare.mjs` **before** `hugo --minify --buildFuture` so Hugo picks up the rebuilt partials and assets. Record failures that also occur on `origin/main` as handed off instead of fixing them.
 
 ## Optional skills
 

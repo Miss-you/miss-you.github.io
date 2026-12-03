@@ -25,7 +25,7 @@ Run `scripts/install-git-hooks.sh` once per clone. It sets `core.hooksPath` to t
 ### Manual Commands
 - `hugo server -D --buildFuture` — local preview with drafts and future-dated posts; watches `content/`, `layouts/`, and assets for hot reload.
 - `hugo --minify --buildFuture` — production build into `public/`; matches the CI workflow output.
-- `./deploy.sh "msg"` — optional helper that runs `hugo --minify --buildFuture`, stages content/config/theme updates, commits, and pushes `main`.
+- `./deploy.sh "msg"` — legacy manual helper that commits and pushes `main` directly (blocked by `.githooks/pre-push` unless a human sets `BLOG_ALLOW_MAIN_PUSH=1`; prefer topic branches and PRs).
 
 **Note on `--buildFuture`:** Hugo by default does not build pages with future dates (date > now). Since this blog may have posts dated in the future (e.g., 2026), both local development and CI builds include `--buildFuture` to ensure all posts are rendered.
 
