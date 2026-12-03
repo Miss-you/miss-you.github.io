@@ -1,6 +1,13 @@
 import { ARCHETYPES, QUESTIONS } from "./data.mjs";
 import { QUESTIONS_FULL } from "./questions-full.mjs";
 import { calculateResult } from "./scoring.mjs";
+import {
+  POSTER_RIGHT_PANEL_BASE_H,
+  computePosterFooterLayout,
+  detectShareEnv,
+  resolvePosterModalState,
+  traceRoundedRectPath
+} from "./share-env.mjs";
 import { createTracker, resolveExperiment } from "./telemetry.mjs";
 
 const ARCHETYPE_BY_ID = Object.fromEntries(ARCHETYPES.map((a) => [a.id, a]));
@@ -19,7 +26,8 @@ const state = {
   sentFeedback: {},
   posterBlob: null,
   posterDataUrl: "",
-  posterFilename: ""
+  posterFilename: "",
+  generatingPoster: false
 };
 
 const el = {
@@ -450,315 +458,330 @@ function drawCanvasRadar(ctx, cx, cy, r, scores, palette, sans) {
 }
 
 async function downloadCardPng() {
-  if (!state.result) return;
-  const { archetype, scores, spectrum } = state.result;
-  const partner = ARCHETYPE_BY_ID[archetype.bestPartner.id];
-  const isDark = document.documentElement.getAttribute("data-theme") === "dark";
+  if (!state.result || state.generatingPoster) return;
+  state.generatingPoster = true;
+  if (el.btnDownload) el.btnDownload.disabled = true;
+  try {
+    const { archetype, scores, spectrum } = state.result;
+    const partner = ARCHETYPE_BY_ID[archetype.bestPartner.id];
+    const isDark = document.documentElement.getAttribute("data-theme") === "dark";
 
-  const palette = isDark
-    ? {
-        bg: "#171716",
-        card: "#222220",
-        subtle: "#2a2a27",
-        border: "#3c3c37",
-        text: "#ecece6",
-        muted: "#a9a9a1",
-        accent: "#eea086",
-        accentSoft: "#3a2721"
-      }
-    : {
-        bg: "#f4f3ee",
-        card: "#ffffff",
-        subtle: "#f8f7f3",
-        border: "#dcdcd6",
-        text: "#242422",
-        muted: "#696963",
-        accent: "#ac482e",
-        accentSoft: "#f7eae5"
-      };
+    const palette = isDark
+      ? {
+          bg: "#171716",
+          card: "#222220",
+          subtle: "#2a2a27",
+          border: "#3c3c37",
+          text: "#ecece6",
+          muted: "#a9a9a1",
+          accent: "#eea086",
+          accentSoft: "#3a2721"
+        }
+      : {
+          bg: "#f4f3ee",
+          card: "#ffffff",
+          subtle: "#f8f7f3",
+          border: "#dcdcd6",
+          text: "#242422",
+          muted: "#696963",
+          accent: "#ac482e",
+          accentSoft: "#f7eae5"
+        };
 
-  const [avatarImg, qrImg] = await Promise.all([
-    loadImage(archetype.image),
-    loadImage("/assets/workstyle-quiz/qr-quiz.png")
-  ]);
+    const [avatarImg, qrImg] = await Promise.all([
+      loadImage(archetype.image),
+      loadImage("/assets/workstyle-quiz/qr-quiz.png")
+    ]);
 
-  const W = 1080;
-  const pad = 52;
-  const x = pad + 54;
-  const innerW = W - x * 2;
-  const sans = 'system-ui, -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif';
-  const mono = 'ui-monospace, "SFMono-Regular", Consolas, monospace';
+    const W = 1080;
+    const pad = 52;
+    const x = pad + 54;
+    const innerW = W - x * 2;
+    const sans = 'system-ui, -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif';
+    const mono = 'ui-monospace, "SFMono-Regular", Consolas, monospace';
 
-  const measureCanvas = document.createElement("canvas");
-  const mctx = measureCanvas.getContext("2d");
+    const measureCanvas = document.createElement("canvas");
+    const mctx = measureCanvas.getContext("2d");
 
-  mctx.font = `700 28px ${sans}`;
-  const mottoLines = measureWrappedLines(mctx, `“${archetype.motto}”`, innerW - 64, 2);
-  const mottoBoxH = mottoLines.length * 40 + 36;
+    mctx.font = `700 28px ${sans}`;
+    const mottoLines = measureWrappedLines(mctx, `“${archetype.motto}”`, innerW - 64, 2);
+    const mottoBoxH = mottoLines.length * 40 + 36;
 
-  mctx.font = `400 22px ${sans}`;
-  const pitLines = measureWrappedLines(mctx, archetype.pitfalls[0], 470, 3);
-  const rightPanelH = 264 + pitLines.length * 32;
-  const splitBoxH = Math.max(330, rightPanelH);
+    mctx.font = `400 22px ${sans}`;
+    const pitLines = measureWrappedLines(mctx, archetype.pitfalls[0], 470, 3);
+    const rightPanelH = POSTER_RIGHT_PANEL_BASE_H + pitLines.length * 32;
+    const splitBoxH = Math.max(330, rightPanelH);
 
-  const artSize = 500;
-  const footerH = qrImg ? 156 : 74;
-  const H = Math.round(
-    pad * 2 +
-    56 + // eyebrow
-    82 + // title
-    36 + // english
-    52 + // stage pill
-    34 + artSize +
-    28 + mottoBoxH +
-    24 + 40 + // tags
-    28 + splitBoxH +
-    footerH
-  );
+    const artSize = 500;
+    const { footerH } = computePosterFooterLayout({ hasQr: Boolean(qrImg) });
+    const H = Math.round(
+      pad * 2 +
+      56 + // eyebrow
+      82 + // title
+      36 + // english
+      52 + // stage pill
+      34 + artSize +
+      28 + mottoBoxH +
+      24 + 40 + // tags
+      28 + splitBoxH +
+      footerH
+    );
 
-  const canvas = document.createElement("canvas");
-  canvas.width = W;
-  canvas.height = H;
-  const ctx = canvas.getContext("2d");
+    const canvas = document.createElement("canvas");
+    canvas.width = W;
+    canvas.height = H;
+    const ctx = canvas.getContext("2d");
 
-  // Background
-  ctx.fillStyle = palette.bg;
-  ctx.fillRect(0, 0, W, H);
+    // Background
+    ctx.fillStyle = palette.bg;
+    ctx.fillRect(0, 0, W, H);
 
-  // Outer Poster Card
-  ctx.fillStyle = palette.card;
-  ctx.strokeStyle = palette.border;
-  ctx.lineWidth = 2;
-  ctx.beginPath();
-  ctx.roundRect(pad, pad, W - pad * 2, H - pad * 2, 28);
-  ctx.fill();
-  ctx.stroke();
-
-  let y = pad + 56;
-  ctx.textAlign = "center";
-
-  // Eyebrow
-  ctx.fillStyle = palette.muted;
-  ctx.font = `600 20px ${mono}`;
-  ctx.fillText("WORKSTYLE QUIZ · 陆军还是海军", W / 2, y);
-
-  // Big Title
-  y += 80;
-  ctx.fillStyle = palette.text;
-  ctx.font = `700 68px ${sans}`;
-  ctx.fillText(archetype.name, W / 2, y);
-
-  // English Subtitle
-  y += 38;
-  ctx.fillStyle = palette.muted;
-  ctx.font = `500 21px ${mono}`;
-  ctx.fillText(archetype.english, W / 2, y);
-
-  // Stage Pill
-  y += 20;
-  ctx.font = `600 21px ${sans}`;
-  const pillW = Math.min(innerW, ctx.measureText(archetype.bestStage).width + 40);
-  ctx.fillStyle = palette.accentSoft;
-  ctx.beginPath();
-  ctx.roundRect(W / 2 - pillW / 2, y, pillW, 42, 21);
-  ctx.fill();
-  ctx.fillStyle = palette.accent;
-  ctx.fillText(archetype.bestStage, W / 2, y + 29);
-
-  // BIG Centered Penguin Illustration
-  y += 70;
-  const artX = W / 2 - artSize / 2;
-  if (avatarImg) {
-    ctx.save();
-    ctx.beginPath();
-    ctx.roundRect(artX, y, artSize, artSize, 28);
-    ctx.clip();
-    ctx.drawImage(avatarImg, artX, y, artSize, artSize);
-    ctx.restore();
+    // Outer Poster Card
+    ctx.fillStyle = palette.card;
     ctx.strokeStyle = palette.border;
-    ctx.lineWidth = 2.5;
-    ctx.beginPath();
-    ctx.roundRect(artX, y, artSize, artSize, 28);
+    ctx.lineWidth = 2;
+    traceRoundedRectPath(ctx, pad, pad, W - pad * 2, H - pad * 2, 28);
+    ctx.fill();
     ctx.stroke();
-  }
 
-  // Comic Speech Bubble overlapping top-right of big penguin
-  ctx.font = `700 24px ${sans}`;
-  const bubbleText = `“${archetype.bubble}”`;
-  const bubbleW = Math.min(420, ctx.measureText(bubbleText).width + 44);
-  const bubbleX = artX + artSize - bubbleW + 24;
-  const bubbleY = y - 18;
-  ctx.fillStyle = palette.text;
-  ctx.beginPath();
-  ctx.roundRect(bubbleX, bubbleY, bubbleW, 54, [24, 24, 24, 6]);
-  ctx.fill();
-  ctx.fillStyle = palette.card;
-  ctx.textAlign = "center";
-  ctx.fillText(bubbleText, bubbleX + bubbleW / 2, bubbleY + 35);
+    let y = pad + 56;
+    ctx.textAlign = "center";
 
-  // Motto Box
-  y += artSize + 28;
-  ctx.fillStyle = palette.subtle;
-  ctx.strokeStyle = palette.border;
-  ctx.lineWidth = 1.5;
-  ctx.beginPath();
-  ctx.roundRect(x, y, innerW, mottoBoxH, 16);
-  ctx.fill();
-  ctx.stroke();
+    // Eyebrow
+    ctx.fillStyle = palette.muted;
+    ctx.font = `600 20px ${mono}`;
+    ctx.fillText("WORKSTYLE QUIZ · 陆军还是海军", W / 2, y);
 
-  ctx.textAlign = "left";
-  ctx.fillStyle = palette.text;
-  ctx.font = `700 28px ${sans}`;
-  drawWrappedLines(ctx, mottoLines, W / 2, y + 46, 40, true);
+    // Big Title
+    y += 80;
+    ctx.fillStyle = palette.text;
+    ctx.font = `700 68px ${sans}`;
+    ctx.fillText(archetype.name, W / 2, y);
 
-  // Centered Tags Row
-  y += mottoBoxH + 22;
-  ctx.font = `600 20px ${sans}`;
-  const tagWidths = archetype.tags.map((t) => ctx.measureText(`# ${t}`).width + 32);
-  const totalTagW = tagWidths.reduce((a, b) => a + b, 0) + (archetype.tags.length - 1) * 14;
-  let tagX = W / 2 - totalTagW / 2;
-  archetype.tags.forEach((t, i) => {
+    // English Subtitle
+    y += 38;
+    ctx.fillStyle = palette.muted;
+    ctx.font = `500 21px ${mono}`;
+    ctx.fillText(archetype.english, W / 2, y);
+
+    // Stage Pill
+    y += 20;
+    ctx.font = `600 21px ${sans}`;
+    const pillW = Math.min(innerW, ctx.measureText(archetype.bestStage).width + 40);
     ctx.fillStyle = palette.accentSoft;
-    ctx.beginPath();
-    ctx.roundRect(tagX, y, tagWidths[i], 38, 19);
+    traceRoundedRectPath(ctx, W / 2 - pillW / 2, y, pillW, 42, 21);
     ctx.fill();
     ctx.fillStyle = palette.accent;
-    ctx.fillText(`# ${t}`, tagX + 16, y + 26);
-    tagX += tagWidths[i] + 14;
-  });
+    ctx.fillText(archetype.bestStage, W / 2, y + 29);
 
-  // Bottom Split Card: Left = 4-Axis Radar Chart, Right = Scores + Partner + Pitfall
-  y += 62;
-  ctx.fillStyle = palette.subtle;
-  ctx.strokeStyle = palette.border;
-  ctx.lineWidth = 1.5;
-  ctx.beginPath();
-  ctx.roundRect(x, y, innerW, splitBoxH, 18);
-  ctx.fill();
-  ctx.stroke();
+    // BIG Centered Penguin Illustration
+    y += 70;
+    const artX = W / 2 - artSize / 2;
+    if (avatarImg) {
+      ctx.save();
+      traceRoundedRectPath(ctx, artX, y, artSize, artSize, 28);
+      ctx.clip();
+      ctx.drawImage(avatarImg, artX, y, artSize, artSize);
+      ctx.restore();
+      ctx.strokeStyle = palette.border;
+      ctx.lineWidth = 2.5;
+      traceRoundedRectPath(ctx, artX, y, artSize, artSize, 28);
+      ctx.stroke();
+    }
 
-  // Left Radar
-  drawCanvasRadar(ctx, x + 184, y + splitBoxH / 2, 102, scores, palette, sans);
-
-  // Vertical divider
-  ctx.strokeStyle = palette.border;
-  ctx.lineWidth = 1;
-  ctx.beginPath();
-  ctx.moveTo(x + 364, y + 26);
-  ctx.lineTo(x + 364, y + splitBoxH - 26);
-  ctx.stroke();
-
-  // Right column details
-  const rx = x + 392;
-  let ry = y + 44;
-  ctx.fillStyle = palette.accent;
-  ctx.font = `600 20px ${mono}`;
-  ctx.fillText("四维属性", rx, ry);
-
-  ry += 36;
-  ctx.font = `600 21px ${sans}`;
-  for (const dim of spectrum) {
+    // Comic Speech Bubble overlapping top-right of big penguin
+    ctx.font = `700 24px ${sans}`;
+    const bubbleText = `“${archetype.bubble}”`;
+    const bubbleW = Math.min(420, ctx.measureText(bubbleText).width + 44);
+    const bubbleX = artX + artSize - bubbleW + 24;
+    const bubbleY = y - 18;
     ctx.fillStyle = palette.text;
-    ctx.fillText(`${dim.shortLeft} ${100 - dim.value}%  ·  ${dim.shortRight} ${dim.value}%`, rx, ry);
-    ry += 32;
-  }
+    traceRoundedRectPath(ctx, bubbleX, bubbleY, bubbleW, 54, [24, 24, 24, 6]);
+    ctx.fill();
+    ctx.fillStyle = palette.card;
+    ctx.textAlign = "center";
+    ctx.fillText(bubbleText, bubbleX + bubbleW / 2, bubbleY + 35);
 
-  if (partner) {
-    ry += 12;
-    ctx.fillStyle = palette.muted;
-    ctx.font = `600 20px ${sans}`;
-    ctx.fillText(`最佳拍档：${partner.name}`, rx, ry);
-    ry += 34;
-  }
-
-  ctx.fillStyle = palette.accent;
-  ctx.font = `600 20px ${sans}`;
-  ctx.fillText("容易踩的坑", rx, ry);
-  ry += 32;
-  ctx.fillStyle = palette.text;
-  ctx.font = `400 22px ${sans}`;
-  drawWrappedLines(ctx, pitLines, rx, ry, 32, false);
-
-  // Footer with Offline QR Code for WeChat Group Sharing
-  if (qrImg) {
-    const fTop = y + splitBoxH + 24;
-    const qrBox = 112;
-    const qrX = x + innerW - qrBox;
-    const qrY = fTop;
+    // Motto Box
+    y += artSize + 28;
+    ctx.fillStyle = palette.subtle;
+    ctx.strokeStyle = palette.border;
+    ctx.lineWidth = 1.5;
+    traceRoundedRectPath(ctx, x, y, innerW, mottoBoxH, 16);
+    ctx.fill();
+    ctx.stroke();
 
     ctx.textAlign = "left";
     ctx.fillStyle = palette.text;
-    ctx.font = `700 25px ${sans}`;
-    ctx.fillText("长按扫码，测测你该上船还是守土", x, fTop + 44);
-    ctx.fillStyle = palette.muted;
-    ctx.font = `500 19px ${mono}`;
-    ctx.fillText("陆军守盘 vs 海军上船 · yousali.com/tools/workstyle-quiz/", x, fTop + 82);
+    ctx.font = `700 28px ${sans}`;
+    drawWrappedLines(ctx, mottoLines, W / 2, y + 46, 40, true);
 
-    ctx.fillStyle = "#ffffff";
+    // Centered Tags Row
+    y += mottoBoxH + 22;
+    ctx.font = `600 20px ${sans}`;
+    const tagWidths = archetype.tags.map((t) => ctx.measureText(`# ${t}`).width + 32);
+    const totalTagW = tagWidths.reduce((a, b) => a + b, 0) + (archetype.tags.length - 1) * 14;
+    let tagX = W / 2 - totalTagW / 2;
+    archetype.tags.forEach((t, i) => {
+      ctx.fillStyle = palette.accentSoft;
+      traceRoundedRectPath(ctx, tagX, y, tagWidths[i], 38, 19);
+      ctx.fill();
+      ctx.fillStyle = palette.accent;
+      ctx.fillText(`# ${t}`, tagX + 16, y + 26);
+      tagX += tagWidths[i] + 14;
+    });
+
+    // Bottom Split Card: Left = 4-Axis Radar Chart, Right = Scores + Partner + Pitfall
+    y += 62;
+    ctx.fillStyle = palette.subtle;
     ctx.strokeStyle = palette.border;
     ctx.lineWidth = 1.5;
-    ctx.beginPath();
-    ctx.roundRect(qrX, qrY, qrBox, qrBox, 14);
+    traceRoundedRectPath(ctx, x, y, innerW, splitBoxH, 18);
     ctx.fill();
     ctx.stroke();
-    ctx.drawImage(qrImg, qrX + 6, qrY + 6, qrBox - 12, qrBox - 12);
-  } else {
-    const footerY = H - pad - 34;
-    ctx.textAlign = "center";
-    ctx.fillStyle = palette.muted;
-    ctx.font = `500 20px ${mono}`;
-    ctx.fillText("测测你是陆军还是海军 → yousali.com/tools/workstyle-quiz/", W / 2, footerY);
+
+    // Left Radar
+    drawCanvasRadar(ctx, x + 184, y + splitBoxH / 2, 102, scores, palette, sans);
+
+    // Vertical divider
+    ctx.strokeStyle = palette.border;
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(x + 364, y + 26);
+    ctx.lineTo(x + 364, y + splitBoxH - 26);
+    ctx.stroke();
+
+    // Right column details
+    const rx = x + 392;
+    let ry = y + 44;
+    ctx.fillStyle = palette.accent;
+    ctx.font = `600 20px ${mono}`;
+    ctx.fillText("四维属性", rx, ry);
+
+    ry += 36;
+    ctx.font = `600 21px ${sans}`;
+    for (const dim of spectrum) {
+      ctx.fillStyle = palette.text;
+      ctx.fillText(`${dim.shortLeft} ${100 - dim.value}%  ·  ${dim.shortRight} ${dim.value}%`, rx, ry);
+      ry += 32;
+    }
+
+    if (partner) {
+      ry += 12;
+      ctx.fillStyle = palette.muted;
+      ctx.font = `600 20px ${sans}`;
+      ctx.fillText(`最佳拍档：${partner.name}`, rx, ry);
+      ry += 34;
+    }
+
+    ctx.fillStyle = palette.accent;
+    ctx.font = `600 20px ${sans}`;
+    ctx.fillText("容易踩的坑", rx, ry);
+    ry += 32;
+    ctx.fillStyle = palette.text;
+    ctx.font = `400 22px ${sans}`;
+    drawWrappedLines(ctx, pitLines, rx, ry, 32, false);
+
+    // Footer with Offline QR Code for WeChat Group Sharing
+    if (qrImg) {
+      const footer = computePosterFooterLayout({
+        x,
+        innerW,
+        splitBottomY: y + splitBoxH,
+        hasQr: true
+      });
+
+      ctx.textAlign = "left";
+      ctx.fillStyle = palette.text;
+      ctx.font = `700 28px ${sans}`;
+      ctx.fillText("长按扫码，测测你该上船还是守土", x, footer.titleY);
+      ctx.fillStyle = palette.muted;
+      ctx.font = `500 22px ${sans}`;
+      ctx.fillText("陆军守盘 vs 海军上船", x, footer.subY);
+      ctx.font = `500 20px ${mono}`;
+      ctx.fillText("yousali.com/tools/workstyle-quiz/", x, footer.urlY);
+
+      ctx.fillStyle = "#ffffff";
+      ctx.strokeStyle = palette.border;
+      ctx.lineWidth = 1.5;
+      traceRoundedRectPath(ctx, footer.qrX, footer.qrY, footer.qrBox, footer.qrBox, 16);
+      ctx.fill();
+      ctx.stroke();
+      ctx.drawImage(
+        qrImg,
+        footer.qrX + footer.qrPad,
+        footer.qrY + footer.qrPad,
+        footer.qrSize,
+        footer.qrSize
+      );
+    } else {
+      const footerY = H - pad - 34;
+      ctx.textAlign = "center";
+      ctx.fillStyle = palette.muted;
+      ctx.font = `500 20px ${mono}`;
+      ctx.fillText("测测你是陆军还是海军 → yousali.com/tools/workstyle-quiz/", W / 2, footerY);
+    }
+
+    const filename = `职场作战风格-${archetype.name}.png`;
+    const dataUrl = canvas.toDataURL("image/png");
+    const blob = await new Promise((resolve) => canvas.toBlob(resolve, "image/png"));
+
+    state.posterDataUrl = dataUrl;
+    state.posterBlob = blob;
+    state.posterFilename = filename;
+
+    openPosterModal(archetype.id);
+  } catch {
+    el.actionStatus.textContent = "海报生成失败，请稍后重试";
+  } finally {
+    state.generatingPoster = false;
+    if (el.btnDownload) el.btnDownload.disabled = false;
   }
-
-  const filename = `职场作战风格-${archetype.name}.png`;
-  const dataUrl = canvas.toDataURL("image/png");
-  const blob = await new Promise((resolve) => canvas.toBlob(resolve, "image/png"));
-
-  state.posterDataUrl = dataUrl;
-  state.posterBlob = blob;
-  state.posterFilename = filename;
-
-  openPosterModal(archetype.id);
 }
 
 function openPosterModal(archetypeId) {
   if (!el.posterModal || !state.posterDataUrl) return;
-  const ua = navigator.userAgent || "";
-  const isWeChat = /MicroMessenger/i.test(ua);
-  const isMobile = /Android|iPhone|iPad|iPod|Mobile/i.test(ua);
+  const env = detectShareEnv(navigator);
 
   el.posterImg.src = state.posterDataUrl;
   el.posterStatus.textContent = "";
 
-  if (isWeChat) {
-    el.posterTip.textContent = "长按下方海报 → 直接转发给群友或保存相册";
-  } else if (isMobile) {
-    el.posterTip.textContent = "长按海报保存，或点下方按钮直接分享";
-  } else {
-    el.posterTip.textContent = "点「复制图片发群」可直接粘贴到微信，或下载 PNG";
-  }
-
-  const canCopyImg =
-    !isWeChat &&
+  const canCopyImgCapability =
     Boolean(state.posterBlob) &&
     Boolean(navigator.clipboard && typeof navigator.clipboard.write === "function" && typeof window.ClipboardItem !== "undefined");
-  el.btnPosterCopyImg.hidden = !canCopyImg;
 
-  let canNativeShare = false;
-  if (!isWeChat && isMobile && state.posterBlob && typeof navigator.canShare === "function") {
+  let canNativeShareCapability = false;
+  if (
+    !env.isWeChat &&
+    env.isMobile &&
+    state.posterBlob &&
+    typeof navigator.share === "function" &&
+    typeof navigator.canShare === "function"
+  ) {
     try {
       const f = new File([state.posterBlob], state.posterFilename, { type: "image/png" });
-      canNativeShare = navigator.canShare({ files: [f] });
+      canNativeShareCapability = navigator.canShare({ files: [f] });
     } catch {
-      canNativeShare = false;
+      canNativeShareCapability = false;
     }
   }
-  el.btnPosterNativeShare.hidden = !canNativeShare;
-  el.btnPosterDownload.hidden = isWeChat;
+
+  const modalState = resolvePosterModalState(env, {
+    canCopyImgCapability,
+    canNativeShareCapability
+  });
+
+  el.posterTip.textContent = modalState.tip;
+  el.btnPosterCopyImg.hidden = !modalState.showCopyImg;
+  el.btnPosterNativeShare.hidden = !modalState.showNativeShare;
+  if (modalState.nativeShareLabel) {
+    el.btnPosterNativeShare.textContent = modalState.nativeShareLabel;
+  }
+  el.btnPosterDownload.hidden = !modalState.showDownload;
 
   el.posterModal.hidden = false;
   document.body.style.overflow = "hidden";
-  el.actionStatus.textContent = isWeChat ? "海报已生成，长按图片直接转发进群" : "海报已生成，可复制或下载分享";
+  el.actionStatus.textContent = modalState.actionStatus;
   tracker.track("quiz_share", { meta: { action: "open_poster", archetype: archetypeId } });
 }
 
@@ -778,7 +801,7 @@ function triggerPosterDownload() {
   a.click();
   a.remove();
   if (state.posterBlob) {
-    setTimeout(() => URL.revokeObjectURL(url), 4000);
+    setTimeout(() => URL.revokeObjectURL(url), 60000);
   }
   el.posterStatus.textContent = "已触发下载 PNG 海报";
   if (state.result) {
@@ -795,7 +818,7 @@ async function copyPosterImage() {
       tracker.track("quiz_share", { meta: { action: "copy_image", archetype: state.result.archetype.id } });
     }
   } catch {
-    el.posterStatus.textContent = "当前浏览器不支持直接复制图片，请右键复制或下载 PNG";
+    el.posterStatus.textContent = "当前浏览器不支持直接复制图片，请右键图片复制或下载 PNG";
   }
 }
 
@@ -803,20 +826,37 @@ async function nativeSharePoster() {
   if (!state.posterBlob || typeof navigator.share !== "function") return;
   try {
     const file = new File([state.posterBlob], state.posterFilename, { type: "image/png" });
-    await navigator.share({
-      title: `我的职场兵种：${state.result?.archetype?.name || ""}`,
-      text: "测测你是陆军还是海军",
-      files: [file]
-    });
+    await navigator.share({ files: [file] });
     el.posterStatus.textContent = "已调起系统分享";
     if (state.result) {
       tracker.track("quiz_share", { meta: { action: "native_share", archetype: state.result.archetype.id } });
     }
   } catch (err) {
     if (err && err.name !== "AbortError") {
-      el.posterStatus.textContent = "系统分享未完成，可直接长按海报保存";
+      el.posterStatus.textContent = "系统分享未完成，请直接长按上方海报保存";
     }
   }
+}
+
+function fallbackCopyText(text) {
+  const ta = document.createElement("textarea");
+  ta.value = text;
+  ta.setAttribute("readonly", "");
+  ta.style.position = "fixed";
+  ta.style.top = "-9999px";
+  ta.style.opacity = "0";
+  document.body.appendChild(ta);
+  ta.select();
+  ta.setSelectionRange(0, text.length);
+  let copied = false;
+  try {
+    copied = document.execCommand("copy");
+  } catch {
+    copied = false;
+  } finally {
+    ta.remove();
+  }
+  return copied;
 }
 
 async function copySummaryText() {
@@ -835,11 +875,23 @@ async function copySummaryText() {
     `你们来测测看自己是守大盘的陆军，还是爱闯新坑的海军：https://yousali.com/tools/workstyle-quiz/`
   ].filter((l, i, arr) => l !== "" || (i > 0 && arr[i - 1] !== ""));
 
-  try {
-    await navigator.clipboard.writeText(lines.join("\n"));
+  const text = lines.join("\n");
+  let copied = false;
+  if (navigator.clipboard && typeof navigator.clipboard.writeText === "function") {
+    try {
+      await navigator.clipboard.writeText(text);
+      copied = true;
+    } catch {
+      copied = false;
+    }
+  }
+  if (!copied) {
+    copied = fallbackCopyText(text);
+  }
+  if (copied) {
     el.actionStatus.textContent = "已复制，快去群里找搭子对线";
     tracker.track("quiz_share", { meta: { action: "copy", archetype: archetype.id } });
-  } catch {
+  } else {
     el.actionStatus.textContent = "复制失败，请手动选中页面文字复制";
   }
 }
