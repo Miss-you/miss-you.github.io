@@ -1,6 +1,7 @@
 import { ARCHETYPES, QUESTIONS } from "./data.mjs";
 import { QUESTIONS_FULL } from "./questions-full.mjs";
 import { calculateResult } from "./scoring.mjs";
+import { detectShareEnv, resolvePosterModalState } from "./share-env.mjs";
 import { createTracker, resolveExperiment } from "./telemetry.mjs";
 
 const ARCHETYPE_BY_ID = Object.fromEntries(ARCHETYPES.map((a) => [a.id, a]));
@@ -723,42 +724,47 @@ async function downloadCardPng() {
 
 function openPosterModal(archetypeId) {
   if (!el.posterModal || !state.posterDataUrl) return;
-  const ua = navigator.userAgent || "";
-  const isWeChat = /MicroMessenger/i.test(ua);
-  const isMobile = /Android|iPhone|iPad|iPod|Mobile/i.test(ua);
+  const env = detectShareEnv(navigator);
 
   el.posterImg.src = state.posterDataUrl;
   el.posterStatus.textContent = "";
 
-  if (isWeChat) {
-    el.posterTip.textContent = "长按下方海报 → 直接转发给群友或保存相册";
-  } else if (isMobile) {
-    el.posterTip.textContent = "长按海报保存，或点下方按钮直接分享";
-  } else {
-    el.posterTip.textContent = "点「复制图片发群」可直接粘贴到微信，或下载 PNG";
-  }
-
-  const canCopyImg =
-    !isWeChat &&
+  const canCopyImgCapability =
     Boolean(state.posterBlob) &&
     Boolean(navigator.clipboard && typeof navigator.clipboard.write === "function" && typeof window.ClipboardItem !== "undefined");
-  el.btnPosterCopyImg.hidden = !canCopyImg;
 
-  let canNativeShare = false;
-  if (!isWeChat && isMobile && state.posterBlob && typeof navigator.canShare === "function") {
+  let canNativeShareCapability = false;
+  if (
+    !env.isWeChat &&
+    env.isMobile &&
+    state.posterBlob &&
+    typeof navigator.share === "function" &&
+    typeof navigator.canShare === "function"
+  ) {
     try {
       const f = new File([state.posterBlob], state.posterFilename, { type: "image/png" });
-      canNativeShare = navigator.canShare({ files: [f] });
+      canNativeShareCapability = navigator.canShare({ files: [f] });
     } catch {
-      canNativeShare = false;
+      canNativeShareCapability = false;
     }
   }
-  el.btnPosterNativeShare.hidden = !canNativeShare;
-  el.btnPosterDownload.hidden = isWeChat;
+
+  const modalState = resolvePosterModalState(env, {
+    canCopyImgCapability,
+    canNativeShareCapability
+  });
+
+  el.posterTip.textContent = modalState.tip;
+  el.btnPosterCopyImg.hidden = !modalState.showCopyImg;
+  el.btnPosterNativeShare.hidden = !modalState.showNativeShare;
+  if (modalState.nativeShareLabel) {
+    el.btnPosterNativeShare.textContent = modalState.nativeShareLabel;
+  }
+  el.btnPosterDownload.hidden = !modalState.showDownload;
 
   el.posterModal.hidden = false;
   document.body.style.overflow = "hidden";
-  el.actionStatus.textContent = isWeChat ? "海报已生成，长按图片直接转发进群" : "海报已生成，可复制或下载分享";
+  el.actionStatus.textContent = modalState.actionStatus;
   tracker.track("quiz_share", { meta: { action: "open_poster", archetype: archetypeId } });
 }
 
@@ -778,7 +784,7 @@ function triggerPosterDownload() {
   a.click();
   a.remove();
   if (state.posterBlob) {
-    setTimeout(() => URL.revokeObjectURL(url), 4000);
+    setTimeout(() => URL.revokeObjectURL(url), 60000);
   }
   el.posterStatus.textContent = "已触发下载 PNG 海报";
   if (state.result) {
@@ -795,7 +801,7 @@ async function copyPosterImage() {
       tracker.track("quiz_share", { meta: { action: "copy_image", archetype: state.result.archetype.id } });
     }
   } catch {
-    el.posterStatus.textContent = "当前浏览器不支持直接复制图片，请右键复制或下载 PNG";
+    el.posterStatus.textContent = "当前浏览器不支持直接复制图片，请右键图片复制或下载 PNG";
   }
 }
 
@@ -803,20 +809,37 @@ async function nativeSharePoster() {
   if (!state.posterBlob || typeof navigator.share !== "function") return;
   try {
     const file = new File([state.posterBlob], state.posterFilename, { type: "image/png" });
-    await navigator.share({
-      title: `我的职场兵种：${state.result?.archetype?.name || ""}`,
-      text: "测测你是陆军还是海军",
-      files: [file]
-    });
+    await navigator.share({ files: [file] });
     el.posterStatus.textContent = "已调起系统分享";
     if (state.result) {
       tracker.track("quiz_share", { meta: { action: "native_share", archetype: state.result.archetype.id } });
     }
   } catch (err) {
     if (err && err.name !== "AbortError") {
-      el.posterStatus.textContent = "系统分享未完成，可直接长按海报保存";
+      el.posterStatus.textContent = "系统分享未完成，请直接长按上方海报保存";
     }
   }
+}
+
+function fallbackCopyText(text) {
+  const ta = document.createElement("textarea");
+  ta.value = text;
+  ta.setAttribute("readonly", "");
+  ta.style.position = "fixed";
+  ta.style.top = "-9999px";
+  ta.style.opacity = "0";
+  document.body.appendChild(ta);
+  ta.select();
+  ta.setSelectionRange(0, text.length);
+  let copied = false;
+  try {
+    copied = document.execCommand("copy");
+  } catch {
+    copied = false;
+  } finally {
+    ta.remove();
+  }
+  return copied;
 }
 
 async function copySummaryText() {
@@ -835,11 +858,23 @@ async function copySummaryText() {
     `你们来测测看自己是守大盘的陆军，还是爱闯新坑的海军：https://yousali.com/tools/workstyle-quiz/`
   ].filter((l, i, arr) => l !== "" || (i > 0 && arr[i - 1] !== ""));
 
-  try {
-    await navigator.clipboard.writeText(lines.join("\n"));
+  const text = lines.join("\n");
+  let copied = false;
+  if (navigator.clipboard && typeof navigator.clipboard.writeText === "function") {
+    try {
+      await navigator.clipboard.writeText(text);
+      copied = true;
+    } catch {
+      copied = false;
+    }
+  }
+  if (!copied) {
+    copied = fallbackCopyText(text);
+  }
+  if (copied) {
     el.actionStatus.textContent = "已复制，快去群里找搭子对线";
     tracker.track("quiz_share", { meta: { action: "copy", archetype: archetype.id } });
-  } catch {
+  } else {
     el.actionStatus.textContent = "复制失败，请手动选中页面文字复制";
   }
 }

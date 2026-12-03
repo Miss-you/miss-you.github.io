@@ -1,0 +1,83 @@
+export function detectShareEnv(nav = {}) {
+  const ua = String(nav?.userAgent || "");
+  const platform = String(nav?.platform || "");
+  const maxTouchPoints = Number(nav?.maxTouchPoints || 0);
+
+  const isWeChat = /MicroMessenger|wxwork/i.test(ua);
+  const isIOS = /iPhone|iPad|iPod/i.test(ua) || (platform === "MacIntel" && maxTouchPoints > 1);
+  const isAndroid = /Android/i.test(ua);
+  const isMobile = isIOS || isAndroid || /Mobile/i.test(ua);
+
+  return { isWeChat, isIOS, isAndroid, isMobile };
+}
+
+export function resolvePosterModalState(
+  env,
+  { canCopyImgCapability = false, canNativeShareCapability = false } = {}
+) {
+  if (env.isWeChat) {
+    if (env.isMobile) {
+      return {
+        showCopyImg: false,
+        showNativeShare: false,
+        nativeShareLabel: "",
+        showDownload: false,
+        tip: "长按下方海报 → 直接转发给群友或保存相册",
+        actionStatus: "海报已生成，长按图片直接转发进群"
+      };
+    }
+    return {
+      showCopyImg: false,
+      showNativeShare: false,
+      nativeShareLabel: "",
+      showDownload: false,
+      tip: "右键下方海报 → 复制或保存图片",
+      actionStatus: "海报已生成，右键图片复制或保存"
+    };
+  }
+
+  if (env.isIOS) {
+    if (canNativeShareCapability) {
+      return {
+        showCopyImg: false,
+        showNativeShare: true,
+        nativeShareLabel: "保存 / 分享海报",
+        showDownload: false,
+        tip: "长按海报保存，或点「保存 / 分享海报」存到相册 / 转发",
+        actionStatus: "海报已生成，长按图片或点按钮保存分享"
+      };
+    }
+    return {
+      showCopyImg: false,
+      showNativeShare: false,
+      nativeShareLabel: "",
+      showDownload: false,
+      tip: "长按下方海报 → 存储到“照片”或转发好友",
+      actionStatus: "海报已生成，长按图片保存到相册或转发"
+    };
+  }
+
+  if (env.isMobile) {
+    return {
+      showCopyImg: false,
+      showNativeShare: Boolean(canNativeShareCapability),
+      nativeShareLabel: "调用系统分享",
+      showDownload: true,
+      tip: canNativeShareCapability
+        ? "长按海报保存，或点下方按钮分享 / 下载 PNG"
+        : "长按海报保存，或点下方按钮下载 PNG",
+      actionStatus: "海报已生成，可分享或下载 PNG"
+    };
+  }
+
+  return {
+    showCopyImg: Boolean(canCopyImgCapability),
+    showNativeShare: false,
+    nativeShareLabel: "",
+    showDownload: true,
+    tip: canCopyImgCapability
+      ? "点「复制图片发群」可直接粘贴到微信，或下载 PNG"
+      : "点「下载 PNG」保存，或右键下方海报复制图片",
+    actionStatus: "海报已生成，可复制或下载分享"
+  };
+}
