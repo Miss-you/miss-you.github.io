@@ -144,3 +144,31 @@ export function isSafeExternalUrl(url) {
     return false;
   }
 }
+
+export function buildReadingListItem(doc, reading, { archetypeId = "", index = 0, onTrack } = {}) {
+  const li = doc.createElement("li");
+  const src = doc.createElement("span");
+  src.className = "reading-source";
+  src.textContent = `[${reading.source}]`;
+  if (isSafeExternalUrl(reading.url)) {
+    const a = doc.createElement("a");
+    a.className = "reading-link";
+    a.href = reading.url;
+    a.target = "_blank";
+    a.rel = "noopener noreferrer";
+    const arrow = doc.createElement("span");
+    arrow.className = "reading-arrow";
+    arrow.setAttribute("aria-hidden", "true");
+    arrow.textContent = " ↗";
+    a.append(src, doc.createTextNode(reading.title), arrow);
+    if (typeof onTrack === "function") {
+      a.addEventListener("click", () => {
+        onTrack({ source: reading.source, archetype: archetypeId, index });
+      });
+    }
+    li.appendChild(a);
+  } else {
+    li.append(src, doc.createTextNode(reading.title));
+  }
+  return li;
+}

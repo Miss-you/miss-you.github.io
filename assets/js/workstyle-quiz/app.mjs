@@ -3,9 +3,9 @@ import { QUESTIONS_FULL } from "./questions-full.mjs";
 import { calculateResult } from "./scoring.mjs";
 import {
   POSTER_RIGHT_PANEL_BASE_H,
+  buildReadingListItem,
   computePosterFooterLayout,
   detectShareEnv,
-  isSafeExternalUrl,
   resolvePosterModalState,
   traceRoundedRectPath
 } from "./share-env.mjs";
@@ -363,29 +363,12 @@ function renderResult() {
   }
 
   el.resReadings.innerHTML = "";
-  for (const r of archetype.readings) {
-    const li = document.createElement("li");
-    const src = document.createElement("span");
-    src.className = "reading-source";
-    src.textContent = `[${r.source}]`;
-    if (isSafeExternalUrl(r.url)) {
-      const a = document.createElement("a");
-      a.className = "reading-link";
-      a.href = r.url;
-      a.target = "_blank";
-      a.rel = "noopener noreferrer";
-      const arrow = document.createElement("span");
-      arrow.className = "reading-arrow";
-      arrow.setAttribute("aria-hidden", "true");
-      arrow.textContent = " ↗";
-      a.append(src, document.createTextNode(r.title), arrow);
-      a.addEventListener("click", () => {
-        tracker.track("quiz_reading_click", { meta: { source: r.source, archetype: archetype.id } });
-      });
-      li.appendChild(a);
-    } else {
-      li.append(src, document.createTextNode(r.title));
-    }
+  for (const [index, r] of archetype.readings.entries()) {
+    const li = buildReadingListItem(document, r, {
+      archetypeId: archetype.id,
+      index,
+      onTrack: (meta) => tracker.track("quiz_reading_click", { meta })
+    });
     el.resReadings.appendChild(li);
   }
 

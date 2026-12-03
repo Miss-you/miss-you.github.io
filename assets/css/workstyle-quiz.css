@@ -846,15 +846,16 @@ main {
 .reading-link {
   display: inline;
   color: inherit;
-  text-decoration: none;
-  transition: color 0.15s ease;
+  text-decoration: underline;
+  text-decoration-color: var(--border);
+  text-underline-offset: 3px;
+  transition: text-decoration-color 0.15s ease;
 }
 
 .reading-link:hover,
 .reading-link:focus-visible {
   color: var(--text);
-  text-decoration: underline;
-  text-underline-offset: 3px;
+  text-decoration-color: var(--accent);
 }
 
 .reading-list li:has(.reading-link:hover),

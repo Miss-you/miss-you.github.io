@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { ARCHETYPES } from "../assets/js/workstyle-quiz/data.mjs";
 import {
   POSTER_RIGHT_PANEL_BASE_H,
+  buildReadingListItem,
   computePosterFooterLayout,
   detectShareEnv,
   isSafeExternalUrl,
@@ -251,9 +252,65 @@ test("isSafeExternalUrl accepts http/https and rejects unsafe protocols", () => 
   assert.equal(isSafeExternalUrl("http://example.com/a"), true);
   assert.equal(isSafeExternalUrl("javascript:alert(1)"), false);
   assert.equal(isSafeExternalUrl("data:text/html,hi"), false);
+  assert.equal(isSafeExternalUrl("//example.com/a"), false);
+  assert.equal(isSafeExternalUrl("   "), false);
   assert.equal(isSafeExternalUrl(""), false);
+  assert.equal(isSafeExternalUrl(undefined), false);
   assert.equal(isSafeExternalUrl(null), false);
   assert.equal(isSafeExternalUrl("not-a-url"), false);
+});
+
+test("buildReadingListItem renders safe link with telemetry and falls back to plain text", () => {
+  const makeDoc = () => ({
+    createElement(tag) {
+      const attrs = {};
+      const listeners = {};
+      const children = [];
+      return {
+        tagName: tag.toUpperCase(),
+        attrs,
+        children,
+        className: "",
+        textContent: "",
+        setAttribute(k, v) { attrs[k] = v; },
+        append(...nodes) { children.push(...nodes); },
+        appendChild(node) { children.push(node); },
+        addEventListener(ev, fn) { listeners[ev] = fn; },
+        trigger(ev) { listeners[ev]?.(); }
+      };
+    },
+    createTextNode(text) {
+      return { nodeType: 3, textContent: text };
+    }
+  });
+
+  const tracked = [];
+  const li = buildReadingListItem(
+    makeDoc(),
+    { source: "课代表立正", title: "《AI 原生思维》", url: "https://www.youtube.com/watch?v=3ddMhzWgMgs" },
+    { archetypeId: "heavy-infantry", index: 1, onTrack: (meta) => tracked.push(meta) }
+  );
+  assert.equal(li.children.length, 1);
+  const link = li.children[0];
+  assert.equal(link.tagName, "A");
+  assert.equal(link.href, "https://www.youtube.com/watch?v=3ddMhzWgMgs");
+  assert.equal(link.target, "_blank");
+  assert.equal(link.rel, "noopener noreferrer");
+  assert.equal(link.children[0].textContent, "[课代表立正]");
+  assert.equal(link.children[1].textContent, "《AI 原生思维》");
+  assert.equal(link.children[2].textContent, " ↗");
+  assert.equal(link.children[2].attrs["aria-hidden"], "true");
+  link.trigger("click");
+  assert.deepEqual(tracked, [{ source: "课代表立正", archetype: "heavy-infantry", index: 1 }]);
+
+  const fallbackLi = buildReadingListItem(
+    makeDoc(),
+    { source: "Bezos", title: "单向门", url: "javascript:alert(1)" },
+    { archetypeId: "heavy-infantry", index: 2, onTrack: (meta) => tracked.push(meta) }
+  );
+  assert.equal(fallbackLi.children.length, 2);
+  assert.equal(fallbackLi.children[0].tagName, "SPAN");
+  assert.equal(fallbackLi.children[1].textContent, "单向门");
 });
 
 test("every workstyle-quiz reading entry has a valid https URL", () => {
