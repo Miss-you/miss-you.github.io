@@ -106,6 +106,9 @@ function setView(view) {
   el.landing.hidden = view !== "landing";
   el.quiz.hidden = view !== "quiz";
   el.result.hidden = view !== "result";
+  if (workspaceEl) {
+    workspaceEl.classList.toggle("is-result", view === "result");
+  }
   if (el.methodDetails) {
     el.methodDetails.hidden = view === "quiz";
   }
@@ -287,15 +290,15 @@ function renderResult() {
 
     const left = document.createElement("span");
     left.className = `spectrum-pole${dim.lean === "left" ? " is-dominant" : ""}`;
-    left.textContent = dim.leftLabel;
+    left.textContent = dim.shortLeft;
 
     const score = document.createElement("span");
     score.className = "spectrum-score";
     score.textContent = `${100 - dim.value}% / ${dim.value}%`;
 
     const right = document.createElement("span");
-    right.className = `spectrum-pole${dim.lean === "right" ? " is-dominant" : ""}`;
-    right.textContent = dim.rightLabel;
+    right.className = `spectrum-pole spectrum-pole--right${dim.lean === "right" ? " is-dominant" : ""}`;
+    right.textContent = dim.shortRight;
 
     labels.append(left, score, right);
 
@@ -512,23 +515,23 @@ async function downloadCardPng() {
     const palette = isDark
       ? {
           bg: "#171716",
-          card: "#222220",
-          subtle: "#2a2a27",
-          border: "#3c3c37",
+          card: "#20201e",
+          subtle: "#292926",
+          border: "#33332f",
           text: "#ecece6",
-          muted: "#a9a9a1",
+          muted: "#a8a8a0",
           accent: "#eea086",
-          accentSoft: "#3a2721"
+          accentSoft: "#36251f"
         }
       : {
           bg: "#f4f3ee",
           card: "#ffffff",
-          subtle: "#f8f7f3",
-          border: "#dcdcd6",
-          text: "#242422",
+          subtle: "#f7f6f1",
+          border: "#e1e0d9",
+          text: "#1e1e1c",
           muted: "#696963",
           accent: "#ac482e",
-          accentSoft: "#f7eae5"
+          accentSoft: "#f6ebe6"
         };
 
     const [avatarImg, qrImg] = await Promise.all([
