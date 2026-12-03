@@ -825,6 +825,7 @@ main {
   z-index: 1;
   width: 100%;
   max-width: 440px;
+  max-height: 92vh;
   max-height: 92dvh;
   display: flex;
   flex-direction: column;
@@ -865,6 +866,7 @@ main {
 
 .poster-modal-body {
   overflow-y: auto;
+  overscroll-behavior: contain;
   -webkit-overflow-scrolling: touch;
   border-radius: 14px;
   background: var(--subtle);

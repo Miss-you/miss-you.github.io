@@ -4,7 +4,8 @@ import {
   POSTER_RIGHT_PANEL_BASE_H,
   computePosterFooterLayout,
   detectShareEnv,
-  resolvePosterModalState
+  resolvePosterModalState,
+  traceRoundedRectPath
 } from "../assets/js/workstyle-quiz/share-env.mjs";
 
 test("detectShareEnv identifies iPhone, iPad, and iPadOS desktop mode", () => {
@@ -192,4 +193,53 @@ test("computePosterFooterLayout without QR and right panel base height", () => {
   const noQr = computePosterFooterLayout({ x: 106, innerW: 868, splitBottomY: 1400, hasQr: false });
   assert.equal(noQr.footerH, 74);
   assert.equal(POSTER_RIGHT_PANEL_BASE_H, 292);
+});
+
+test("traceRoundedRectPath uses native ctx.roundRect when available", () => {
+  const calls = [];
+  const ctx = {
+    beginPath: () => calls.push(["beginPath"]),
+    roundRect: (x, y, w, h, radii) => calls.push(["roundRect", x, y, w, h, radii])
+  };
+
+  traceRoundedRectPath(ctx, 10, 20, 200, 100, 16);
+  assert.deepEqual(calls, [
+    ["beginPath"],
+    ["roundRect", 10, 20, 200, 100, 16]
+  ]);
+});
+
+test("traceRoundedRectPath falls back to standard path ops for scalar, tuple, and oversized radii", () => {
+  const makeMockCtx = () => {
+    const calls = [];
+    return {
+      calls,
+      beginPath: () => calls.push(["beginPath"]),
+      moveTo: (...args) => calls.push(["moveTo", ...args]),
+      lineTo: (...args) => calls.push(["lineTo", ...args]),
+      quadraticCurveTo: (...args) => calls.push(["quadraticCurveTo", ...args]),
+      closePath: () => calls.push(["closePath"])
+    };
+  };
+
+  const scalarCtx = makeMockCtx();
+  traceRoundedRectPath(scalarCtx, 10, 20, 100, 60, 16);
+  assert.equal(scalarCtx.calls[0][0], "beginPath");
+  assert.deepEqual(scalarCtx.calls[1], ["moveTo", 26, 20]);
+  assert.equal(scalarCtx.calls.filter((c) => c[0] === "quadraticCurveTo").length, 4);
+  assert.equal(scalarCtx.calls.at(-1)[0], "closePath");
+
+  const tupleCtx = makeMockCtx();
+  traceRoundedRectPath(tupleCtx, 0, 0, 100, 50, [16, 16, 16, 4]);
+  assert.deepEqual(tupleCtx.calls[1], ["moveTo", 16, 0]);
+  assert.deepEqual(tupleCtx.calls[6], ["lineTo", 4, 50]);
+  assert.deepEqual(tupleCtx.calls[7], ["quadraticCurveTo", 0, 50, 0, 46]);
+  assert.equal(tupleCtx.calls.at(-1)[0], "closePath");
+
+  const clampedCtx = makeMockCtx();
+  traceRoundedRectPath(clampedCtx, 0, 0, 100, 40, 999);
+  assert.deepEqual(clampedCtx.calls[1], ["moveTo", 20, 0]);
+  assert.deepEqual(clampedCtx.calls[2], ["lineTo", 80, 0]);
+  assert.deepEqual(clampedCtx.calls[3], ["quadraticCurveTo", 100, 0, 100, 20]);
+  assert.equal(clampedCtx.calls.at(-1)[0], "closePath");
 });

@@ -111,3 +111,26 @@ export function computePosterFooterLayout({
     urlY: qrY + 142
   };
 }
+
+export function traceRoundedRectPath(ctx, x, y, w, h, radii) {
+  ctx.beginPath();
+  if (typeof ctx.roundRect === "function") {
+    ctx.roundRect(x, y, w, h, radii);
+    return;
+  }
+  const maxR = Math.max(0, Math.min(w, h) / 2);
+  const clamp = (r) => Math.max(0, Math.min(Number(r) || 0, maxR));
+  const [tl, tr, br, bl] = Array.isArray(radii)
+    ? [clamp(radii[0]), clamp(radii[1]), clamp(radii[2]), clamp(radii[3])]
+    : Array(4).fill(clamp(radii));
+  ctx.moveTo(x + tl, y);
+  ctx.lineTo(x + w - tr, y);
+  ctx.quadraticCurveTo(x + w, y, x + w, y + tr);
+  ctx.lineTo(x + w, y + h - br);
+  ctx.quadraticCurveTo(x + w, y + h, x + w - br, y + h);
+  ctx.lineTo(x + bl, y + h);
+  ctx.quadraticCurveTo(x, y + h, x, y + h - bl);
+  ctx.lineTo(x, y + tl);
+  ctx.quadraticCurveTo(x, y, x + tl, y);
+  ctx.closePath();
+}
