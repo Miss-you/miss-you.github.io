@@ -84,7 +84,8 @@ else
     fi
     unset ALL_PROXY all_proxy
     export HTTPS_PROXY=$proxy HTTP_PROXY=$proxy https_proxy=$proxy http_proxy=$proxy
-    export NO_PROXY=${NO_PROXY:-localhost,127.0.0.1,::1,.local} no_proxy=${NO_PROXY:-localhost,127.0.0.1,::1,.local}
+    no_proxy_val=${NO_PROXY:-${no_proxy:-localhost,127.0.0.1,::1,.local}}
+    export NO_PROXY=$no_proxy_val no_proxy=$no_proxy_val
 fi
 
 if [[ -n $pr ]]; then
@@ -213,6 +214,8 @@ if not reqs_placed:
     text += f"\n\n## Requirements\n\n{reqs}\n"
 stat = open(stat_path, encoding="utf-8", errors="replace").read()
 diff = open(diff_path, encoding="utf-8", errors="replace").read()
+longest_run = max((len(m.group(0)) for m in re.finditer(r"`+", diff)), default=0)
+diff_fence = "`" * max(4, longest_run + 1)
 text += f"""
 
 ## Rules for this run
@@ -229,8 +232,8 @@ text += f"""
 
 ## Full diff ({base[:7]}..{head[:7]})
 
-```diff
-{diff}```
+{diff_fence}diff
+{diff}{diff_fence}
 """
 open(out, "w", encoding="utf-8").write(text)
 PY

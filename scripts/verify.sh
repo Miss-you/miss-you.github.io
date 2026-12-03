@@ -30,6 +30,7 @@ fi
 
 total=0
 passed=0
+warned=0
 failed=0
 skipped=0
 results_file="$out_dir/results.tsv"
@@ -53,6 +54,32 @@ run_step() {
     fi
 }
 
+# For legacy scripts (check-posts.py, check-wordcount.sh) that exit 0 even when
+# reporting ❌/⚠️ warnings: report `warn` instead of a misleading `pass`.
+run_advisory_step() {
+    local name=$1
+    shift
+    local log="$out_dir/${name}.log"
+    total=$((total + 1))
+    printf '==> %s\n' "$name"
+    if "$@" </dev/null >"$log" 2>&1; then
+        if grep -qE '❌|⚠️' "$log"; then
+            warned=$((warned + 1))
+            printf '%s\twarn\t%s\n' "$name" "$log" >>"$results_file"
+            printf '    WARN (advisory warnings found; see %s)\n' "$log" >&2
+        else
+            passed=$((passed + 1))
+            printf '%s\tpass\t%s\n' "$name" "$log" >>"$results_file"
+            printf '    PASS (%s)\n' "$log"
+        fi
+    else
+        failed=$((failed + 1))
+        printf '%s\tfail\t%s\n' "$name" "$log" >>"$results_file"
+        printf '    FAIL (%s)\n' "$log" >&2
+        tail -n 30 "$log" >&2
+    fi
+}
+
 skip_step() {
     local name=$1
     local reason=$2
@@ -62,7 +89,7 @@ skip_step() {
     printf '==> %s\n    SKIP (%s)\n' "$name" "$reason"
 }
 
-run_step "check-posts" python3 check-posts.py
+run_advisory_step "check-posts" python3 check-posts.py
 run_step "node-tests" node --test tests/*.test.mjs
 
 if [[ -d tools/text-compare-lite/node_modules ]]; then
@@ -77,7 +104,7 @@ fi
 
 run_step "hugo-build" hugo --minify --buildFuture
 run_step "python-tests" python3 -m unittest discover -s tests -p 'test_*.py'
-run_step "check-wordcount" ./check-wordcount.sh
+run_advisory_step "check-wordcount" ./check-wordcount.sh
 
 if [[ $with_browser -eq 1 ]]; then
     if [[ -d tools/text-compare-lite/node_modules ]]; then
@@ -91,9 +118,9 @@ if [[ $with_browser -eq 1 ]]; then
     fi
 fi
 
-python3 - "$results_file" "$out_dir/summary.json" "$total" "$passed" "$failed" "$skipped" <<'PY'
+python3 - "$results_file" "$out_dir/summary.json" "$total" "$passed" "$warned" "$failed" "$skipped" <<'PY'
 import json, sys, datetime
-results_path, out_path, total, passed, failed, skipped = sys.argv[1:]
+results_path, out_path, total, passed, warned, failed, skipped = sys.argv[1:]
 steps = []
 with open(results_path, encoding="utf-8") as f:
     for line in f:
@@ -103,6 +130,7 @@ summary = {
     "timestamp": datetime.datetime.now(datetime.timezone.utc).isoformat(),
     "total": int(total),
     "passed": int(passed),
+    "warned": int(warned),
     "failed": int(failed),
     "skipped": int(skipped),
     "steps": steps,
@@ -112,7 +140,7 @@ with open(out_path, "w", encoding="utf-8") as f:
     f.write("\n")
 PY
 
-printf '\nverify summary: total=%d passed=%d failed=%d skipped=%d (details: %s/summary.json)\n' \
-    "$total" "$passed" "$failed" "$skipped" "$out_dir"
+printf '\nverify summary: total=%d passed=%d warned=%d failed=%d skipped=%d (details: %s/summary.json)\n' \
+    "$total" "$passed" "$warned" "$failed" "$skipped" "$out_dir"
 
 [[ $failed -eq 0 ]]
