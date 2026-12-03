@@ -62,12 +62,12 @@ const el = {
   variantBadge: document.getElementById("variant-badge")
 };
 
-function getQuizHint(idx) {
+function getQuizHint(idx, total) {
   if (idx <= 2) return "别按面试标准答，按你平时第一反应选";
-  if (idx <= 5) return "快过半了，是不是已经想起某个熟悉的同事了？";
-  if (idx <= 9) return "后半程，继续按平时怎么干就怎么选";
-  if (idx === 10) return "倒数第二题，马上揭晓你的职场兵种";
-  return "最后一题，明天复盘会见分晓";
+  if (idx < Math.floor(total / 2)) return "快过半了，是不是已经想起某个熟悉的同事了？";
+  if (idx < total - 2) return "后半程，继续按平时怎么干就怎么选";
+  if (idx === total - 2) return "倒数第二题，离揭晓只差一步";
+  return "最后一题，马上揭晓你的职场兵种";
 }
 
 function setView(view) {
@@ -89,7 +89,7 @@ function renderQuestion(focusHeading = true) {
   el.progressWrap.setAttribute("aria-valuenow", String(state.index + 1));
   el.progressFill.style.width = `${((state.index + 1) / total) * 100}%`;
   el.qTitle.textContent = q.prompt;
-  el.quizHint.textContent = getQuizHint(state.index);
+  el.quizHint.textContent = getQuizHint(state.index, total);
 
   el.optionsList.innerHTML = "";
   const selected = state.answers[state.index];
@@ -141,9 +141,9 @@ function renderRadarSvg(scores) {
   const r = 86;
   const axes = [
     { key: "stage", label: "闯新坑", dx: 0, dy: -1, tx: cx, ty: 26, anchor: "middle" },
-    { key: "decision", label: "先试错", dx: 1, dy: 0, tx: cx + r + 12, ty: cy + 4, anchor: "start" },
-    { key: "influence", label: "亲自下场", dx: 0, dy: 1, tx: cx, ty: cy + r + 26, anchor: "middle" },
-    { key: "payoff", label: "重注大事", dx: -1, dy: 0, tx: cx - r - 12, ty: cy + 4, anchor: "end" }
+    { key: "risk", label: "挥霍试错", dx: 1, dy: 0, tx: cx + r + 12, ty: cy + 4, anchor: "start" },
+    { key: "execution", label: "亲自下场", dx: 0, dy: 1, tx: cx, ty: cy + r + 26, anchor: "middle" },
+    { key: "bet", label: "重注 10%", dx: -1, dy: 0, tx: cx - r - 12, ty: cy + 4, anchor: "end" }
   ];
 
   const rings = [0.25, 0.5, 0.75, 1]
@@ -360,9 +360,9 @@ function loadImage(src) {
 function drawCanvasRadar(ctx, cx, cy, r, scores, palette, sans) {
   const axes = [
     { key: "stage", label: "闯新坑", dx: 0, dy: -1, ox: 0, oy: -16, align: "center" },
-    { key: "decision", label: "先试错", dx: 1, dy: 0, ox: 12, oy: 6, align: "left" },
-    { key: "influence", label: "亲自下场", dx: 0, dy: 1, ox: 0, oy: 26, align: "center" },
-    { key: "payoff", label: "重注大事", dx: -1, dy: 0, ox: -12, oy: 6, align: "right" }
+    { key: "risk", label: "挥霍试错", dx: 1, dy: 0, ox: 12, oy: 6, align: "left" },
+    { key: "execution", label: "亲自下场", dx: 0, dy: 1, ox: 0, oy: 26, align: "center" },
+    { key: "bet", label: "重注 10%", dx: -1, dy: 0, ox: -12, oy: 6, align: "right" }
   ];
 
   // Outer subtle circle
