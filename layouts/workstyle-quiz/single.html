@@ -39,11 +39,11 @@
       </div>
 
       <h1 id="landing-title">你是陆军，还是海军？</h1>
-      <p class="lead">12 道真实职场两难局，别按面试标准答，按你周一早上的本能选。测完生成你的专属企鹅兵种海报和四维星盘。</p>
+      <p class="lead">每个阶段都有适配的打法与天然优势。12 道真实工作场景，按直觉选出你的默认姿势。</p>
 
       <div class="landing-cta">
-        <button type="button" class="primary btn-block" id="btn-start">开始测测（约 2 分钟） <span aria-hidden="true">→</span></button>
-        <p class="meta-hint">纯本地算分 · 不上传数据 · 无标准答案</p>
+        <button type="button" class="primary btn-block" id="btn-start">开始测试 <span aria-hidden="true">→</span></button>
+        <p class="meta-hint">12 题 · 约 2 分钟 · 纯本地算分</p>
       </div>
     </section>
 
@@ -64,11 +64,11 @@
         <div id="options-list" class="options-list" role="radiogroup" aria-labelledby="question-title"></div>
       </article>
 
-      <p class="quiz-hint" id="quiz-hint">别按面试标准答，按你平时第一反应选</p>
+      <p class="quiz-hint" id="quiz-hint">按平时第一反应选，点选即进入下一题</p>
 
       <div class="quiz-footer">
-        <button type="button" id="btn-prev">← 返回首页</button>
-        <button type="button" class="primary" id="btn-next" disabled>下一题 <span aria-hidden="true">→</span></button>
+        <button type="button" class="btn-ghost" id="btn-prev">← 返回首页</button>
+        <button type="button" class="btn-ghost btn-ghost--accent" id="btn-continue" hidden>继续 <span aria-hidden="true">→</span></button>
       </div>
     </section>
 
@@ -189,7 +189,7 @@
       </section>
     </section>
 
-    <details class="method-details">
+    <details class="method-details" id="method-details">
       <summary>关于这套题怎么设计的 & 隐私说明</summary>
       <div class="method-body">{{ .Content }}</div>
     </details>

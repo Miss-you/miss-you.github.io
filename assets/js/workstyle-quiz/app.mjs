@@ -11,6 +11,7 @@ import {
 import { createTracker, resolveExperiment } from "./telemetry.mjs";
 
 const ARCHETYPE_BY_ID = Object.fromEntries(ARCHETYPES.map((a) => [a.id, a]));
+const AUTO_ADVANCE_MS = 220;
 const workspaceEl = document.getElementById("workspace");
 const exp = resolveExperiment();
 const ACTIVE_QUESTIONS = exp.variant === "full" ? QUESTIONS_FULL : QUESTIONS;
@@ -23,6 +24,7 @@ const state = {
   result: null,
   quizStartedAt: 0,
   stepEnteredAt: 0,
+  advanceTimer: null,
   sentFeedback: {},
   posterBlob: null,
   posterDataUrl: "",
@@ -34,6 +36,7 @@ const el = {
   landing: document.getElementById("view-landing"),
   quiz: document.getElementById("view-quiz"),
   result: document.getElementById("view-result"),
+  methodDetails: document.getElementById("method-details"),
   btnStart: document.getElementById("btn-start"),
   qCounter: document.getElementById("q-counter"),
   qTopic: document.getElementById("q-topic"),
@@ -43,7 +46,7 @@ const el = {
   optionsList: document.getElementById("options-list"),
   quizHint: document.getElementById("quiz-hint"),
   btnPrev: document.getElementById("btn-prev"),
-  btnNext: document.getElementById("btn-next"),
+  btnContinue: document.getElementById("btn-continue"),
   resAvatar: document.getElementById("result-avatar"),
   resBubble: document.getElementById("result-bubble"),
   resStage: document.getElementById("result-stage"),
@@ -82,22 +85,34 @@ const el = {
   btnPosterDownload: document.getElementById("btn-poster-download")
 };
 
+function clearAdvanceTimer() {
+  if (state.advanceTimer !== null) {
+    window.clearTimeout(state.advanceTimer);
+    state.advanceTimer = null;
+  }
+}
+
 function getQuizHint(idx, total) {
-  if (idx <= 2) return "别按面试标准答，按你平时第一反应选";
+  if (idx <= 2) return "按平时第一反应选，点选即进入下一题";
   if (idx < Math.floor(total / 2)) return "快过半了，是不是已经想起某个熟悉的同事了？";
   if (idx < total - 2) return "后半程，继续按平时怎么干就怎么选";
   if (idx === total - 2) return "倒数第二题，离揭晓只差一步";
-  return "最后一题，马上揭晓你的职场兵种";
+  return "最后一题，选完直接揭晓你的职场兵种";
 }
 
 function setView(view) {
+  clearAdvanceTimer();
   state.view = view;
   el.landing.hidden = view !== "landing";
   el.quiz.hidden = view !== "quiz";
   el.result.hidden = view !== "result";
+  if (el.methodDetails) {
+    el.methodDetails.hidden = view === "quiz";
+  }
 }
 
 function renderQuestion(focusHeading = true) {
+  clearAdvanceTimer();
   const q = ACTIVE_QUESTIONS[state.index];
   const total = ACTIVE_QUESTIONS.length;
   const numStr = String(state.index + 1).padStart(2, "0");
@@ -106,6 +121,7 @@ function renderQuestion(focusHeading = true) {
 
   el.qCounter.textContent = `${numStr} / ${totalStr}`;
   el.qTopic.textContent = q.topic;
+  el.progressWrap.setAttribute("aria-valuemax", String(total));
   el.progressWrap.setAttribute("aria-valuenow", String(state.index + 1));
   el.progressFill.style.width = `${((state.index + 1) / total) * 100}%`;
   el.qTitle.textContent = q.prompt;
@@ -135,24 +151,51 @@ function renderQuestion(focusHeading = true) {
   });
 
   el.btnPrev.textContent = state.index === 0 ? "← 返回首页" : "← 上一题";
-  const isLast = state.index === total - 1;
-  el.btnNext.innerHTML = isLast
-    ? '揭晓我的兵种 <span aria-hidden="true">→</span>'
-    : '下一题 <span aria-hidden="true">→</span>';
-  el.btnNext.disabled = selected === null;
+  if (el.btnContinue) {
+    const isLast = state.index === total - 1;
+    el.btnContinue.hidden = selected === null;
+    el.btnContinue.innerHTML = isLast
+      ? '查看结果 <span aria-hidden="true">→</span>'
+      : '继续 <span aria-hidden="true">→</span>';
+  }
 
   if (focusHeading) {
     el.qTitle.focus({ preventScroll: true });
   }
 }
 
+function advanceCurrentQuestion(expectedIndex = state.index) {
+  clearAdvanceTimer();
+  if (state.view !== "quiz" || state.index !== expectedIndex) return;
+  if (state.answers[state.index] === null) return;
+  const stepMs = state.stepEnteredAt ? Date.now() - state.stepEnteredAt : null;
+  if (state.index < ACTIVE_QUESTIONS.length - 1) {
+    state.index += 1;
+    renderQuestion(true);
+    tracker.track("quiz_step", { step: state.index + 1, durationMs: stepMs });
+  } else {
+    tracker.track("quiz_step", { step: ACTIVE_QUESTIONS.length + 1, durationMs: stepMs });
+    renderResult();
+  }
+}
+
 function selectOption(optIdx) {
-  state.answers[state.index] = optIdx;
+  if (state.view !== "quiz") return;
+  const currentIdx = state.index;
+  const q = ACTIVE_QUESTIONS[currentIdx];
+  if (!q || optIdx < 0 || optIdx >= q.options.length) return;
+
+  clearAdvanceTimer();
+  state.answers[currentIdx] = optIdx;
   const buttons = el.optionsList.querySelectorAll(".option-btn");
   buttons.forEach((btn, i) => {
     btn.setAttribute("aria-checked", String(i === optIdx));
   });
-  el.btnNext.disabled = false;
+
+  state.advanceTimer = window.setTimeout(() => {
+    state.advanceTimer = null;
+    advanceCurrentQuestion(currentIdx);
+  }, AUTO_ADVANCE_MS);
 }
 
 function renderRadarSvg(scores) {
@@ -911,6 +954,7 @@ function bindEvents() {
   tracker.track("quiz_view");
 
   el.btnStart.addEventListener("click", () => {
+    clearAdvanceTimer();
     state.index = 0;
     state.quizStartedAt = Date.now();
     tracker.track("quiz_start");
@@ -920,6 +964,7 @@ function bindEvents() {
   });
 
   el.btnPrev.addEventListener("click", () => {
+    clearAdvanceTimer();
     if (state.index === 0) {
       setView("landing");
       return;
@@ -928,17 +973,8 @@ function bindEvents() {
     renderQuestion(true);
   });
 
-  el.btnNext.addEventListener("click", () => {
-    if (state.answers[state.index] === null) return;
-    const stepMs = state.stepEnteredAt ? Date.now() - state.stepEnteredAt : null;
-    if (state.index < ACTIVE_QUESTIONS.length - 1) {
-      state.index += 1;
-      renderQuestion(true);
-      tracker.track("quiz_step", { step: state.index + 1, durationMs: stepMs });
-    } else {
-      tracker.track("quiz_step", { step: ACTIVE_QUESTIONS.length + 1, durationMs: stepMs });
-      renderResult();
-    }
+  el.btnContinue?.addEventListener("click", () => {
+    advanceCurrentQuestion(state.index);
   });
 
   el.btnDownload.addEventListener("click", downloadCardPng);
@@ -983,14 +1019,19 @@ function bindEvents() {
       return;
     }
     if (state.view !== "quiz") return;
+    if (e.repeat || e.metaKey || e.ctrlKey || e.altKey) return;
     const key = e.key.toLowerCase();
     const map = { "1": 0, "2": 1, "3": 2, "4": 3, a: 0, b: 1, c: 2, d: 3 };
     if (key in map) {
       e.preventDefault();
       selectOption(map[key]);
-    } else if (key === "enter" && state.answers[state.index] !== null) {
+    } else if (
+      key === "enter" &&
+      state.answers[state.index] !== null &&
+      !(e.target instanceof Element && e.target.closest("button, a, summary, input, textarea, select"))
+    ) {
       e.preventDefault();
-      el.btnNext.click();
+      advanceCurrentQuestion(state.index);
     }
   });
 }
