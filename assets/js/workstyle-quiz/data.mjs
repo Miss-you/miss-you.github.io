@@ -50,26 +50,26 @@ export const QUESTIONS = [
   {
     id: 1,
     topic: "刚上线只有 12 人",
-    prompt: "新产品上线 30 天，日活只有 12 人。下周先干嘛？",
+    prompt: "内部新项目上线一月，日活才 12 人。先干嘛？",
     options: [
       {
         label: "A",
-        text: "加微信手工服务，先把 12 人留住",
+        text: "加这 12 人微信，先手把手带熟",
         weights: { stage: 2, execution: 2 }
       },
       {
         label: "B",
-        text: "找大业务换首页入口，先导一波流量",
+        text: "找大业务借波曝光，先把样本做大",
         weights: { stage: -2, execution: -2 }
       },
       {
         label: "C",
-        text: "自己拉漏斗查代码，把注册流失修顺",
+        text: "自己走一遍转化流程，卡哪修哪",
         weights: { stage: -2, execution: 2 }
       },
       {
         label: "D",
-        text: "拉运营设计，连约 20 位种子用户",
+        text: "拉组里人分工，先约 20 个用户聊",
         weights: { stage: 2, execution: -2 }
       }
     ]
@@ -77,26 +77,26 @@ export const QUESTIONS = [
   {
     id: 2,
     topic: "老业务见顶了",
-    prompt: "老业务增速见顶，AI 新方向还很糙。手头 10 人怎么排？",
+    prompt: "老业务涨不动了，AI 新打法还糙，手里 10 个人咋排？",
     options: [
       {
         label: "A",
-        text: "八成人守老盘，拉跨组对齐新路线",
+        text: "留八成人保营收，抽俩人跟外组碰方案",
         weights: { stage: -2, execution: -2 }
       },
       {
         label: "B",
-        text: "给骨干批独立预算，放权去冲新方向",
+        text: "批笔预算不背指标，放骨干出去冲",
         weights: { stage: 2, execution: -2 }
       },
       {
         label: "C",
-        text: "自己带两人在一线，先搓个新产品",
+        text: "我带俩人蹲一线，先搓个新样板",
         weights: { stage: 2, execution: 2 }
       },
       {
         label: "D",
-        text: "亲手把老系统写成自动脚本，腾出人手",
+        text: "自己理顺老业务重复活，腾出人手",
         weights: { stage: -2, execution: 2 }
       }
     ]
@@ -104,26 +104,26 @@ export const QUESTIONS = [
   {
     id: 3,
     topic: "评审吵了半小时",
-    prompt: "新功能评审吵了半小时，AI 一小时能出原型。你怎么推？",
+    prompt: "方案评审吵了半小时，AI 一小时能出原型。你怎么推？",
     options: [
       {
         label: "A",
-        text: "先把复用边界和维护成本写清再写",
+        text: "先把权限和后续维护账算清，再动工",
         weights: { stage: -2, risk: -2 }
       },
       {
         label: "B",
-        text: "AI 拼两版扔群里，测完不顺直接扔",
+        text: "拿 AI 拼两版扔群里，不好用就删",
         weights: { stage: 2, risk: 2 }
       },
       {
         label: "C",
-        text: "在老架构开 1% 开关，跑两天看数据",
+        text: "不动老版，先放 1% 流量试两天",
         weights: { stage: -2, risk: 2 }
       },
       {
         label: "D",
-        text: "先定死边界底线，宁慢两天做最小版",
+        text: "宁可慢两天，把核心路径定死做最小版",
         weights: { stage: 2, risk: -2 }
       }
     ]
@@ -131,26 +131,26 @@ export const QUESTIONS = [
   {
     id: 4,
     topic: "发布前发现隐患",
-    prompt: "大版本上线前发现隐患，改了可能出新 Bug。你怎么定？",
+    prompt: "上线前查出 1% 体验隐患，不碰钱，周一还宣发，咋办？",
     options: [
       {
         label: "A",
-        text: "不碰资金就按时上，坏了半小时热修",
+        text: "不碰钱就按时发，出事连夜热修",
         weights: { stage: 2, risk: 2 }
       },
       {
         label: "B",
-        text: "只发新功能最小切口，旧链路全不动",
+        text: "推迟宣发，先给种子群跑稳再说",
         weights: { stage: 2, risk: -2 }
       },
       {
         label: "C",
-        text: "延期补单测和一键回滚，稳了再发",
+        text: "延期 3 天，补齐兜底和回退再发",
         weights: { stage: -2, risk: -2 }
       },
       {
         label: "D",
-        text: "放 5% 存量灰度，边盯大盘报警边修",
+        text: "老用户照常放量，盯紧监控边跑边改",
         weights: { stage: -2, risk: 2 }
       }
     ]
@@ -158,26 +158,26 @@ export const QUESTIONS = [
   {
     id: 5,
     topic: "脏活 vs 热门新坑",
-    prompt: "一边是抢破头的 AI 新坑，一边是管收入的账单纠错。选哪边？",
+    prompt: "一边是抢破头的 AI 新项目，一边是老账单烂摊子，选哪边？",
     options: [
       {
         label: "A",
-        text: "啃账单纠错，没人抢的地方才出大壁垒",
+        text: "去老账单组，专啃大额漏损赚筹码",
         weights: { stage: -2, bet: 2 }
       },
       {
         label: "B",
-        text: "接新坑里的基础模块，先保稳步交付",
+        text: "进 AI 组，接指标清楚的基础模块",
         weights: { stage: 2, bet: -2 }
       },
       {
         label: "C",
-        text: "把账单流程补齐自动化，先把盘子守稳",
+        text: "接日常对账巡检，把错账率压住",
         weights: { stage: -2, bet: -2 }
       },
       {
         label: "D",
-        text: "冲 AI 新坑，定四周止损搏十倍",
+        text: "去抢 AI 组核心产品位，拼一把",
         weights: { stage: 2, bet: 2 }
       }
     ]
@@ -189,22 +189,22 @@ export const QUESTIONS = [
     options: [
       {
         label: "A",
-        text: "在成熟公司稳稳带过两回新业务落地",
+        text: "在大厂带过两回新业务落地",
         weights: { stage: 2, bet: -2 }
       },
       {
         label: "B",
-        text: "吃透核心大系统，靠长期口碑稳步晋升",
+        text: "吃透核心赚钱业务，缺了你转不动",
         weights: { stage: -2, bet: -2 }
       },
       {
         label: "C",
-        text: "亲手把一个 0→1 新产品打成代表作",
+        text: "冒着踩坑风险，亲手做出挣钱新品",
         weights: { stage: 2, bet: 2 }
       },
       {
         label: "D",
-        text: "啃下大盘最难一关，沉淀可带走的作品",
+        text: "啃下大业务最难一关，做成硬作品",
         weights: { stage: -2, bet: 2 }
       }
     ]
@@ -212,26 +212,26 @@ export const QUESTIONS = [
   {
     id: 7,
     topic: "隔壁组卡排期",
-    prompt: "隔壁组嫌打乱排期，否了你更优雅的接口方案。你怎么收场？",
+    prompt: "跨组流程改造被隔壁组否了，两周后就要上线。咋办？",
     options: [
       {
         label: "A",
-        text: "不争对错，帮对方算清半年维护成本",
+        text: "这期先走老流程，算清账约下季度改",
         weights: { execution: -2, risk: -2 }
       },
       {
         label: "B",
-        text: "自己先包层临时适配，今晚把业务跑通",
+        text: "自己用土办法先兜一层，今晚跑通",
         weights: { execution: 2, risk: 2 }
       },
       {
         label: "C",
-        text: "先谈妥这季度得失，借灰度方案快速上",
+        text: "分他这季度功劳，先拿小改动快上",
         weights: { execution: -2, risk: 2 }
       },
       {
         label: "D",
-        text: "自己啃完源码，补齐边界再提方案",
+        text: "自己摸透对方历史坑，带预案再重提",
         weights: { execution: 2, risk: -2 }
       }
     ]
@@ -239,26 +239,26 @@ export const QUESTIONS = [
   {
     id: 8,
     topic: "明早开复盘会",
-    prompt: "重点项目上线扑街，明早 9 点开复盘会。今晚先准备啥？",
+    prompt: "重点项目首周数据腰斩，明早 9 点开复盘会。今晚先干嘛？",
     options: [
       {
         label: "A",
-        text: "自己翻完线上日志，查清根因写复盘",
+        text: "不听汇报，自己翻完数据和差评查根因",
         weights: { execution: 2, risk: -2 }
       },
       {
         label: "B",
-        text: "先稳住上下游预期，敲定下周新试法",
+        text: "先找老板通气，聊出下周两个新试法",
         weights: { execution: -2, risk: 2 }
       },
       {
         label: "C",
-        text: "拉研发测试复盘漏检，补齐上线清单",
+        text: "拉产运研碰头，把漏掉的验证关口补齐",
         weights: { execution: -2, risk: -2 }
       },
       {
         label: "D",
-        text: "连夜自己搓出替代原型，明早直接测",
+        text: "自己挑最差链路改一版，明早拿去测",
         weights: { execution: 2, risk: 2 }
       }
     ]
@@ -266,26 +266,26 @@ export const QUESTIONS = [
   {
     id: 9,
     topic: "日历被会切碎",
-    prompt: "日历被 30 分钟短会切碎，整块干活时间越来越少。你会？",
+    prompt: "日历被 30 分钟小会切碎了，根本没整块时间干活。咋改？",
     options: [
       {
         label: "A",
-        text: "同步会全改文档，只留关键资源拍板会",
+        text: "同步全改文档，只留要拍板的会",
         weights: { execution: -2, bet: 2 }
       },
       {
         label: "B",
-        text: "锁死上午写代码，下午集中把杂事清完",
+        text: "上午锁死干正事，下午再清杂活",
         weights: { execution: 2, bet: -2 }
       },
       {
         label: "C",
-        text: "拒同步会，带 Demo 找关键人拍板",
+        text: "推掉同步会，带着小样找拍板人",
         weights: { execution: 2, bet: 2 }
       },
       {
         label: "D",
-        text: "把会压到 20 分钟，保证件件对齐",
+        text: "会不拒，全压到 20 分钟把事过完",
         weights: { execution: -2, bet: -2 }
       }
     ]
@@ -293,53 +293,53 @@ export const QUESTIONS = [
   {
     id: 10,
     topic: "接盘漂亮周报",
-    prompt: "接手一个不涨的业务，但周报写得极漂亮。第一周先干嘛？",
+    prompt: "接盘一个半年没涨的业务，周报倒挺好看。第一周先干嘛？",
     options: [
       {
         label: "A",
-        text: "找老骨干逐个摸底，先把现有交付稳住",
+        text: "找几个老员工私聊摸底，先别乱动排期",
         weights: { execution: -2, bet: -2 }
       },
       {
         label: "B",
-        text: "当三天用户，揪最致命短板直接重做",
+        text: "先当三天用户，挑最劝退的一块重做",
         weights: { execution: 2, bet: 2 }
       },
       {
         label: "C",
-        text: "拉老板和一线对账，砍掉虚活只留主线",
+        text: "拉老板跟骨干看真账，虚活全砍",
         weights: { execution: -2, bet: 2 }
       },
       {
         label: "D",
-        text: "亲手跑一遍核心数据，把口径漏洞补齐",
+        text: "拉原始表重算指标，先把数算真",
         weights: { execution: 2, bet: -2 }
       }
     ]
   },
   {
     id: 11,
-    topic: "老板紧盯的新项目",
-    prompt: "老板紧盯的新项目用户不买账，周报还能凑好看。你怎么选？",
+    topic: "老板催着加人",
+    prompt: "老板点名的新方向留存才 8%，还在催加人。你怎么选？",
     options: [
       {
         label: "A",
-        text: "保住主线交差，抽空快速试两版小改",
+        text: "主线照常交，抽空快试两版新切口",
         weights: { risk: 2, bet: -2 }
       },
       {
         label: "B",
-        text: "停掉失血项，把资源全压最稳核心",
+        text: "先劝停止损，预算押另一条新主线",
         weights: { risk: -2, bet: 2 }
       },
       {
         label: "C",
-        text: "如实报现状，按原排期逐项补齐体验",
+        text: "按原排期把卡点补齐，先不折腾",
         weights: { risk: -2, bet: -2 }
       },
       {
         label: "D",
-        text: "拿留存摊牌，趁有预算并行试三路",
+        text: "拿留存跟老板摊牌，趁有钱试三路",
         weights: { risk: 2, bet: 2 }
       }
     ]
@@ -347,26 +347,26 @@ export const QUESTIONS = [
   {
     id: 12,
     topic: "8 件事怎么排",
-    prompt: "手头 8 件事做完稳拿良好，1 件赌赢能上台阶。你怎么排？",
+    prompt: "手头 7 件稳妥活加 1 件能升职的难活，咋排？",
     options: [
       {
         label: "A",
-        text: "先保质交完 6 件稳妥活，剩时间再冲",
+        text: "先交完 7 件常规活，有空再碰难的",
         weights: { risk: -2, bet: -2 }
       },
       {
         label: "B",
-        text: "找老板砍掉杂活，一周最小代价试水",
+        text: "砍一半常规活，赌输垫底也要试一把",
         weights: { risk: 2, bet: 2 }
       },
       {
         label: "C",
-        text: "把大活拆成小试验，边交稳妥活边测",
+        text: "7 件全保住，抽边角时间快速试难活",
         weights: { risk: 2, bet: -2 }
       },
       {
         label: "D",
-        text: "先算清边界退路，再砍杂活做透 1 件",
+        text: "先算好大活退路，再砍杂活死磕它",
         weights: { risk: -2, bet: 2 }
       }
     ]
