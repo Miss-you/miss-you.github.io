@@ -1,7 +1,12 @@
 import { ARCHETYPES, QUESTIONS } from "./data.mjs";
 import { QUESTIONS_FULL } from "./questions-full.mjs";
 import { calculateResult } from "./scoring.mjs";
-import { detectShareEnv, resolvePosterModalState } from "./share-env.mjs";
+import {
+  POSTER_RIGHT_PANEL_BASE_H,
+  computePosterFooterLayout,
+  detectShareEnv,
+  resolvePosterModalState
+} from "./share-env.mjs";
 import { createTracker, resolveExperiment } from "./telemetry.mjs";
 
 const ARCHETYPE_BY_ID = Object.fromEntries(ARCHETYPES.map((a) => [a.id, a]));
@@ -499,11 +504,11 @@ async function downloadCardPng() {
 
   mctx.font = `400 22px ${sans}`;
   const pitLines = measureWrappedLines(mctx, archetype.pitfalls[0], 470, 3);
-  const rightPanelH = 264 + pitLines.length * 32;
+  const rightPanelH = POSTER_RIGHT_PANEL_BASE_H + pitLines.length * 32;
   const splitBoxH = Math.max(330, rightPanelH);
 
   const artSize = 500;
-  const footerH = qrImg ? 156 : 74;
+  const { footerH } = computePosterFooterLayout({ hasQr: Boolean(qrImg) });
   const H = Math.round(
     pad * 2 +
     56 + // eyebrow
@@ -682,27 +687,37 @@ async function downloadCardPng() {
 
   // Footer with Offline QR Code for WeChat Group Sharing
   if (qrImg) {
-    const fTop = y + splitBoxH + 24;
-    const qrBox = 112;
-    const qrX = x + innerW - qrBox;
-    const qrY = fTop;
+    const footer = computePosterFooterLayout({
+      x,
+      innerW,
+      splitBottomY: y + splitBoxH,
+      hasQr: true
+    });
 
     ctx.textAlign = "left";
     ctx.fillStyle = palette.text;
-    ctx.font = `700 25px ${sans}`;
-    ctx.fillText("长按扫码，测测你该上船还是守土", x, fTop + 44);
+    ctx.font = `700 28px ${sans}`;
+    ctx.fillText("长按扫码，测测你该上船还是守土", x, footer.titleY);
     ctx.fillStyle = palette.muted;
-    ctx.font = `500 19px ${mono}`;
-    ctx.fillText("陆军守盘 vs 海军上船 · yousali.com/tools/workstyle-quiz/", x, fTop + 82);
+    ctx.font = `500 22px ${sans}`;
+    ctx.fillText("陆军守盘 vs 海军上船", x, footer.subY);
+    ctx.font = `500 20px ${mono}`;
+    ctx.fillText("yousali.com/tools/workstyle-quiz/", x, footer.urlY);
 
     ctx.fillStyle = "#ffffff";
     ctx.strokeStyle = palette.border;
     ctx.lineWidth = 1.5;
     ctx.beginPath();
-    ctx.roundRect(qrX, qrY, qrBox, qrBox, 14);
+    ctx.roundRect(footer.qrX, footer.qrY, footer.qrBox, footer.qrBox, 16);
     ctx.fill();
     ctx.stroke();
-    ctx.drawImage(qrImg, qrX + 6, qrY + 6, qrBox - 12, qrBox - 12);
+    ctx.drawImage(
+      qrImg,
+      footer.qrX + footer.qrPad,
+      footer.qrY + footer.qrPad,
+      footer.qrSize,
+      footer.qrSize
+    );
   } else {
     const footerY = H - pad - 34;
     ctx.textAlign = "center";

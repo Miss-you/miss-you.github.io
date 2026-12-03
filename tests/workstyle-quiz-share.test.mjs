@@ -1,6 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
+  POSTER_RIGHT_PANEL_BASE_H,
+  computePosterFooterLayout,
   detectShareEnv,
   resolvePosterModalState
 } from "../assets/js/workstyle-quiz/share-env.mjs";
@@ -166,4 +168,28 @@ test("resolvePosterModalState for desktop non-WeChat", () => {
   assert.equal(withoutCopy.showCopyImg, false);
   assert.equal(withoutCopy.showNativeShare, false);
   assert.equal(withoutCopy.showDownload, true);
+});
+
+test("computePosterFooterLayout sizes QR footer and keeps text/QR within bounds", () => {
+  const x = 106;
+  const innerW = 868;
+  const splitBottomY = 1400;
+  const layout = computePosterFooterLayout({ x, innerW, splitBottomY, hasQr: true });
+
+  assert.equal(layout.footerH, 244);
+  assert.equal(layout.qrBox, 184);
+  assert.equal(layout.qrPad, 10);
+  assert.equal(layout.qrSize, 164);
+  assert.ok(layout.qrSize <= 240 && layout.qrSize > 100);
+  assert.ok(splitBottomY + layout.footerH - (layout.qrY + layout.qrBox) >= 28);
+  assert.ok(layout.qrX - x >= 660);
+  assert.ok(layout.titleY >= layout.qrY && layout.titleY <= layout.qrY + layout.qrBox);
+  assert.ok(layout.subY > layout.titleY && layout.subY <= layout.qrY + layout.qrBox);
+  assert.ok(layout.urlY > layout.subY && layout.urlY <= layout.qrY + layout.qrBox);
+});
+
+test("computePosterFooterLayout without QR and right panel base height", () => {
+  const noQr = computePosterFooterLayout({ x: 106, innerW: 868, splitBottomY: 1400, hasQr: false });
+  assert.equal(noQr.footerH, 74);
+  assert.equal(POSTER_RIGHT_PANEL_BASE_H, 292);
 });

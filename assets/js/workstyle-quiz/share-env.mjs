@@ -81,3 +81,33 @@ export function resolvePosterModalState(
     actionStatus: "海报已生成，可复制或下载分享"
   };
 }
+
+export const POSTER_RIGHT_PANEL_BASE_H = 292;
+
+export function computePosterFooterLayout({
+  x = 0,
+  innerW = 0,
+  splitBottomY = 0,
+  hasQr = true
+} = {}) {
+  if (!hasQr) {
+    return { footerH: 74 };
+  }
+  const footerH = 244;
+  const qrBox = 184;
+  const qrPad = 10;
+  const qrSize = qrBox - qrPad * 2;
+  const qrX = x + innerW - qrBox;
+  const qrY = splitBottomY + 30;
+  return {
+    footerH,
+    qrBox,
+    qrPad,
+    qrSize,
+    qrX,
+    qrY,
+    titleY: qrY + 64,
+    subY: qrY + 106,
+    urlY: qrY + 142
+  };
+}
