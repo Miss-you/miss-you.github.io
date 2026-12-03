@@ -4,15 +4,23 @@
 - `config.yaml` drives multilingual settings, menus, and home hero content. Update this file before adding new sections.
 - Markdown sources live under `content/` (`posts/`, `tools/`, `zh/`, etc.); assets referenced by posts sit alongside each post directory.
 - Custom layouts belong in `layouts/partials/` (e.g., `home_info.html`), and shared styling overrides live in `assets/css/extended/`.
+- `tools/` contains interactive web tools and supporting workers (e.g. `tools/text-compare-lite/`, `tools/metrics-worker/`).
+- `scripts/` contains build, verification (`verify.sh`), AI code review (`ai-review.sh`), PR screenshot upload (`upload-pr-image.sh`), and Git hook installer (`install-git-hooks.sh`) scripts.
 - **Note on word counting**: `layouts/partials/post_meta.html` overrides the theme default to use `.CountWords` instead of `.WordCount`, providing better CJK (Chinese/Japanese/Korean) character counting.
 - The PaperMod theme is vendored inside `themes/` via submodules; run `git submodule update --init --recursive` after cloning.
+- When a command, tool, or AI review script fails, or a session repeats a judgment or process mistake, search the FAQ and pitfall entries under `.agents/docs/faq/` first ([the agent FAQ index](.agents/docs/faq.md)). After solving a new problem, add or update the entry in the matching module file following [the FAQ module instructions](.agents/docs/faq/AGENTS.md): no global numbers, and no edits to the index unless adding a new module.
 
 ## Build, Test, and Development Commands
 
 ### Quick Start
 ```bash
 ./serve.sh          # Start local dev server with drafts and future posts (recommended)
+./scripts/verify.sh # Canonical local verification (posts, node tests, Hugo build, python tests, wordcount)
 ```
+
+`./scripts/verify.sh` mirrors `.github/workflows/deploy.yml` plus the post/wordcount checks, prints total/passed/failed/skipped counts, and writes logs and `summary.json` under `output/verify/`. Pass `--with-browser` to also run the Playwright blog acceptance suite (`npm --prefix tools/text-compare-lite run test:blog`).
+
+Run `scripts/install-git-hooks.sh` once per clone. It sets `core.hooksPath` to the tracked `.githooks/`. The `pre-push` hook refuses to push, force-push, or delete `main`, so changes reach `main` through a merged pull request (for an emergency manual push, a human may set `BLOG_ALLOW_MAIN_PUSH=1`; agents never set it and never pass `--no-verify`). `scripts/verify.sh` warns when the hooks are not installed.
 
 ### Manual Commands
 - `hugo server -D --buildFuture` — local preview with drafts and future-dated posts; watches `content/`, `layouts/`, and assets for hot reload.
@@ -130,8 +138,24 @@ cover:
 - Keep commits focused; message format observed in history is `short imperative summary` (e.g., `add tool page`, `set CNAME and CI deploy`).
 - For pull requests, describe the change, note any new content sections, and include screenshots or local URLs if UI changes are involved. Link related issues and mention whether `hugo --minify` was run.
 
+## UI and Browser Verification
+- If a change alters visible UI, templates, CSS, interactive tools, or charts/Mermaid rendering, inspect the rendered pages in a real browser against `./serve.sh` (`hugo server -D --buildFuture`). Unit tests and a passing `hugo` build alone are not enough.
+- Verify both light and dark modes, desktop and mobile viewports, and EN/ZH routes when applicable.
+- Capture before/after screenshots under `output/` (ignored by Git; never commit screenshots to the repository).
+- Attach verification screenshots to the PR with `scripts/upload-pr-image.sh <pr> 'output/<dir>/<file>.png#<alt text>'` (requires `gh` 2.99.0+ and write access). If browser inspection or upload could not run, record the exact reason in the PR.
+
+## Wait for long tasks
+Wait for builds, `scripts/verify.sh`, browser acceptance tests, and `scripts/ai-review.sh` inside the current turn: run the command in the foreground with a timeout that covers it, or wait in the same turn with a bounded wait loop. Do not end the turn to wait for a background notification. A session started by another session may not be woken when the task finishes and then sits idle until someone messages it ([FAQ](.agents/docs/faq/pr-and-sessions.md#ended-turn-for-background-task)). A session that hands work to another session puts this rule in the task brief.
+
+## GitHub workflows
+Use `blog-dev` to take a code, layout, CSS, tool, or site-structure requirement from clarification to a reviewed change, and `blog-commit`, `blog-issue`, `blog-pr`, or `blog-review` for GitHub work on this repository (for pure knowledge-base writing/revision, use `thinking-to-knowledge` and `writing-workflows`). In Codex use `$blog-commit` (or the matching skill name), and in Claude Code use `/blog-commit` (or the matching slash command). The tracked directories in `.agents/skills/` contain the shared instructions; the relative links in `.claude/skills/` expose the same skills to Claude Code.
+
+`blog-pr` runs a read-only Gemini 4 Hydrogen review with `scripts/ai-review.sh --pr <number>` after each PR create or push (or reuses a completed local review of the same head and merge-base range), and `blog-review` covers handling the findings.
+
+[The issue triage rules](.agents/docs/issue-triage.md) define the issue labels and priorities; every new issue gets one `kind:*`, one `area:*`, and one `P1`–`P3` label.
+
 ## Deployment Notes
-- GitHub Actions (.github/workflows/deploy.yml) builds on each `main` push and publishes `public/` to `gh-pages`. Do not commit `public/` or `docs/`; both are ignored.
+- GitHub Actions (.github/workflows/deploy.yml) builds on each `main` push and publishes `public/` to `gh-pages`. Do not commit `public/`, `docs/`, or `output/`; all three are ignored.
 - Custom domain is handled through CNAME on `gh-pages`; verify `yousali.com` after major releases.
 
 ## References
