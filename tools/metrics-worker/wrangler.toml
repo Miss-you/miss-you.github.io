@@ -1,0 +1,14 @@
+name = "ydd-tool-metrics"
+main = "src/index.js"
+compatibility_date = "2026-01-01"
+
+# Bind custom domain on your Cloudflare zone (yousali.com)
+routes = [
+  { pattern = "metrics.yousali.com", custom_domain = true }
+]
+
+[[d1_databases]]
+binding = "DB"
+database_name = "ydd-tool-metrics"
+# Replace with the actual database_id returned by: npx wrangler d1 create ydd-tool-metrics
+database_id = "REPLACE_WITH_YOUR_D1_DATABASE_ID"

@@ -1,11 +1,11 @@
 import { ARCHETYPES, DIMENSIONS, QUESTIONS } from "./data.mjs";
 
-function getDimensionBounds() {
+function getDimensionBounds(questions) {
   const bounds = {};
   for (const dim of DIMENSIONS) {
     bounds[dim.id] = { min: 0, max: 0 };
   }
-  for (const q of QUESTIONS) {
+  for (const q of questions) {
     for (const dim of DIMENSIONS) {
       let qMin = Infinity;
       let qMax = -Infinity;
@@ -21,13 +21,12 @@ function getDimensionBounds() {
   return bounds;
 }
 
-const BOUNDS = getDimensionBounds();
-
-export function calculateResult(answers) {
+export function calculateResult(answers, questions = QUESTIONS) {
+  const bounds = getDimensionBounds(questions);
   const raw = {};
   for (const dim of DIMENSIONS) raw[dim.id] = 0;
 
-  QUESTIONS.forEach((q, idx) => {
+  questions.forEach((q, idx) => {
     const choiceIndex = answers[idx];
     const opt = q.options[choiceIndex];
     if (!opt) return;
@@ -38,7 +37,7 @@ export function calculateResult(answers) {
 
   const scores = {};
   for (const dim of DIMENSIONS) {
-    const { min, max } = BOUNDS[dim.id];
+    const { min, max } = bounds[dim.id];
     const ratio = max === min ? 0.5 : (raw[dim.id] - min) / (max - min);
     scores[dim.id] = Math.round(Math.max(0, Math.min(100, ratio * 100)));
   }

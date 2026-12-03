@@ -4,7 +4,7 @@
 <html lang="zh-CN" data-theme="light">
 <head>
   <meta charset="utf-8">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'none'; img-src 'self' data: blob:; font-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'; media-src 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; connect-src https://metrics.yousali.com; img-src 'self' data: blob:; font-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'; media-src 'none'">
   <meta name="referrer" content="no-referrer">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="{{ .Description }}">
@@ -17,7 +17,7 @@
 <body>
   <a class="skip-link" href="#workspace">{{ .Title }}</a>
   {{ partial "site-header.html" (dict "page" . "isolated" true) }}
-  <main id="workspace">
+  <main id="workspace" data-metrics-endpoint="https://metrics.yousali.com/v1/event">
     <noscript>
       <p class="notice">此互动测试需要启用 JavaScript 才能在浏览器本地计分与生成结果海报。</p>
     </noscript>
@@ -157,6 +157,29 @@
         <ul id="result-pitfalls"></ul>
       </section>
 
+      <section class="panel feedback-panel" aria-labelledby="feedback-heading">
+        <div class="section-head">
+          <h3 id="feedback-heading">1 秒匿名反馈（帮我优化题目）</h3>
+          <span class="section-note" id="feedback-thanks">不采集你的答题选项，只统计整体顺手程度</span>
+        </div>
+        <div class="feedback-rows">
+          <div class="feedback-row">
+            <span class="feedback-q">题目读着怎么样？</span>
+            <div class="feedback-btns">
+              <button type="button" class="fb-btn" data-fb-kind="readability" data-fb-value="smooth">刷着挺顺</button>
+              <button type="button" class="fb-btn" data-fb-kind="readability" data-fb-value="tiring">字多有点累</button>
+            </div>
+          </div>
+          <div class="feedback-row">
+            <span class="feedback-q">结果准不准？</span>
+            <div class="feedback-btns">
+              <button type="button" class="fb-btn" data-fb-kind="accuracy" data-fb-value="accurate">像装了监控</button>
+              <button type="button" class="fb-btn" data-fb-kind="accuracy" data-fb-value="off">不太像我</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
       <section class="panel reading-panel" aria-labelledby="reading-heading">
         <div class="section-head">
           <h3 id="reading-heading">延伸阅读与参考来源</h3>
@@ -173,7 +196,7 @@
 
     <footer class="page-footer">
       <a href="{{ "tools/" | absLangURL }}">← 返回工具台</a>
-      <span>YDD / WORKSTYLE QUIZ</span>
+      <span id="variant-badge">YDD / WORKSTYLE QUIZ</span>
     </footer>
   </main>
 </body>

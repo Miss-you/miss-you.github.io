@@ -1,13 +1,22 @@
 import { ARCHETYPES, QUESTIONS } from "./data.mjs";
+import { QUESTIONS_FULL } from "./questions-full.mjs";
 import { calculateResult } from "./scoring.mjs";
+import { createTracker, resolveExperiment } from "./telemetry.mjs";
 
 const ARCHETYPE_BY_ID = Object.fromEntries(ARCHETYPES.map((a) => [a.id, a]));
+const workspaceEl = document.getElementById("workspace");
+const exp = resolveExperiment();
+const ACTIVE_QUESTIONS = exp.variant === "full" ? QUESTIONS_FULL : QUESTIONS;
+const tracker = createTracker(workspaceEl?.dataset.metricsEndpoint || "", exp);
 
 const state = {
   view: "landing", // landing | quiz | result
   index: 0,
-  answers: Array(QUESTIONS.length).fill(null),
-  result: null
+  answers: Array(ACTIVE_QUESTIONS.length).fill(null),
+  result: null,
+  quizStartedAt: 0,
+  stepEnteredAt: 0,
+  sentFeedback: {}
 };
 
 const el = {
@@ -48,7 +57,9 @@ const el = {
   btnDownload: document.getElementById("btn-download"),
   btnCopy: document.getElementById("btn-copy"),
   btnRetake: document.getElementById("btn-retake"),
-  actionStatus: document.getElementById("action-status")
+  actionStatus: document.getElementById("action-status"),
+  feedbackThanks: document.getElementById("feedback-thanks"),
+  variantBadge: document.getElementById("variant-badge")
 };
 
 function getQuizHint(idx) {
@@ -67,10 +78,11 @@ function setView(view) {
 }
 
 function renderQuestion(focusHeading = true) {
-  const q = QUESTIONS[state.index];
-  const total = QUESTIONS.length;
+  const q = ACTIVE_QUESTIONS[state.index];
+  const total = ACTIVE_QUESTIONS.length;
   const numStr = String(state.index + 1).padStart(2, "0");
   const totalStr = String(total).padStart(2, "0");
+  state.stepEnteredAt = Date.now();
 
   el.qCounter.textContent = `${numStr} / ${totalStr}`;
   el.qTopic.textContent = q.topic;
@@ -173,9 +185,15 @@ function renderRadarSvg(scores) {
 }
 
 function renderResult() {
-  const res = calculateResult(state.answers);
+  const res = calculateResult(state.answers, ACTIVE_QUESTIONS);
   state.result = res;
   const { archetype, scores, spectrum } = res;
+  const totalMs = state.quizStartedAt ? Date.now() - state.quizStartedAt : null;
+  tracker.track("quiz_complete", {
+    step: ACTIVE_QUESTIONS.length,
+    durationMs: totalMs,
+    meta: { archetype: archetype.id }
+  });
 
   el.resAvatar.src = archetype.image;
   el.resAvatar.alt = archetype.imageAlt;
@@ -663,6 +681,7 @@ async function downloadCardPng() {
     a.remove();
     setTimeout(() => URL.revokeObjectURL(url), 4000);
     el.actionStatus.textContent = "已保存专属企鹅海报 (PNG)";
+    tracker.track("quiz_share", { meta: { action: "download", archetype: archetype.id } });
   }, "image/png");
 }
 
@@ -685,16 +704,33 @@ async function copySummaryText() {
   try {
     await navigator.clipboard.writeText(lines.join("\n"));
     el.actionStatus.textContent = "已复制，快去群里找搭子对线";
+    tracker.track("quiz_share", { meta: { action: "copy", archetype: archetype.id } });
   } catch {
     el.actionStatus.textContent = "复制失败，请手动选中页面文字复制";
   }
 }
 
+function resetFeedbackUI() {
+  state.sentFeedback = {};
+  document.querySelectorAll(".fb-btn").forEach((btn) => btn.classList.remove("is-picked"));
+  if (el.feedbackThanks) {
+    el.feedbackThanks.textContent = "不采集你的答题选项，只统计整体顺手程度";
+  }
+}
+
 function bindEvents() {
+  if (el.variantBadge) {
+    el.variantBadge.textContent = `YDD / QUIZ · v:${exp.variant}`;
+  }
+  tracker.track("quiz_view");
+
   el.btnStart.addEventListener("click", () => {
     state.index = 0;
+    state.quizStartedAt = Date.now();
+    tracker.track("quiz_start");
     setView("quiz");
     renderQuestion(true);
+    tracker.track("quiz_step", { step: 1, durationMs: 0 });
   });
 
   el.btnPrev.addEventListener("click", () => {
@@ -708,10 +744,13 @@ function bindEvents() {
 
   el.btnNext.addEventListener("click", () => {
     if (state.answers[state.index] === null) return;
-    if (state.index < QUESTIONS.length - 1) {
+    const stepMs = state.stepEnteredAt ? Date.now() - state.stepEnteredAt : null;
+    if (state.index < ACTIVE_QUESTIONS.length - 1) {
       state.index += 1;
       renderQuestion(true);
+      tracker.track("quiz_step", { step: state.index + 1, durationMs: stepMs });
     } else {
+      tracker.track("quiz_step", { step: ACTIVE_QUESTIONS.length + 1, durationMs: stepMs });
       renderResult();
     }
   });
@@ -719,11 +758,32 @@ function bindEvents() {
   el.btnDownload.addEventListener("click", downloadCardPng);
   el.btnCopy.addEventListener("click", copySummaryText);
   el.btnRetake.addEventListener("click", () => {
-    state.answers = Array(QUESTIONS.length).fill(null);
+    state.answers = Array(ACTIVE_QUESTIONS.length).fill(null);
     state.index = 0;
     state.result = null;
+    state.quizStartedAt = 0;
+    resetFeedbackUI();
+    tracker.resetSession();
     setView("landing");
     window.scrollTo({ top: 0, behavior: "smooth" });
+  });
+
+  document.querySelectorAll(".fb-btn").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const kind = btn.dataset.fbKind;
+      const value = btn.dataset.fbValue;
+      if (!kind || !value) return;
+      document
+        .querySelectorAll(`.fb-btn[data-fb-kind="${kind}"]`)
+        .forEach((b) => b.classList.toggle("is-picked", b === btn));
+      if (state.sentFeedback[kind] !== value) {
+        state.sentFeedback[kind] = value;
+        tracker.track("quiz_feedback", { meta: { kind, value } });
+      }
+      if (el.feedbackThanks) {
+        el.feedbackThanks.textContent = "收到，感谢帮我调题！";
+      }
+    });
   });
 
   document.addEventListener("keydown", (e) => {
