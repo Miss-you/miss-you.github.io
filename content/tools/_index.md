@@ -8,6 +8,12 @@ lang = "zh"
 欢迎来到 **Yousa Driven Development** 的工具台。这里会陆续放上一些日常开发/写作/排查时常用的小工具。  
 
 <div class="tool-card">
+  <h2>职场作战风格测试 · 陆军还是海军？</h2>
+  <p>12 道打工人都遇过的真实两难局，没有标准答案。2 分钟测出你更适合守大盘（陆军）还是闯新坑（海军），顺便看看换个业务阶段最容易在哪翻车。纯本地算分，支持保存 PNG 分享卡。</p>
+  <p><a class="cursor-btn" href="/tools/workstyle-quiz/">开始测测 ↗</a></p>
+</div>
+
+<div class="tool-card">
   <h2>文本对比 · 预览版</h2>
   <p>实时编辑与合并，并排/单栏视图，文件导入和报告导出。也可比较 JSON、文档和图片。浏览器本地处理，默认不自动保存文本。</p>
   <p><a class="cursor-btn" href="/tools/text-diff-preview/">打开预览版 ↗</a></p>

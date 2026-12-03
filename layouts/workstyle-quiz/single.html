@@ -1,0 +1,162 @@
+{{- $css := resources.Get "css/workstyle-quiz.css" | resources.Minify | fingerprint "sha384" -}}
+{{- $script := resources.Get "js/workstyle-quiz/app.mjs" | js.Build (dict "targetPath" "assets/js/workstyle-quiz.js" "target" "es2020" "format" "esm" "minify" true) | fingerprint "sha384" -}}
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'none'; img-src 'self' data: blob:; font-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'; media-src 'none'">
+  <meta name="referrer" content="no-referrer">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="{{ .Description }}">
+  <title>{{ .Title }} | {{ site.Title }}</title>
+  <link rel="canonical" href="{{ .Permalink }}">
+  <link rel="stylesheet" href="{{ $css.RelPermalink }}" integrity="{{ $css.Data.Integrity }}" crossorigin="anonymous">
+  {{ partial "site-header-assets.html" (dict "page" . "isolated" true) }}
+  <script type="module" src="{{ $script.RelPermalink }}" integrity="{{ $script.Data.Integrity }}" crossorigin="anonymous"></script>
+</head>
+<body>
+  <a class="skip-link" href="#workspace">{{ .Title }}</a>
+  {{ partial "site-header.html" (dict "page" . "isolated" true) }}
+  <main id="workspace">
+    <noscript>
+      <p class="notice">此互动测试需要启用 JavaScript 才能在浏览器本地计分与生成结果卡片。</p>
+    </noscript>
+
+    <!-- Landing View -->
+    <section id="view-landing" class="panel landing-panel" aria-labelledby="landing-title">
+      <div class="landing-top">
+        <div>
+          <p class="eyebrow">WORKSTYLE QUIZ · 0→1 / 100→1000</p>
+          <h1 id="landing-title">你是陆军，还是海军？</h1>
+          <p class="lead">12 道真实职场两难局，别按面试标准答，按你周一早上的本能选。测测你适合守大盘还是闯新坑，顺便看看换个业务阶段最容易在哪翻车。</p>
+        </div>
+        <div class="landing-side">
+          <div class="landing-versus" aria-hidden="true">
+            <img src="/assets/workstyle-quiz/heavy-infantry.jpg" alt="" width="88" height="88">
+            <span class="vs-badge">VS</span>
+            <img src="/assets/workstyle-quiz/ocean-fleet.jpg" alt="" width="88" height="88">
+          </div>
+          <p class="privacy-badge"><span aria-hidden="true">●</span> 纯本地计分 · 不上传数据</p>
+        </div>
+      </div>
+
+      <div class="dim-preview-grid" aria-label="你会遇到的四类选择">
+        <div class="dim-preview-card">
+          <span class="dim-index">01</span>
+          <strong>守大盘 ↔ 闯新坑</strong>
+          <p>把 100 分的业务抠到 101，还是拿草台班子去试 0→1</p>
+        </div>
+        <div class="dim-preview-card">
+          <span class="dim-index">02</span>
+          <strong>先兜底 ↔ 先试错</strong>
+          <p>怕翻车先把回滚和预案焊死，还是先扔个粗糙版本看反应</p>
+        </div>
+        <div class="dim-preview-card">
+          <span class="dim-index">03</span>
+          <strong>借力攒局 ↔ 亲自下场</strong>
+          <p>先摸清各方 KPI 再攒局，还是绕开周报直接看一线现场</p>
+        </div>
+        <div class="dim-preview-card">
+          <span class="dim-index">04</span>
+          <strong>稳稳积累 ↔ 重注大事</strong>
+          <p>把手里稳妥的活先保住，还是砍掉杂活赌那件能翻盘的大事</p>
+        </div>
+      </div>
+
+      <div class="landing-cta">
+        <button type="button" class="primary" id="btn-start">开始测测（约 2 分钟） <span aria-hidden="true">→</span></button>
+        <span class="meta-hint">12 道情境题 · 无标准答案 · 支持键盘 1–4 快捷选择</span>
+      </div>
+    </section>
+
+    <!-- Quiz View -->
+    <section id="view-quiz" class="panel quiz-panel" aria-labelledby="question-title" hidden>
+      <div class="quiz-header">
+        <div class="quiz-progress-meta">
+          <span id="q-counter" class="q-counter">01 / 12</span>
+          <span id="q-topic" class="q-topic"></span>
+        </div>
+        <div class="progress-track" role="progressbar" aria-valuemin="1" aria-valuemax="12" aria-valuenow="1" id="progress-bar-wrap">
+          <div class="progress-fill" id="progress-fill"></div>
+        </div>
+      </div>
+
+      <article class="question-card">
+        <h2 id="question-title" tabindex="-1"></h2>
+        <div id="options-list" class="options-list" role="radiogroup" aria-labelledby="question-title"></div>
+      </article>
+
+      <div class="quiz-footer">
+        <button type="button" id="btn-prev">← 返回首页</button>
+        <span class="quiz-hint" id="quiz-hint">别按面试标准答，按你平时第一反应选</span>
+        <button type="button" class="primary" id="btn-next" disabled>下一题 <span aria-hidden="true">→</span></button>
+      </div>
+    </section>
+
+    <!-- Result View -->
+    <section id="view-result" class="result-view" aria-labelledby="result-title" hidden>
+      <article class="panel result-hero">
+        <div class="result-emblem" id="result-emblem">
+          <img id="result-avatar" src="" alt="" width="184" height="184">
+        </div>
+        <div class="result-hero-body">
+          <div class="result-kicker-row">
+            <span class="eyebrow">你的职场兵种</span>
+            <span class="stage-pill" id="result-stage"></span>
+          </div>
+          <h2 id="result-title" tabindex="-1"></h2>
+          <p class="result-subtitle" id="result-subtitle"></p>
+          <blockquote class="result-motto" id="result-motto"></blockquote>
+          <p class="result-catchphrase"><span class="catch-label">常见口头禅</span><span id="result-catchphrase"></span></p>
+          <p class="result-summary" id="result-summary"></p>
+          <div class="result-tags" id="result-tags"></div>
+        </div>
+      </article>
+
+      <div class="result-actions">
+        <button type="button" class="primary" id="btn-download">保存结果卡片 (PNG) <span aria-hidden="true">↓</span></button>
+        <button type="button" id="btn-copy">复制发群吐槽</button>
+        <button type="button" id="btn-retake">重新测一次</button>
+        <span id="action-status" class="action-status" role="status" aria-live="polite"></span>
+      </div>
+
+      <section class="panel spectrum-panel" aria-labelledby="spectrum-heading">
+        <div class="section-head">
+          <h3 id="spectrum-heading">四维打法光谱</h3>
+          <span class="section-note">左右两端没有高低之分，只看你在哪种场子里更顺手</span>
+        </div>
+        <div id="spectrum-list" class="spectrum-list"></div>
+      </section>
+
+      <div class="insight-grid">
+        <section class="panel insight-card" aria-labelledby="strengths-heading">
+          <h3 id="strengths-heading">你最拿手的地方</h3>
+          <ul id="result-strengths"></ul>
+        </section>
+        <section class="panel insight-card insight-card--warn" aria-labelledby="pitfalls-heading">
+          <h3 id="pitfalls-heading">换个阶段最容易踩的坑</h3>
+          <ul id="result-pitfalls"></ul>
+        </section>
+      </div>
+
+      <section class="panel reading-panel" aria-labelledby="reading-heading">
+        <div class="section-head">
+          <h3 id="reading-heading">延伸阅读与参考来源</h3>
+          <span class="section-note">按你的作答维度挑了 3 篇对胃口的</span>
+        </div>
+        <ul id="result-readings" class="reading-list"></ul>
+      </section>
+    </section>
+
+    <details class="method-details">
+      <summary>关于这套题怎么设计的 & 隐私说明</summary>
+      <div class="method-body">{{ .Content }}</div>
+    </details>
+
+    <footer class="page-footer">
+      <a href="{{ "tools/" | absLangURL }}">← 返回工具台</a>
+      <span>YDD / WORKSTYLE QUIZ</span>
+    </footer>
+  </main>
+</body>
+</html>
