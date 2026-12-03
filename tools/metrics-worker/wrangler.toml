@@ -11,4 +11,4 @@ routes = [
 binding = "DB"
 database_name = "ydd-tool-metrics"
 # Replace with the actual database_id returned by: npx wrangler d1 create ydd-tool-metrics
-database_id = "REPLACE_WITH_YOUR_D1_DATABASE_ID"
+database_id = "671fa669-e302-4362-b871-7bad141307af"
