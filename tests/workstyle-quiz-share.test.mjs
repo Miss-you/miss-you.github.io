@@ -1,9 +1,11 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { ARCHETYPES } from "../assets/js/workstyle-quiz/data.mjs";
 import {
   POSTER_RIGHT_PANEL_BASE_H,
   computePosterFooterLayout,
   detectShareEnv,
+  isSafeExternalUrl,
   resolvePosterModalState,
   traceRoundedRectPath
 } from "../assets/js/workstyle-quiz/share-env.mjs";
@@ -242,4 +244,27 @@ test("traceRoundedRectPath falls back to standard path ops for scalar, tuple, an
   assert.deepEqual(clampedCtx.calls[2], ["lineTo", 80, 0]);
   assert.deepEqual(clampedCtx.calls[3], ["quadraticCurveTo", 100, 0, 100, 20]);
   assert.equal(clampedCtx.calls.at(-1)[0], "closePath");
+});
+
+test("isSafeExternalUrl accepts http/https and rejects unsafe protocols", () => {
+  assert.equal(isSafeExternalUrl("https://paulgraham.com/ds.html"), true);
+  assert.equal(isSafeExternalUrl("http://example.com/a"), true);
+  assert.equal(isSafeExternalUrl("javascript:alert(1)"), false);
+  assert.equal(isSafeExternalUrl("data:text/html,hi"), false);
+  assert.equal(isSafeExternalUrl(""), false);
+  assert.equal(isSafeExternalUrl(null), false);
+  assert.equal(isSafeExternalUrl("not-a-url"), false);
+});
+
+test("every workstyle-quiz reading entry has a valid https URL", () => {
+  let count = 0;
+  for (const archetype of ARCHETYPES) {
+    assert.ok(Array.isArray(archetype.readings) && archetype.readings.length > 0);
+    for (const reading of archetype.readings) {
+      assert.equal(isSafeExternalUrl(reading.url), true, `${archetype.id}: ${reading.title}`);
+      assert.equal(new URL(reading.url).protocol, "https:");
+      count += 1;
+    }
+  }
+  assert.equal(count, 18);
 });

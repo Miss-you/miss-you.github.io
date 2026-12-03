@@ -5,6 +5,7 @@ import {
   POSTER_RIGHT_PANEL_BASE_H,
   computePosterFooterLayout,
   detectShareEnv,
+  isSafeExternalUrl,
   resolvePosterModalState,
   traceRoundedRectPath
 } from "./share-env.mjs";
@@ -367,7 +368,24 @@ function renderResult() {
     const src = document.createElement("span");
     src.className = "reading-source";
     src.textContent = `[${r.source}]`;
-    li.append(src, document.createTextNode(r.title));
+    if (isSafeExternalUrl(r.url)) {
+      const a = document.createElement("a");
+      a.className = "reading-link";
+      a.href = r.url;
+      a.target = "_blank";
+      a.rel = "noopener noreferrer";
+      const arrow = document.createElement("span");
+      arrow.className = "reading-arrow";
+      arrow.setAttribute("aria-hidden", "true");
+      arrow.textContent = " ↗";
+      a.append(src, document.createTextNode(r.title), arrow);
+      a.addEventListener("click", () => {
+        tracker.track("quiz_reading_click", { meta: { source: r.source, archetype: archetype.id } });
+      });
+      li.appendChild(a);
+    } else {
+      li.append(src, document.createTextNode(r.title));
+    }
     el.resReadings.appendChild(li);
   }
 
