@@ -1,326 +1,330 @@
-// Pre-compression full copy variant (v=full) for AB testing
+// Detailed copy variant (v=full) for AB testing — 1:1 aligned with v2 orthogonal 4D model in data.mjs
+// stage:     -守大盘(陆军) / +闯新坑(海军)
+// risk:      -先筑防线     / +挥霍试错
+// execution: -攒局借力     / +亲自下场
+// bet:       -稳盘履约     / +重注 10%
 export const QUESTIONS_FULL = [
   {
     id: 1,
-    topic: "刚上线只有 12 个用户",
-    prompt: "你负责一个刚上线的新产品，前 30 天只有 12 个活跃用户，团队在讨论下周先干嘛。你倾向先干哪件？",
+    topic: "刚上线只有 12 人",
+    prompt: "新产品上线满 30 天，日活只有 12 人、7 日留存不到 15%，团队共 3 个人，账上还能撑 5 个月。下周一晨会你拍板先干嘛？",
     options: [
       {
         label: "A",
-        text: "亲自加这 12 个人微信，替他们手工配置、随叫随到，直到他们离不开为止。",
-        weights: { stage: 2, influence: 2 }
+        text: "挨个加这 12 人的微信，拉 1 对 1 小群手工替他们改需求，先做到有人离不开。",
+        weights: { stage: 2, execution: 2 }
       },
       {
         label: "B",
-        text: "拉一次全链路漏斗复盘，找出注册到激活掉得最狠的一步，先把体验修顺。",
-        weights: { stage: -2, decision: -1 }
+        text: "找公司成熟大业务的负责人换首页弹窗入口，先导 5000 个新用户进来把盘子跑热。",
+        weights: { stage: -2, execution: -2 }
       },
       {
         label: "C",
-        text: "找公司里流量大的业务谈合作入口，借现成渠道先导一批种子用户进来。",
-        weights: { influence: -2, stage: -1 }
+        text: "自己拉 SQL 查完整注册到激活漏斗，把流失率超过 60% 的注册步骤亲自修顺。",
+        weights: { stage: -2, execution: 2 }
       },
       {
         label: "D",
-        text: "把功能砍到只剩最痛的一个点，三天改一版扔到社区，看哪版能自己传开。",
-        weights: { stage: 2, decision: 2 }
+        text: "拉上运营和设计分工，一周内连约 20 位目标用户做深访，一起对齐核心痛点。",
+        weights: { stage: 2, execution: -2 }
       }
     ]
   },
   {
     id: 2,
-    topic: "大老板盯盘的新业务",
-    prompt: "高层很看重一个新方向，资源给得足，每周还要亲自过进度。跑了一个月，你隐约觉得需求没那么真，但靠运营活动还能把周报数字拉好看。你怎么选？",
+    topic: "老业务见顶了",
+    prompt: "你带 10 人团队。老业务年营收稳但增速跌破 5%，隔壁冒出的 AI 新打法还很糙但半年内可能抢走老客户。下季度人手怎么排？",
     options: [
       {
         label: "A",
-        text: "先把周报数字稳住别掉链子，私下匀出 20% 精力去摸能跑通的小场景。",
-        weights: { stage: -1, influence: -2, payoff: -1 }
+        text: "8 个人稳守老盘保营收，抽 2 人联合兄弟团队先做半年期 AI 转型路线图对齐。",
+        weights: { stage: -2, execution: -2 }
       },
       {
         label: "B",
-        text: "直接带着一线用户访谈和真实留存找老板摊牌，建议调低预期，甚至缩减投入。",
-        weights: { influence: 2, stage: 1, payoff: 1 }
+        text: "挑最能打的 3 名骨干单拎出来，给独立预算和 KPI 豁免，放权他们去冲 AI 新方向。",
+        weights: { stage: 2, execution: -2 }
       },
       {
         label: "C",
-        text: "拉上下游一起把大目标拆小，先让每个团队都能体面交差，不至于年底一起背锅。",
-        weights: { influence: -2, decision: -2 }
+        text: "老盘交给副手管，自己带 2 个人直接在一线写代码，4 周内搓出一个能卖的 AI 新产品。",
+        weights: { stage: 2, execution: 2 }
       },
       {
         label: "D",
-        text: "趁着预算还在，快速并行跑 3 个不同切入点的小试验，谁跑出自然留存就全押谁。",
-        weights: { stage: 2, decision: 2, payoff: 2 }
+        text: "自己先扎进老系统，花三周把高频手工维护写成自动化脚本，把老盘人力压掉一半再说。",
+        weights: { stage: -2, execution: 2 }
       }
     ]
   },
   {
     id: 3,
-    topic: "需求评审吵起来了",
-    prompt: "产品提了一个新交互想法，大家在会上吵了半小时谁也说不服谁。现在用 AI 一小时就能拼出一个能点的原型，你会怎么推？",
+    topic: "评审吵了半小时",
+    prompt: "新交互方案在 8 人评审会上吵了 40 分钟谁也不服谁；现在用 AI 工具一小时就能拼出可点原型，但代码质量很糙。你怎么推？",
     options: [
       {
         label: "A",
-        text: "别吵了，当场用 AI 写两套粗糙但能点的原型，扔进测试群看大家真用起来啥反应。",
-        weights: { decision: 2, influence: 2, stage: 1 }
+        text: "暂停争论，先把接口复用边界、权限模型和未来半年维护成本写进设计文档再动工。",
+        weights: { stage: -2, risk: -2 }
       },
       {
         label: "B",
-        text: "先把边界情况、后续维护成本和架构兼容性写清楚，确认不留烂摊子再动工。",
-        weights: { decision: -2, stage: -2, payoff: -1 }
+        text: "散会，让 AI 一小时拼出两套完整原型扔进体验群，测完不顺手整套代码直接删掉重来。",
+        weights: { stage: 2, risk: 2 }
       },
       {
         label: "C",
-        text: "先找 PM 和设计把成功指标和验收标准定死，省得原型做完又来回返工。",
-        weights: { influence: -2, decision: -1 }
+        text: "不动底层老架构，直接挂个 Feature Flag 开 1% 线上流量跑 48 小时，看转化率定方案。",
+        weights: { stage: -2, risk: 2 }
       },
       {
         label: "D",
-        text: "直接上线一个只对 1% 流量可见的极简灰度，用真实线上行为结束争论。",
-        weights: { decision: 2, stage: 2, payoff: 1 }
+        text: "砍掉争议枝节，宁可排期慢两天也要先把 0→1 最核心的路径和崩溃底线定死，只做最小可用版。",
+        weights: { stage: 2, risk: -2 }
       }
     ]
   },
   {
     id: 4,
-    topic: "隔壁组卡你排期",
-    prompt: "你和隔壁团队就一个核心接口方案吵起来了：从技术上看你的方案明显更干净，但对方死活不同意，因为会打乱他们这季度排期。你更习惯怎么收场？",
+    topic: "发布前发现隐患",
+    prompt: "周五下午 5 点，重点版本发布前 2 小时测出边界隐患：不改有 1% 概率报错，临时改又怕带出新 Bug，且市场部已约好周一宣发。你怎么定？",
     options: [
       {
         label: "A",
-        text: "不争谁更对，先打听清楚对方老板这季度背什么 KPI，找个两边都能交差的折中切法。",
-        weights: { influence: -2, stage: -1, payoff: -1 }
+        text: "确认不碰资金和核心数据后按时全量上线，守着监控，真报错了半小时内热修顶上。",
+        weights: { stage: 2, risk: 2 }
       },
       {
         label: "B",
-        text: "把两套方案未来半年的性能、维护成本和业务账算清楚，列张对比表请上级拍板。",
-        weights: { decision: -2, influence: -1 }
+        text: "把有隐患的模块隔离掉，只发新功能最安全的一小块切口给种子用户，旧链路彻底不动。",
+        weights: { stage: 2, risk: -2 }
       },
       {
         label: "C",
-        text: "既然对方卡排期，干脆自己组在边缘先包一层兼容适配，先把业务跑通再说。",
-        weights: { influence: 2, decision: 2, stage: 1 }
+        text: "果断通知延期 3 天，把自动化单测、降级开关和一键回滚预案全补齐再发，宁可挨骂不炸盘。",
+        weights: { stage: -2, risk: -2 }
       },
       {
         label: "D",
-        text: "退一步先问这需求到底值不值得做，要是不做它，有没有更省事的替代办法？",
-        weights: { payoff: 2, stage: 2 }
+        text: "不延期也不全量，先对 5% 存量用户放灰度，盯着大盘实时错误率边跑边修。",
+        weights: { stage: -2, risk: 2 }
       }
     ]
   },
   {
     id: 5,
-    topic: "上线前 48 小时发现隐患",
-    prompt: "重要发布前 48 小时，你发现核心模块有个隐患：不改有 10% 概率触发局部异常，改了又怕带出没测到的新 Bug。你的第一反应是？",
+    topic: "脏活 vs 热门新坑",
+    prompt: "年中调岗两个机会二选一：一边是全公司抢破头、曝光很高但商业模式未知的 AI 新项目；一边是没人愿碰、脏乱差但每年管着 2 亿流水漏损的账单纠错。你选？",
     options: [
       {
         label: "A",
-        text: "先看改坏了能不能一键回滚：能秒回滚就修，回滚不了就先上降级兜底。",
-        weights: { decision: -1, stage: -1, payoff: -1 }
+        text: "主动去啃账单纠错，专门打下这块没人抢的硬骨头，把追回的真金白银做成独家战绩。",
+        weights: { stage: -2, bet: 2 }
       },
       {
         label: "B",
-        text: "马上拉研发、测试、值班和业务方开 15 分钟风险会，当场敲定预案和责任人。",
-        weights: { influence: -2, decision: -2 }
+        text: "去 AI 新项目，但先认领数据管线或评测底座这类稳妥基础模块，保证每季度稳步交付。",
+        weights: { stage: 2, bet: -2 }
       },
       {
         label: "C",
-        text: "自己直接扎进代码和日志里把根因查透，不听别人转述，查清了再决定改不改。",
-        weights: { influence: 2, decision: -1 }
+        text: "接账单纠错，按部就班把对账规则和监控脚本补齐，先把公司 2 亿流水的基本盘守稳。",
+        weights: { stage: -2, bet: -2 }
       },
       {
         label: "D",
-        text: "只要不碰资金和数据安全，先按时上线抢窗口期，靠监控告警和热修兜住。",
-        weights: { decision: 2, stage: 2 }
+        text: "直接冲 AI 新坑最核心的 0→1 产品位，给自己定死四周验证止损线，搏一把十倍回报。",
+        weights: { stage: 2, bet: 2 }
       }
     ]
   },
   {
     id: 6,
-    topic: "日历被 30 分钟会切碎",
-    prompt: "你的日历被各种周会、对齐会、评审会切成了一堆 30 分钟碎片，能静下来干正事的时间越来越少。你会怎么办？",
+    topic: "未来三年的底气",
+    prompt: "AI 变化这么快，简历越来越不好使。如果只能优先攒一样东西，让未来三年的自己更有底气，你最看重手里握着啥？",
     options: [
       {
         label: "A",
-        text: "直接在日历上锁出整块免打扰时间，非关键会议能拒就拒，或者改成异步文档。",
-        weights: { influence: 2, payoff: 1, stage: 1 }
+        text: "在大平台里稳扎稳打，攒下两段从 0→1 到 1→100 完整落地的新业务带队履历。",
+        weights: { stage: 2, bet: -2 }
       },
       {
         label: "B",
-        text: "认清现实：现在这位置本来就靠攒局出活，干脆把每次会控在 20 分钟内开出结果。",
-        weights: { influence: -2, stage: -2 }
+        text: "吃透公司最赚钱的核心大系统，关键时刻离了你转不动，靠口碑稳步往上升。",
+        weights: { stage: -2, bet: -2 }
       },
       {
         label: "C",
-        text: "把会拆成“拍板会”和“同步会”，推动组里把同步会全改成每周定时发的书面周报。",
-        weights: { influence: -1, stage: -2, payoff: -1 }
+        text: "不管在公司内还是外面，亲手把一个从 0 开始的新产品打成能赚钱、能公开讲的代表作。",
+        weights: { stage: 2, bet: 2 }
       },
       {
         label: "D",
-        text: "少去泛泛的对齐会，直接带着做出来的 Demo 或结论约关键人 1 对 1 拍板。",
-        weights: { influence: 2, decision: 1, payoff: 2 }
+        text: "在成熟大盘里啃下行业公认最难的一关，并把方法论或开源工具沉淀成离开平台也能带走的资产。",
+        weights: { stage: -2, bet: 2 }
       }
     ]
   },
   {
     id: 7,
-    topic: "接盘一个 PPT 很好看的业务",
-    prompt: "你刚接手一个连着两个季度不涨的业务，团队周报写得特别漂亮，行业研报也在猛夸这个赛道。入组第一周你最想干嘛？",
+    topic: "隔壁组卡排期",
+    prompt: "你写了一份更优雅的跨组接口重构方案，但隔壁组负责人说本季度排期已满、怕动老接口出事故，直接否了。项目两周后就要上线，你怎么收场？",
     options: [
       {
         label: "A",
-        text: "先不看 PPT，直接翻原始工单、用户吐槽和数据库明细，自己当三天真实用户。",
-        weights: { influence: 2, stage: 1 }
+        text: "不跟对方争架构谁对谁错，拉张表算清不重构未来半年的故障和排期账，约好下季度一起动。",
+        weights: { execution: -2, risk: -2 }
       },
       {
         label: "B",
-        text: "找组里最资深的几个老骨干分别 1 对 1 聊，摸清历史包袱和部门间的真实卡点。",
-        weights: { influence: -2, stage: -1 }
+        text: "不指望对方排期了，自己组在边缘包一层临时适配代码，今晚就把业务跑通，债以后再还。",
+        weights: { execution: 2, risk: 2 }
       },
       {
         label: "C",
-        text: "先不听故事，老老实实把拉新、激活、留存、变现的漏斗全拉一遍，看数据死在哪。",
-        weights: { stage: -2, payoff: -2 }
+        text: "帮对方算清这季度配合能分到的业务功劳，先用最小侵入的灰度方案本周快速上线。",
+        weights: { execution: -2, risk: 2 }
       },
       {
         label: "D",
-        text: "约 5 个已经流失的客户和 5 个竞品重度用户深聊，问清大家为啥没选我们。",
-        weights: { influence: 2, stage: 2, payoff: 1 }
+        text: "自己直接拉对方仓库啃完源码，把所有兼容边界和回滚测试写进完整方案，让人挑不出毛病再提。",
+        weights: { execution: 2, risk: -2 }
       }
     ]
   },
   {
     id: 8,
-    topic: "脏活累活 vs 热门创新",
-    prompt: "组里摆着两类活：一类是大家都抢的“AI 创新/架构升级”，汇报好看但结果难说；另一类是没人愿碰的“数据清洗/历史账单纠错”，脏累但直接管着收入。你更可能怎么选？",
+    topic: "明早开复盘会",
+    prompt: "团队忙了两个月的重点项目上线首周数据腰斩，还出了两次线上告警，明早 9 点大老板主持复盘会。今晚你最优先准备啥？",
     options: [
       {
         label: "A",
-        text: "主动接下这件脏活，没人跟你抢，啃透了反而容易攒下别人抢不走的真本事。",
-        weights: { payoff: 2, influence: 2, stage: -1 }
+        text: "不听转述，自己把这两天的报错日志和用户行为漏斗从头翻一遍，查清真实根因写进复盘。",
+        weights: { execution: 2, risk: -2 }
       },
       {
         label: "B",
-        text: "先抢新方向，但给自己设 4 周止损线，试不出大潜力就果断撤退不恋战。",
-        weights: { stage: 2, decision: 2, payoff: 1 }
+        text: "先跟老板和合作方私下通气稳住预期，把最核心的 2 个新假设聊透，明早当场敲定下周新试法。",
+        weights: { execution: -2, risk: 2 }
       },
       {
         label: "C",
-        text: "把脏活拆成标准流程和自动化脚本，省得团队以后每隔俩月又踩同一个坑。",
-        weights: { stage: -2, payoff: -2 }
+        text: "今晚拉研发、测试和运维碰一小时，把漏检环节全扒出来，明早带着新版上线关口清单参会。",
+        weights: { execution: -2, risk: -2 }
       },
       {
         label: "D",
-        text: "先看大老板今年 OKR 盯着哪块，跟着聚光灯走，别做费力不讨好的隐形活。",
-        weights: { influence: -2, stage: -1 }
+        text: "与其空口复盘，不如连夜自己用 AI 搓出一版极简替代原型，明早直接投屏演示、下午就拿去测。",
+        weights: { execution: 2, risk: 2 }
       }
     ]
   },
   {
     id: 9,
-    topic: "带得走的安全感",
-    prompt: "朋友劝你“别光埋头干活，得攒点离开这儿也能带走的东西”。下面哪种状态最让你心里有底？",
+    topic: "日历被会切碎",
+    prompt: "这周你的日历被各种 30 分钟进度同步会、跨组对齐会切得稀碎，连续 2 小时写代码或深度思考的时间几乎归零。下周你会怎么改？",
     options: [
       {
         label: "A",
-        text: "在大平台升到更高职级、带更大团队，手里握着核心资源和拍板权。",
-        weights: { influence: -2, stage: -2, payoff: -1 }
+        text: "把所有纯进度同步会改成异步文档，只保留能决定人手、预算和大方向的关键拍板会。",
+        weights: { execution: -2, bet: 2 }
       },
       {
         label: "B",
-        text: "哪怕明天离开这家公司，手里也有能直接拿得出手的公开作品、工具或硬手艺。",
-        weights: { influence: 2, payoff: 2, stage: 1 }
+        text: "日历上午永久锁死免打扰专心干核心活，下午 2 点到 5 点集中开会和把所有杂事清干净。",
+        weights: { execution: 2, bet: -2 }
       },
       {
         label: "C",
-        text: "亲手把一个从 0 开始的新业务打成爆款，简历上有一场别人抢不走的硬仗。",
-        weights: { stage: 2, payoff: 2 }
+        text: "直接拒掉 80% 没结论的对齐会，把省下的时间拿来做可运行 Demo，直接找关键决策人拍板。",
+        weights: { execution: 2, bet: 2 }
       },
       {
         label: "D",
-        text: "把核心系统或流程吃得透透的，关键时刻离了你真转不动，稳稳拿高绩效。",
-        weights: { stage: -2, payoff: -2, influence: 1 }
+        text: "接受自己靠攒局出活的现实，不轻易拒会，但定死议程把每场会压到 20 分钟，保证件件对齐。",
+        weights: { execution: -2, bet: -2 }
       }
     ]
   },
   {
     id: 10,
-    topic: "老业务见顶，新趋势刚冒头",
-    prompt: "你管着的成熟业务现金流很稳，但增长已经见顶，团队每天都在抠 1% 的微调。这时冒出一个新趋势，两年后可能把现在这套掀翻，但眼下还很糙。你怎么排人手？",
+    topic: "接盘漂亮周报",
+    prompt: "你新接手一个半年没涨的业务，可前任交接的周报和 PPT 每周都是“环比增长、圆满交付”。上任第一周，你最先动手干嘛？",
     options: [
       {
         label: "A",
-        text: "80% 人力继续守着老业务把体验和成本抠到头，抽 20% 精兵建独立小队去摸新趋势。",
-        weights: { influence: -2, decision: -1 }
+        text: "先找 5 位老骨干 1 对 1 私聊摸清历史卡点，不急着大动干戈，先把手里现有的排期和交付稳住。",
+        weights: { execution: -2, bet: -2 }
       },
       {
         label: "B",
-        text: "主业务够稳就别乱折腾，先把现在的自动化和稳定性拉满，等新趋势明朗再重兵跟进。",
-        weights: { stage: -2, payoff: -2, decision: -2 }
+        text: "直接合上漂亮周报，自己注册当三天真实用户，从 200 条差评里揪出最致命短板直接重做。",
+        weights: { execution: 2, bet: 2 }
       },
       {
         label: "C",
-        text: "把最能打的人抽出来全职扑向新趋势，宁可老业务慢一点，也不能错过下一波大变化。",
-        weights: { stage: 2, payoff: 2, decision: 1 }
+        text: "拉上老板和核心骨干直接拿真实留存对账，当场砍掉只为了写周报的虚活，全组只留一条主线。",
+        weights: { execution: -2, bet: 2 }
       },
       {
         label: "D",
-        text: "先不立大项目，鼓励大家日常拿新工具自己折腾，谁先做出能落地的样板再给资源。",
-        weights: { decision: 2, influence: 2, stage: 1 }
+        text: "自己直接查底层数仓把核心指标重跑一遍，把周报里的统计口径漏洞先补齐，确保以后数据真。",
+        weights: { execution: 2, bet: -2 }
       }
     ]
   },
   {
     id: 11,
-    topic: "8 件事只做得完 6 件",
-    prompt: "季度过半，手里排了 8 件事：按部就班全做完能稳拿“良好”，但其中只有 1 件事如果成了，能让业务上一个台阶（同时有 50% 概率黄掉）。你怎么排？",
+    topic: "老板紧盯的新项目",
+    prompt: "大老板亲自点名的新项目上线 6 周，真实次月留存只有 8%，但拉新和点击数据还能把周报凑得挺好看。离季度汇报还有 3 周，你怎么选？",
     options: [
       {
         label: "A",
-        text: "先把最稳妥的 6 件事保质保量交差，守住基本盘，剩下时间再冲那件大活。",
-        weights: { payoff: -2, stage: -2, decision: -1 }
+        text: "不正面硬顶老板，先按原定主线保住季度交差，同时抽 20% 精力快速上两版小改动试探用户。",
+        weights: { risk: 2, bet: -2 }
       },
       {
         label: "B",
-        text: "主动找老板商量砍掉或推迟 4 件低价值杂活，集中精力赌那件能让业务上台阶的事。",
-        weights: { payoff: 2, stage: 2, influence: -1 }
+        text: "不再往无底洞砸资源，直接拿 8% 真实留存定死止损线，把人手全压回最稳的核心大盘方向。",
+        weights: { risk: -2, bet: 2 }
       },
       {
         label: "C",
-        text: "先不声张，花一周用最小代价跑出初步证据：有戏就全押，没戏立刻缩回基本盘。",
-        weights: { decision: 2, influence: 2, payoff: 1 }
+        text: "不粉饰数据，如实向老板同步现状，按原排期稳扎稳打把最明显的体验短板逐项补齐。",
+        weights: { risk: -2, bet: -2 }
       },
       {
         label: "D",
-        text: "把那件大活拆成几个低风险的小版本，每步都能交付，边稳基本盘边往大目标挪。",
-        weights: { stage: -1, decision: -1, payoff: -2 }
+        text: "直接拿真实留存摊牌承认旧思路不成立，趁还有预算，申请三周窗口并行试 3 个全新切口。",
+        weights: { risk: 2, bet: 2 }
       }
     ]
   },
   {
     id: 12,
-    topic: "明天开复盘会",
-    prompt: "你主导的重点项目上线后数据扑街，复盘会定在明天早上。今晚你最想把哪件事准备好？",
+    topic: "8 件事怎么排",
+    prompt: "本季度排期里有 8 件事：7 件稳妥常规需求全做完稳拿绩效良好，另 1 件高难度大活有 50% 概率失败，但做成了能直接上大台阶。你怎么排？",
     options: [
       {
         label: "A",
-        text: "把当初拍脑袋拍错的那个假设摊开讲透，当场定下周改试什么，省得白交学费。",
-        weights: { stage: 2, decision: 2, influence: 1 }
+        text: "先按排期保质交完 6 件稳妥常规活，把绩效底盘锁死，剩下的时间再去冲那 1 件大活。",
+        weights: { risk: -2, bet: -2 }
       },
       {
         label: "B",
-        text: "查清流程里哪一环漏检了，把检查清单和评审卡点补上，保证以后别再掉同一个坑。",
-        weights: { stage: -2, decision: -2, payoff: -1 }
+        text: "主动找老板协商砍掉一半低价值杂活，先用一周最小代价做原型试水那件大活，有戏就全押。",
+        weights: { risk: 2, bet: 2 }
       },
       {
         label: "C",
-        text: "把大家看到的实际情况和客观原因摆上台面，稳住军心，顺便帮团队把下一步转型的资源要回来。",
-        weights: { influence: -2, payoff: -1 }
+        text: "不急着砍掉常规活，把那件大活拆成 3 个小步灰度试验，一边按时交稳妥活、一边低成本试探。",
+        weights: { risk: 2, bet: -2 }
       },
       {
         label: "D",
-        text: "光复盘不够，连夜把一个局部跑通的替代方案做出来带去会上，直接把局势扳回来。",
-        weights: { influence: 2, payoff: 2, decision: 1 }
+        text: "先把那 1 件大活的成败边界和退路算透，确认兜得住后，再砍掉低价值杂活把这件事彻底做透。",
+        weights: { risk: -2, bet: 2 }
       }
     ]
   }
