@@ -397,9 +397,9 @@ export const ARCHETYPES = [
       "AI 把写代码成本打下来后，容易还按老习惯省着写，错过先扔原型试水的窗口。"
     ],
     readings: [
-      { source: "Paul Graham", title: "Do Things That Don't Scale：为什么 0→1 阶段得先放下优雅和复用" },
-      { source: "课代表立正", title: "《AI 原生思维》：代码便宜得像铝箔纸后，哪些活该从“省着写”改成“挥霍着试”" },
-      { source: "Bezos", title: "单向门与双向门：改得回来的小决定，别按大事故的流程来审" }
+      { source: "Paul Graham", title: "Do Things That Don't Scale：为什么 0→1 阶段得先放下优雅和复用", url: "https://paulgraham.com/ds.html" },
+      { source: "课代表立正", title: "《AI 原生思维》：代码便宜得像铝箔纸后，哪些活该从“省着写”改成“挥霍着试”", url: "https://www.youtube.com/watch?v=3ddMhzWgMgs" },
+      { source: "Bezos", title: "单向门与双向门：改得回来的小决定，别按大事故的流程来审", url: "https://www.sec.gov/Archives/edgar/data/1018724/000119312516530910/d168744dex991.htm" }
     ],
     image: "/assets/workstyle-quiz/heavy-infantry.jpg",
     imageAlt: "戴迷彩头盔、穿迷彩背心、举手喊停并拿着检查清单的红围巾企鹅"
@@ -427,9 +427,9 @@ export const ARCHETYPES = [
       "老盯着新方向，有时反而忘了手里已经跑顺的业务其实最赚钱。"
     ],
     readings: [
-      { source: "课代表立正", title: "《想成功，要做“不可规模化”的事情》：Statsig 早期怎么靠笨办法服务出独角兽" },
-      { source: "课代表立正", title: "《我亲历的 Meta 电商失败史》：为什么资源足、人努力，还是没跑出真实留存" },
-      { source: "Bezos", title: "单向门决策：规模上来之后，认出那 10% 改不回来的关键决定" }
+      { source: "课代表立正", title: "《想成功，要做“不可规模化”的事情》：Statsig 早期怎么靠笨办法服务出独角兽", url: "https://www.youtube.com/watch?v=iUaN-PxB0fo" },
+      { source: "课代表立正", title: "《我亲历的 Meta 电商失败史》：为什么资源足、人努力，还是没跑出真实留存", url: "https://www.youtube.com/watch?v=uLFkQheksgI" },
+      { source: "Bezos", title: "单向门决策：规模上来之后，认出那 10% 改不回来的关键决定", url: "https://www.sec.gov/Archives/edgar/data/1018724/000119312516530910/d168744dex991.htm" }
     ],
     image: "/assets/workstyle-quiz/ocean-fleet.jpg",
     imageAlt: "戴白色海军军官帽、穿水手服、拿着望远镜得意斜眼笑并指向前方的红围巾企鹅"
@@ -457,9 +457,9 @@ export const ARCHETYPES = [
       "太顾着稳步交差，有时会在该押注 10% 大胜负的节点上选了折中。"
     ],
     readings: [
-      { source: "Paul Graham", title: "Founder Mode：公司变大后，怎么用好职业化团队又不丢掉一线体感" },
-      { source: "课代表立正", title: "《成熟打工人，多谈得失，少谈对错》：两栖协作里怎么用得失化解立场打架" },
-      { source: "课代表立正", title: "《用“长期竞争力”战胜内卷》：分清什么时候借大盘的力，什么时候埋头攒本事" }
+      { source: "Paul Graham", title: "Founder Mode：公司变大后，怎么用好职业化团队又不丢掉一线体感", url: "https://paulgraham.com/foundermode.html" },
+      { source: "课代表立正", title: "《成熟打工人，多谈得失，少谈对错》：两栖协作里怎么用得失化解立场打架", url: "https://www.youtube.com/watch?v=wo_DPVH89os" },
+      { source: "课代表立正", title: "《用“长期竞争力”战胜内卷》：分清什么时候借大盘的力，什么时候埋头攒本事", url: "https://www.youtube.com/watch?v=yFqaJcIk-xY" }
     ],
     image: "/assets/workstyle-quiz/amphibious.jpg",
     imageAlt: "穿海魂衫拼接迷彩背心、戴水手帽架战术护目镜、拿着对讲机和金扳手眨眼笑的红围巾企鹅"
@@ -487,9 +487,9 @@ export const ARCHETYPES = [
       "待在大平台久了，容易把“借来的职权”当成自己的本事，偶尔得盘盘离开这里还能带走什么。"
     ],
     readings: [
-      { source: "课代表立正", title: "《职场的权力是幻觉吗》：分清“借来的职权”和离开平台依然成立的本事" },
-      { source: "课代表立正", title: "《“二手叙事”正在锁死你的世界观》：为什么每周都得留点时间看一手现场" },
-      { source: "Paul Graham", title: "Maker's Schedule, Manager's Schedule：怎么保护组里核心干活人的整块时间" }
+      { source: "课代表立正", title: "《职场的权力是幻觉吗》：分清“借来的职权”和离开平台依然成立的本事", url: "https://www.youtube.com/watch?v=_rxUqUvv2Qw" },
+      { source: "课代表立正", title: "《“二手叙事”正在锁死你的世界观》：为什么每周都得留点时间看一手现场", url: "https://www.youtube.com/watch?v=yXLMZbcr6wU" },
+      { source: "Paul Graham", title: "Maker's Schedule, Manager's Schedule：怎么保护组里核心干活人的整块时间", url: "https://paulgraham.com/makersschedule.html" }
     ],
     image: "/assets/workstyle-quiz/air-force.jpg",
     imageAlt: "戴蓝白飞行员头盔与下拉墨镜、穿空军蓝夹克、手拿发光雷达屏挑眉指挥全局的红围巾企鹅"
@@ -517,9 +517,9 @@ export const ARCHETYPES = [
       "单干太顺手，有时忘了带人或借团队的力；碰到非得十个人合力的硬仗，一个人硬扛容易撞墙。"
     ],
     readings: [
-      { source: "Paul Graham", title: "Schlep Blindness：为什么最值钱的机会常藏在没人愿干的麻烦事里" },
-      { source: "课代表立正", title: "《如何找到 10% 高价值工作》：怎么把精力砸在最值钱的那 10% 上" },
-      { source: "课代表立正", title: "《简历正飞速贬值，如何优雅地 Career Signaling》：怎么让硬作品被看见" }
+      { source: "Paul Graham", title: "Schlep Blindness：为什么最值钱的机会常藏在没人愿干的麻烦事里", url: "https://paulgraham.com/schlep.html" },
+      { source: "课代表立正", title: "《如何找到 10% 高价值工作》：怎么把精力砸在最值钱的那 10% 上", url: "https://www.youtube.com/watch?v=_Z-hHbGI3pg" },
+      { source: "课代表立正", title: "《简历正飞速贬值，如何优雅地 Career Signaling》：怎么让硬作品被看见", url: "https://www.youtube.com/watch?v=YfKojtSSavg" }
     ],
     image: "/assets/workstyle-quiz/rocket-force.jpg",
     imageAlt: "戴火箭徽章大檐帽与战术护目镜、淡定抱着小火箭并将手悬在红色发射按钮上的红围巾企鹅"
@@ -547,9 +547,9 @@ export const ARCHETYPES = [
       "只顾埋头修桥补洞、不爱对外讲价值，升职加薪时容易被当成“理所当然的工具人”。"
     ],
     readings: [
-      { source: "课代表立正", title: "《AI 时代，应该避免成为“有用的人”？》：区分纯工具人和不可替代的判断力" },
-      { source: "Paul Graham", title: "How to Do Great Work：深耕专业的同时，怎么保持对新问题的敏感" },
-      { source: "课代表立正", title: "《职场不再奖励表演式工作》：怎么让扎实产出变成大家看得见的结果" }
+      { source: "课代表立正", title: "《AI 时代，应该避免成为“有用的人”？》：区分纯工具人和不可替代的判断力", url: "https://www.youtube.com/watch?v=JYEJlvbsUvA" },
+      { source: "Paul Graham", title: "How to Do Great Work：深耕专业的同时，怎么保持对新问题的敏感", url: "https://paulgraham.com/greatwork.html" },
+      { source: "课代表立正", title: "《职场不再奖励表演式工作》：怎么让扎实产出变成大家看得见的结果", url: "https://share.transistor.fm/s/a8fc0fee" }
     ],
     image: "/assets/workstyle-quiz/bastion-keeper.jpg",
     imageAlt: "戴橄榄绿安全帽与护目镜、穿帆布工具围裙、手拿保温杯和大金扳手淡定微笑的红围巾企鹅"

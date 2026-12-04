@@ -3,6 +3,7 @@ import { QUESTIONS_FULL } from "./questions-full.mjs";
 import { calculateResult } from "./scoring.mjs";
 import {
   POSTER_RIGHT_PANEL_BASE_H,
+  buildReadingListItem,
   computePosterFooterLayout,
   detectShareEnv,
   resolvePosterModalState,
@@ -362,12 +363,12 @@ function renderResult() {
   }
 
   el.resReadings.innerHTML = "";
-  for (const r of archetype.readings) {
-    const li = document.createElement("li");
-    const src = document.createElement("span");
-    src.className = "reading-source";
-    src.textContent = `[${r.source}]`;
-    li.append(src, document.createTextNode(r.title));
+  for (const [index, r] of archetype.readings.entries()) {
+    const li = buildReadingListItem(document, r, {
+      archetypeId: archetype.id,
+      index,
+      onTrack: (meta) => tracker.track("quiz_reading_click", { meta })
+    });
     el.resReadings.appendChild(li);
   }
 

@@ -834,12 +834,44 @@ main {
 .reading-list li {
   padding-left: var(--space-3);
   border-left: 2px solid var(--border);
+  transition: border-color 0.15s ease;
 }
 
 .reading-source {
   font: 600 12px/1.4 var(--mono);
   color: var(--accent);
   margin-right: 6px;
+}
+
+.reading-link {
+  display: inline;
+  color: inherit;
+  text-decoration: underline;
+  text-decoration-color: var(--border);
+  text-underline-offset: 3px;
+  transition: text-decoration-color 0.15s ease;
+}
+
+.reading-link:hover,
+.reading-link:focus-visible {
+  color: var(--text);
+  text-decoration-color: var(--accent);
+}
+
+.reading-list li:has(.reading-link:hover),
+.reading-list li:has(.reading-link:focus-visible) {
+  border-left-color: var(--accent);
+}
+
+.reading-arrow {
+  color: var(--muted);
+  font-size: 12px;
+  transition: color 0.15s ease;
+}
+
+.reading-link:hover .reading-arrow,
+.reading-link:focus-visible .reading-arrow {
+  color: var(--accent);
 }
 
 /* Restrained Footer Feedback Line */
