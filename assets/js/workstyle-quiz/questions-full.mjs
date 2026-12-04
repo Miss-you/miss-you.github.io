@@ -39,7 +39,7 @@ export const QUESTIONS_FULL = [
     options: [
       {
         label: "A",
-        text: "8 个人接着保老业务基本盘，抽 2 人先找隔壁组和上级对齐 AI 新方案方向。",
+        text: "8 个人接着保老业务基本盘，先抽 2 个人找上级和隔壁组把 AI 新方案定下来。",
         weights: { stage: -2, execution: -2 },
         tags: ["upward_radar"]
       },
@@ -63,7 +63,7 @@ export const QUESTIONS_FULL = [
   {
     id: 3,
     topic: "评审吵了半小时",
-    prompt: "新功能方案在 8 人评审会上吵了 40 分钟谁都不服谁。现在用 AI 一小时就能拼出能点的原型，就是做得很糙。你怎么往下推？",
+    prompt: "新功能方案在 8 人评审会上吵了半小时谁都不服谁。现在用 AI 一小时就能拼出能点的原型，就是做得很糙。你怎么往下推？",
     options: [
       {
         label: "A",
@@ -146,11 +146,11 @@ export const QUESTIONS_FULL = [
   {
     id: 6,
     topic: "未来三年的底气",
-    prompt: "职场干了几年，如果接下来只能优先攒一样硬东西，让未来三年的自己心里有底，你最想手里握着啥？",
+    prompt: "工作几年后，如果接下来只能优先攒一样硬筹码，你最想手里握着啥？",
     options: [
       {
         label: "A",
-        text: "在大厂履历里带过两回高曝光的新业务落地，背书够硬。",
+        text: "在大厂新业务里完整带过项目落地，老板和管理层都认可这份履历。",
         weights: { stage: 2, bet: -2 },
         tags: ["upward_radar"]
       },
@@ -193,7 +193,7 @@ export const QUESTIONS_FULL = [
       },
       {
         label: "D",
-        text: "自己把对方业务流程和历史坑摸透，带着零风险预案再找他重提。",
+        text: "自己把对方业务流程和历史坑摸透，带着降级和回滚预案再找他重提。",
         weights: { execution: 2, risk: -2 }
       }
     ]
@@ -294,12 +294,12 @@ export const QUESTIONS_FULL = [
       },
       {
         label: "B",
-        text: "拿 8% 留存建议画死止损线，把预算集中押到另一条更有把握的新主线。",
+        text: "直接亮出这组数据，建议到点就止损，把预算转投更有把握的新线。",
         weights: { risk: -2, bet: 2 }
       },
       {
         label: "C",
-        text: "先按老板定好的排期把卡点补齐、把里程碑交上去，不贸然唱反调。",
+        text: "按老板定的排期补齐缺口，准点交上里程碑，稳住这轮预期再说。",
         weights: { risk: -2, bet: -2 },
         tags: ["upward_radar", "upward_anchor"]
       },
@@ -322,7 +322,7 @@ export const QUESTIONS_FULL = [
       },
       {
         label: "B",
-        text: "找老板砍掉一半常规活，就算赌输绩效垫底，也要先用一周搭原型试这件。",
+        text: "推掉一半常规活，哪怕这季度考评担点风险，也要腾出一周试出眉目。",
         weights: { risk: 2, bet: 2 }
       },
       {
