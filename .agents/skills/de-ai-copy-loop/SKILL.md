@@ -57,14 +57,14 @@ Gate 3: 独立只读 Diff 终审（核对 Gate 0 契约，防语义/标签信号
    - 将问题清单、原句、目标人设、作者表达约束、以及**每条选项对应的保护标签/权重含义**内联到被 Git 忽略的临时目录（如 `output/` 或系统临时目录）下的 `prompt.md`。
    - 要求 Hydrogen **仅输出严格 JSON**（使用显式路径键，如 `q6.A`、`all_domain_ace.motto`、`section_id`，不加 Markdown 围栏、不调用工具）。
    - 解析 `agy_acp_writer.py` 写出的外层封装 JSON：先校验退出码、`status == "SUCCESS"`、`stop_reason == "end_turn"`，再提取并解析 `record["response"]`（若偶发包裹代码围栏则剥离后再 `json.loads`；若解析失败或键名缺失/越界，在新 ACP 会话重试 1 次，仍失败则中止并如实报告，不做残缺手拼）。
-4. **执行 Gate 1**：逐条人工核对后按 JSON 精确替换对应字段，立即运行项目全部单测与构建命令，确认 0 破坏。
+4. **执行 Gate 1**：由编排者逐条核对后按 JSON 精确替换对应字段，立即运行项目全部单测与构建命令，确认 0 破坏。
 
 ### 阶段 2：Round 2 盲测复评与局部精修
 1. **并行派出 2 位全新无上下文冷读 Agent**，盲测 Round 1 改完后的文案（严禁复用 Round 1 子代理，避免锚定偏差）。
-2. **三分叉判定**：
-   - **全员 `PASS` 且无实质残留问题** → 直接进入阶段 4（Gate 3 终审）。
-   - **少量局部瑕疵（3–7 处以内，如重复梗、拗口句、口径微差）** → 仅把这几处交给新 Hydrogen ACP 会话精修，落盘并重跑 Gate 2 单测与构建；未引入新结构风险则直接进入 Gate 3。
-   - **大范围问题（>7 处）或发现 Round 1 引入的回归** → 先核对 Gate 0 契约，再做定向 Hydrogen 重写并通过 Gate 2，**强制进入阶段 3（Round 3 全新冷读复验）**。
+2. **先过滤再三分叉判定**（Round 2 发现同样先过 Gate 0 冲突过滤与「客观单票 / 主观共识」分诊）：
+   - **全员 `PASS`，或过滤后仅剩 Minor 风格偏好（无客观缺陷与 Gate 0 风险）** → 立即停止润色，直接进入阶段 4（Gate 3 终审）。
+   - **少量局部实质瑕疵（`≤ 7` 处，如重复梗、拗口句、口径微差）** → 仅把这几处交给新 Hydrogen ACP 会话精修，落盘并重跑 Gate 2 单测与构建；未引入新结构风险则直接进入 Gate 3。
+   - **大范围实质问题（`> 7` 处）或发现 Round 1 引入的回归** → 先核对 Gate 0 契约，再做定向 Hydrogen 重写并通过 Gate 2，**强制进入阶段 3（Round 3 全新冷读复验）**。
 
 ### 阶段 3：Round 3 复验与强制熔断（按需触发）
 - 以 1–2 位全新无上下文冷读 Agent 复验 Round 2 的改写结果：若返回 `PASS` 立即进入 Gate 3；若仍有实质硬伤则做最后一次 Hydrogen ACP 定向修复并重跑单测与构建。
@@ -74,7 +74,7 @@ Gate 3: 独立只读 Diff 终审（核对 Gate 0 契约，防语义/标签信号
 - 对最终改动运行一次独立的只读 Diff 审查，**专门核对「去 AI 味是否顺手洗掉了隐藏标签信号、权重倾向或破坏了口径」**：
   - **已提交区间**：使用 `scripts/ai-review.sh --requirements @<gate0-invariants.md> <base> <head>`（注意 `scripts/ai-review.sh` 只审查已提交的 `<base>..<head>` 区间，须通过 `--requirements` 传入 Gate 0 保护契约；若目标仓库无此脚本，回退为独立只读审稿子代理审阅 `git diff <base>..<head>` 与 Gate 0 清单）；
   - **未提交工作树**：派出独立只读审稿子代理，传入工作树 `git diff` 与 Gate 0 契约清单。
-- 发现 `Critical` / `Important` 必须定向修复、重跑测试并复审；仅剩 `Minor` 时记录移交，保持已审 SHA 干净交付。
+- 发现 `Critical` / `Important` 必须定向修复（涉及正文改写同样走新 Hydrogen ACP 会话，或恢复 Gate 0 精确原句）、重跑测试并复审；仅剩 `Minor` 时记录移交，保持已审 SHA 干净交付。
 
 ---
 
@@ -129,12 +129,12 @@ Gate 3: 独立只读 Diff 终审（核对 Gate 0 契约，防语义/标签信号
 在包含 `agy_acp_writer.py` 的仓库中，串行调用独立 ACP 会话完成改写（每轮新会话，不复用上下文；完整运行条件与前置检查见 `.agents/skills/thinking-to-knowledge/references/runtime.md`）：
 
 ```sh
-# macOS 下 agy 不读取系统代理，如需代理请先确认 HTTPS_PROXY 可用
+# macOS 下 agy 不读取系统代理，如需代理请先确认 HTTPS_PROXY 可用；且需先确保输出目录已存在
 python3 .agents/skills/thinking-to-knowledge/scripts/agy_acp_writer.py \
   --prompt-file /path/to/hydrogen-r1-prompt.md \
   --output-file /path/to/hydrogen-r1-result.json \
   --cwd /path/to/repo \
-  --timeout-seconds 300
+  --timeout-seconds 720
 ```
 
 - **封装结果解析**：`agy_acp_writer.py` 会在 `--output-file` 中写入外层 JSON（含 `status`、`stop_reason`、`model`、`response`、`session_id`）。先核对 `status == "SUCCESS"` 与 `stop_reason == "end_turn"`，再从 `response` 字段取出模型正文并解析内部改写 JSON。
