@@ -50,7 +50,7 @@ export const QUESTIONS = [
   {
     id: 1,
     topic: "刚上线只有 12 人",
-    prompt: "公司新孵化的产品日活才 12 人，先干嘛？",
+    prompt: "公司新孵化的产品上线一月，日活才 12 人。先干嘛？",
     options: [
       {
         label: "A",
@@ -193,7 +193,7 @@ export const QUESTIONS = [
     options: [
       {
         label: "A",
-        text: "在大厂完整带过重点新业务落地",
+        text: "在大厂带过重点新业务落地，上面认可度高",
         weights: { stage: 2, bet: -2 },
         tags: ["upward_radar"]
       },

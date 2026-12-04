@@ -150,7 +150,7 @@ export const QUESTIONS_FULL = [
     options: [
       {
         label: "A",
-        text: "在大厂重点业务里完整带过新项目落地，履历扎实、外面都认。",
+        text: "在大厂新业务里完整带过项目落地，老板和管理层都认可这份履历。",
         weights: { stage: 2, bet: -2 },
         tags: ["upward_radar"]
       },
