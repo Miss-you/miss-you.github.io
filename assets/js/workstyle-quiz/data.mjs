@@ -55,7 +55,8 @@ export const QUESTIONS = [
       {
         label: "A",
         text: "加这 12 人微信，先手把手带熟",
-        weights: { stage: 2, execution: 2 }
+        weights: { stage: 2, execution: 2 },
+        tags: ["stage_switcher"]
       },
       {
         label: "B",
@@ -81,8 +82,9 @@ export const QUESTIONS = [
     options: [
       {
         label: "A",
-        text: "留八成人保营收，抽俩人跟外组碰方案",
-        weights: { stage: -2, execution: -2 }
+        text: "留八成人稳基本盘，抽俩人拉外组对齐新方向",
+        weights: { stage: -2, execution: -2 },
+        tags: ["upward_radar"]
       },
       {
         label: "B",
@@ -114,7 +116,8 @@ export const QUESTIONS = [
       {
         label: "B",
         text: "拿 AI 拼两版扔群里，不好用就删",
-        weights: { stage: 2, risk: 2 }
+        weights: { stage: 2, risk: 2 },
+        tags: ["stage_switcher"]
       },
       {
         label: "C",
@@ -146,7 +149,8 @@ export const QUESTIONS = [
       {
         label: "C",
         text: "延期 3 天，补齐兜底和回退再发",
-        weights: { stage: -2, risk: -2 }
+        weights: { stage: -2, risk: -2 },
+        tags: ["stage_switcher"]
       },
       {
         label: "D",
@@ -189,8 +193,9 @@ export const QUESTIONS = [
     options: [
       {
         label: "A",
-        text: "在大厂带过两回新业务落地",
-        weights: { stage: 2, bet: -2 }
+        text: "在大厂带过两回高曝光新业务落地",
+        weights: { stage: 2, bet: -2 },
+        tags: ["upward_radar"]
       },
       {
         label: "B",
@@ -249,7 +254,8 @@ export const QUESTIONS = [
       {
         label: "B",
         text: "先找老板通气，聊出下周两个新试法",
-        weights: { execution: -2, risk: 2 }
+        weights: { execution: -2, risk: 2 },
+        tags: ["upward_radar"]
       },
       {
         label: "C",
@@ -271,7 +277,8 @@ export const QUESTIONS = [
       {
         label: "A",
         text: "同步全改文档，只留要拍板的会",
-        weights: { execution: -2, bet: 2 }
+        weights: { execution: -2, bet: 2 },
+        tags: ["stage_switcher"]
       },
       {
         label: "B",
@@ -297,8 +304,9 @@ export const QUESTIONS = [
     options: [
       {
         label: "A",
-        text: "找几个老员工私聊摸底，先别乱动排期",
-        weights: { execution: -2, bet: -2 }
+        text: "先找老员工和上级摸清底细，不乱动排期",
+        weights: { execution: -2, bet: -2 },
+        tags: ["upward_radar"]
       },
       {
         label: "B",
@@ -334,8 +342,9 @@ export const QUESTIONS = [
       },
       {
         label: "C",
-        text: "按原排期把卡点补齐，先不折腾",
-        weights: { risk: -2, bet: -2 }
+        text: "按老板定的排期补齐卡点，先把里程碑交了",
+        weights: { risk: -2, bet: -2 },
+        tags: ["upward_radar", "upward_anchor"]
       },
       {
         label: "D",
@@ -367,7 +376,8 @@ export const QUESTIONS = [
       {
         label: "D",
         text: "先算好大活退路，再砍杂活死磕它",
-        weights: { risk: -2, bet: 2 }
+        weights: { risk: -2, bet: 2 },
+        tags: ["stage_switcher", "switcher_anchor"]
       }
     ]
   }
@@ -555,3 +565,76 @@ export const ARCHETYPES = [
     imageAlt: "戴橄榄绿安全帽与护目镜、穿帆布工具围裙、手拿保温杯和大金扳手淡定微笑的红围巾企鹅"
   }
 ];
+
+export const EASTER_ARCHETYPES = [
+  {
+    id: "all-domain-ace",
+    isEasterEgg: true,
+    easterKind: "positive",
+    rarityBadge: "HIDDEN · SSR",
+    rarityHint: "隐藏彩蛋 · 触发率 < 1%",
+    name: "全域特种兵",
+    english: "ALL-DOMAIN ACE · 跨阶段破局指挥官",
+    bestStage: "隐藏适配：0→1 与 100→1000 无缝切档",
+    bubble: "看阶段切打法，不站死阵营",
+    catchphrase: "“0→1 别套大盘规矩，上大盘也别拿草台班子硬撑。”",
+    motto: "别人还在争陆军还是海军，你已经按阶段把两套打法切明白了。",
+    shareHook: "测出隐藏款【全域特种兵】（概率 < 1%）：0→1 敢快试，上大盘敢兜底，按阶段切档不站死阵营。",
+    bestPartner: { id: "bastion-keeper", note: "你负责跨阶段定节奏和拆死结，他把你落地后的核心地基守成铁板。" },
+    clashWith: { id: "heavy-infantry", note: "遇到 0→1 窗口你敢立刻切海军试错，他还在翻上一季度的审批清单。" },
+    summary: "你没有把某一套打法当信仰：0→1 只有 12 个用户时敢下场用笨办法和 AI 挥霍原型，临近上线红线又按得住底线补回退，关键仗更敢先算清退路再重注 10%。",
+    tags: ["按阶段切档", "双门通吃", "隐藏彩蛋"],
+    strengths: [
+      "分得清阶段和单双向门：0→1 敢用笨办法和 AI 快速试错，上大盘前又会老老实实补齐兜底和回退。",
+      "既有亲自下场查一线细节的体感，也懂用文档砍掉虚会，把整块精力留给最值钱的关键仗。",
+      "业务从草台班子往正规军过渡时，你是最不容易水土不服的那类人，切档快还不丢底线。"
+    ],
+    pitfalls: [
+      "因为两套打法都会，团队往往默认你什么都能接，最后从探路到兜底全压在你一个人身上。",
+      "频繁在探索和守盘之间切档很耗心力，如果长期没搭起配合班子，容易把自己切到过载。"
+    ],
+    readings: [
+      { source: "YDD", title: "《为什么你读了100本书，生活却没什么变化？》：从纸面认知到真实闭环的跃迁", url: "https://yousali.com/posts/20260307-closed-loop-thinking/" },
+      { source: "YDD", title: "《你不是在选赛道，你是在选标签》：看清阶段与定位，别拿错误标签框死自己", url: "https://yousali.com/posts/20260325-choosing-labels-not-tracks/" },
+      { source: "Paul Graham", title: "Founder Mode：公司变大后，怎么兼顾一线体感与体系化运转", url: "https://paulgraham.com/foundermode.html" }
+    ],
+    image: "/assets/workstyle-quiz/all-domain-ace.jpg",
+    imageAlt: "戴深蓝贝雷帽与护目镜、穿海陆混搭战术背心、手持发光金色罗盘平板自信微笑的红围巾企鹅"
+  },
+  {
+    id: "dixi-goose",
+    isEasterEgg: true,
+    easterKind: "negative",
+    rarityBadge: "SECRET · VIP",
+    rarityHint: "隐藏彩蛋 · 组织微气候特供（~1%）",
+    name: "嫡系鹅",
+    english: "INSIDER PENGUIN · 组织气压首席雷达",
+    bestStage: "隐藏适配：大厂核心汇报链路 / 老板预期管理",
+    bubble: "先找老板对齐下预期",
+    catchphrase: "“方案细节可以慢慢改，先确认老板周会最想看哪一页。”",
+    motto: "需求文档才写两行，你已经精准预判了周会老板会问哪张 PPT。",
+    shareHook: "坏了，测出隐藏彩蛋【嫡系鹅】了！纯属工位生态自嘲，如有雷同说明你也刚改完周报。",
+    bestPartner: { id: "spec-ops", note: "他埋头把最硬的骨头砸穿，你帮他翻译成老板一眼看懂的战功周报。" },
+    clashWith: { id: "ocean-fleet", note: "他没打招呼就先发了粗糙版上线，你看着周会风向冷汗直冒。" },
+    summary: "如果职场是热带雨林，别人还在拿砍刀开路，你已经进化出毫米级会议室气压雷达。谁真正在意、哪句是客套、哪页周报能闭环，你门儿清——哪怕业务还在水里扑腾，汇报材料已经率先上岸。",
+    tags: ["向上雷达拉满", "周报闭环大师", "隐藏彩蛋"],
+    strengths: [
+      "对组织风向和决策链极其敏锐，很少在老板早就没兴趣的方向上白熬通宵。",
+      "擅长把复杂进展和风险提前对齐，能让跨组配合少很多无谓内耗，团队跟着你也少挨莫名其妙的枪。",
+      "懂得在大公司里保住基本盘和履历背书，关键汇报节点几乎不掉链子。"
+    ],
+    pitfalls: [
+      "温室里的信号听得太准，偶尔得提醒自己去看看真实用户和原始数据——周报全绿不等于业务真活着。",
+      "平台和老板给的背书终究是借来的顺风，顺风局里也得攒几件离开这间会议室依然硬气的作品。"
+    ],
+    readings: [
+      { source: "YDD", title: "《选工作，你在看朋友圈还是体检报告？》：看懂组织信号，也别忘了手里硬仗的体检报告", url: "https://yousali.com/posts/20260214-choose-leader-signal-vs-system/" },
+      { source: "课代表立正", title: "《职场的权力是幻觉吗》：分清“借来的职权”和离开大平台依然成立的硬本事", url: "https://www.youtube.com/watch?v=_rxUqUvv2Qw" },
+      { source: "课代表立正", title: "《职场不再奖励表演式工作》：怎么让扎实产出而不是漂亮周报替你说话", url: "https://share.transistor.fm/s/a8fc0fee" }
+    ],
+    image: "/assets/workstyle-quiz/dixi-goose.jpg",
+    imageAlt: "穿西装戴红围巾与 VIP 工牌、头顶银色信号小天线、手拿上升曲线平板和外带咖啡得意斜眼笑的企鹅"
+  }
+];
+
+export const ALL_ARCHETYPES = [...ARCHETYPES, ...EASTER_ARCHETYPES];

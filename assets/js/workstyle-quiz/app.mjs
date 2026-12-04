@@ -1,4 +1,4 @@
-import { ARCHETYPES, QUESTIONS } from "./data.mjs";
+import { ALL_ARCHETYPES, ARCHETYPES, QUESTIONS } from "./data.mjs";
 import { QUESTIONS_FULL } from "./questions-full.mjs";
 import { calculateResult } from "./scoring.mjs";
 import {
@@ -11,7 +11,7 @@ import {
 } from "./share-env.mjs";
 import { createTracker, resolveExperiment } from "./telemetry.mjs";
 
-const ARCHETYPE_BY_ID = Object.fromEntries(ARCHETYPES.map((a) => [a.id, a]));
+const ARCHETYPE_BY_ID = Object.fromEntries(ALL_ARCHETYPES.map((a) => [a.id, a]));
 const AUTO_ADVANCE_MS = 220;
 const workspaceEl = document.getElementById("workspace");
 const exp = resolveExperiment();
@@ -48,6 +48,9 @@ const el = {
   quizHint: document.getElementById("quiz-hint"),
   btnPrev: document.getElementById("btn-prev"),
   btnContinue: document.getElementById("btn-continue"),
+  resPoster: document.getElementById("result-poster"),
+  resEasterBadge: document.getElementById("result-easter-badge"),
+  resSecondary: document.getElementById("result-secondary"),
   resAvatar: document.getElementById("result-avatar"),
   resBubble: document.getElementById("result-bubble"),
   resStage: document.getElementById("result-stage"),
@@ -254,13 +257,43 @@ function renderRadarSvg(scores) {
 function renderResult() {
   const res = calculateResult(state.answers, ACTIVE_QUESTIONS);
   state.result = res;
-  const { archetype, scores, spectrum } = res;
+  const { archetype, secondaryArchetype, isEasterEgg, easterKind, scores, spectrum } = res;
   const totalMs = state.quizStartedAt ? Date.now() - state.quizStartedAt : null;
   tracker.track("quiz_complete", {
     step: ACTIVE_QUESTIONS.length,
     durationMs: totalMs,
-    meta: { archetype: archetype.id }
+    meta: {
+      archetype: archetype.id,
+      is_easter_egg: isEasterEgg ? 1 : 0,
+      ...(secondaryArchetype ? { secondary: secondaryArchetype.id } : {})
+    }
   });
+
+  if (el.resPoster) {
+    if (isEasterEgg && easterKind) {
+      el.resPoster.dataset.easter = easterKind;
+    } else {
+      delete el.resPoster.dataset.easter;
+    }
+  }
+  if (el.resEasterBadge) {
+    if (isEasterEgg) {
+      el.resEasterBadge.hidden = false;
+      el.resEasterBadge.textContent = `${archetype.rarityBadge} · ${archetype.rarityHint}`;
+    } else {
+      el.resEasterBadge.hidden = true;
+      el.resEasterBadge.textContent = "";
+    }
+  }
+  if (el.resSecondary) {
+    if (!isEasterEgg && secondaryArchetype) {
+      el.resSecondary.hidden = false;
+      el.resSecondary.textContent = `边界兼修：${secondaryArchetype.name}`;
+    } else {
+      el.resSecondary.hidden = true;
+      el.resSecondary.textContent = "";
+    }
+  }
 
   el.resAvatar.src = archetype.image;
   el.resAvatar.alt = archetype.imageAlt;
@@ -509,7 +542,7 @@ async function downloadCardPng() {
   state.generatingPoster = true;
   if (el.btnDownload) el.btnDownload.disabled = true;
   try {
-    const { archetype, scores, spectrum } = state.result;
+    const { archetype, isEasterEgg, easterKind, scores, spectrum } = state.result;
     const partner = ARCHETYPE_BY_ID[archetype.bestPartner.id];
     const isDark = document.documentElement.getAttribute("data-theme") === "dark";
 
@@ -534,6 +567,16 @@ async function downloadCardPng() {
           accent: "#ac482e",
           accentSoft: "#f6ebe6"
         };
+
+    const easterTheme = isEasterEgg
+      ? easterKind === "negative"
+        ? isDark
+          ? { border: "#fb7185", badgeBg: "#321620", badgeText: "#fda4af", badgeStroke: "#fb7185" }
+          : { border: "#be123c", badgeBg: "#fff1f2", badgeText: "#9f1239", badgeStroke: "#e11d48" }
+        : isDark
+          ? { border: "#f59e0b", badgeBg: "#2b2414", badgeText: "#fde68a", badgeStroke: "#f59e0b" }
+          : { border: "#b45309", badgeBg: "#e6f4f7", badgeText: "#0f4c5c", badgeStroke: "#b45309" }
+      : null;
 
     const [avatarImg, qrImg] = await Promise.all([
       loadImage(archetype.image),
@@ -560,10 +603,12 @@ async function downloadCardPng() {
     const splitBoxH = Math.max(330, rightPanelH);
 
     const artSize = 500;
+    const easterExtraH = isEasterEgg ? 56 : 0;
     const { footerH } = computePosterFooterLayout({ hasQr: Boolean(qrImg) });
     const H = Math.round(
       pad * 2 +
       56 + // eyebrow
+      easterExtraH +
       82 + // title
       36 + // english
       52 + // stage pill
@@ -585,8 +630,8 @@ async function downloadCardPng() {
 
     // Outer Poster Card
     ctx.fillStyle = palette.card;
-    ctx.strokeStyle = palette.border;
-    ctx.lineWidth = 2;
+    ctx.strokeStyle = easterTheme ? easterTheme.border : palette.border;
+    ctx.lineWidth = easterTheme ? 3 : 2;
     traceRoundedRectPath(ctx, pad, pad, W - pad * 2, H - pad * 2, 28);
     ctx.fill();
     ctx.stroke();
@@ -598,6 +643,24 @@ async function downloadCardPng() {
     ctx.fillStyle = palette.muted;
     ctx.font = `600 20px ${mono}`;
     ctx.fillText("WORKSTYLE QUIZ · 陆军还是海军", W / 2, y);
+
+    // Easter Egg Badge Pill
+    if (isEasterEgg && easterTheme) {
+      y += 18;
+      const badgeText = `${archetype.rarityBadge} · ${archetype.rarityHint}`;
+      ctx.font = `600 19px ${mono}`;
+      const badgeW = Math.min(innerW, ctx.measureText(badgeText).width + 44);
+      const badgeH = 38;
+      ctx.fillStyle = easterTheme.badgeBg;
+      ctx.strokeStyle = easterTheme.badgeStroke;
+      ctx.lineWidth = 1.8;
+      traceRoundedRectPath(ctx, W / 2 - badgeW / 2, y, badgeW, badgeH, 19);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = easterTheme.badgeText;
+      ctx.fillText(badgeText, W / 2, y + 26);
+      y += badgeH;
+    }
 
     // Big Title
     y += 80;
@@ -769,7 +832,9 @@ async function downloadCardPng() {
       ctx.fillText("测测你是陆军还是海军 → yousali.com/tools/workstyle-quiz/", W / 2, footerY);
     }
 
-    const filename = `职场作战风格-${archetype.name}.png`;
+    const filename = isEasterEgg
+      ? `职场作战风格-隐藏款-${archetype.name}.png`
+      : `职场作战风格-${archetype.name}.png`;
     const dataUrl = canvas.toDataURL("image/png");
     const blob = await new Promise((resolve) => canvas.toBlob(resolve, "image/png"));
 
@@ -908,12 +973,18 @@ function fallbackCopyText(text) {
 
 async function copySummaryText() {
   if (!state.result) return;
-  const { archetype, spectrum } = state.result;
+  const { archetype, secondaryArchetype, isEasterEgg, spectrum } = state.result;
   const partner = ARCHETYPE_BY_ID[archetype.bestPartner.id];
   const stageDim = spectrum[0];
   const infDim = spectrum[2];
+  const firstLine =
+    isEasterEgg && archetype.shareHook
+      ? archetype.shareHook
+      : !isEasterEgg && secondaryArchetype
+        ? `测了个职场兵种测试，我居然是【${archetype.name}】(兼修【${secondaryArchetype.name}】)：“${archetype.motto}”`
+        : `测了个职场兵种测试，我居然是【${archetype.name}】：“${archetype.motto}”`;
   const lines = [
-    `测了个职场兵种测试，我居然是【${archetype.name}】：“${archetype.motto}”`,
+    firstLine,
     `口头禅：${archetype.catchphrase}`,
     `容易踩的坑：${archetype.pitfalls[0]}`,
     partner ? `最佳拍档：【${partner.name}】` : "",
@@ -993,6 +1064,17 @@ function bindEvents() {
     state.index = 0;
     state.result = null;
     state.quizStartedAt = 0;
+    if (el.resPoster) {
+      delete el.resPoster.dataset.easter;
+    }
+    if (el.resEasterBadge) {
+      el.resEasterBadge.hidden = true;
+      el.resEasterBadge.textContent = "";
+    }
+    if (el.resSecondary) {
+      el.resSecondary.hidden = true;
+      el.resSecondary.textContent = "";
+    }
     resetFeedbackUI();
     tracker.resetSession();
     setView("landing");

@@ -12,7 +12,8 @@ export const QUESTIONS_FULL = [
       {
         label: "A",
         text: "挨个加这 12 人微信，拉小群跟着用，先做到真有人天天离不了。",
-        weights: { stage: 2, execution: 2 }
+        weights: { stage: 2, execution: 2 },
+        tags: ["stage_switcher"]
       },
       {
         label: "B",
@@ -38,8 +39,9 @@ export const QUESTIONS_FULL = [
     options: [
       {
         label: "A",
-        text: "8 个人接着保老业务营收，抽 2 人找隔壁组一起碰 AI 新方案。",
-        weights: { stage: -2, execution: -2 }
+        text: "8 个人接着保老业务基本盘，抽 2 人先找隔壁组和上级对齐 AI 新方案方向。",
+        weights: { stage: -2, execution: -2 },
+        tags: ["upward_radar"]
       },
       {
         label: "B",
@@ -71,7 +73,8 @@ export const QUESTIONS_FULL = [
       {
         label: "B",
         text: "别争了，拿 AI 拼两版扔群里点点看，不好用就删掉重来。",
-        weights: { stage: 2, risk: 2 }
+        weights: { stage: 2, risk: 2 },
+        tags: ["stage_switcher"]
       },
       {
         label: "C",
@@ -103,7 +106,8 @@ export const QUESTIONS_FULL = [
       {
         label: "C",
         text: "宁可延期 3 天，先把兜底预案和紧急回退补齐再发，挨骂认了。",
-        weights: { stage: -2, risk: -2 }
+        weights: { stage: -2, risk: -2 },
+        tags: ["stage_switcher"]
       },
       {
         label: "D",
@@ -146,8 +150,9 @@ export const QUESTIONS_FULL = [
     options: [
       {
         label: "A",
-        text: "在大平台从头带成过两摊新业务，从起盘到交卷都顺顺当当。",
-        weights: { stage: 2, bet: -2 }
+        text: "在大厂履历里带过两回高曝光的新业务落地，背书够硬。",
+        weights: { stage: 2, bet: -2 },
+        tags: ["upward_radar"]
       },
       {
         label: "B",
@@ -206,7 +211,8 @@ export const QUESTIONS_FULL = [
       {
         label: "B",
         text: "先找老板和合作方通气，聊出下周两个新试法，明早当场敲定。",
-        weights: { execution: -2, risk: 2 }
+        weights: { execution: -2, risk: 2 },
+        tags: ["upward_radar"]
       },
       {
         label: "C",
@@ -228,7 +234,8 @@ export const QUESTIONS_FULL = [
       {
         label: "A",
         text: "进度同步全改成群里发文档，日历上只留要人手、分预算和拍板的会。",
-        weights: { execution: -2, bet: 2 }
+        weights: { execution: -2, bet: 2 },
+        tags: ["stage_switcher"]
       },
       {
         label: "B",
@@ -254,8 +261,9 @@ export const QUESTIONS_FULL = [
     options: [
       {
         label: "A",
-        text: "先约 5 个老骨干私聊摸清历史积怨，先别急着改，把手头排期稳住再说。",
-        weights: { execution: -2, bet: -2 }
+        text: "先找几个老员工和上级私聊摸清背景，摸准风向之前先别乱动排期。",
+        weights: { execution: -2, bet: -2 },
+        tags: ["upward_radar"]
       },
       {
         label: "B",
@@ -291,8 +299,9 @@ export const QUESTIONS_FULL = [
       },
       {
         label: "C",
-        text: "不急着大动，按原排期稳步把最明显的体验短板补齐再看。",
-        weights: { risk: -2, bet: -2 }
+        text: "先按老板定好的排期把卡点补齐、把里程碑交上去，不贸然唱反调。",
+        weights: { risk: -2, bet: -2 },
+        tags: ["upward_radar", "upward_anchor"]
       },
       {
         label: "D",
@@ -324,7 +333,8 @@ export const QUESTIONS_FULL = [
       {
         label: "D",
         text: "先把那件难活翻车怎么收场算明白，兜得住再砍掉杂活，只干这一件。",
-        weights: { risk: -2, bet: 2 }
+        weights: { risk: -2, bet: 2 },
+        tags: ["stage_switcher", "switcher_anchor"]
       }
     ]
   }

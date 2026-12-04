@@ -98,3 +98,16 @@ test("app.mjs toggles is-result, uses short spectrum labels, and aligns canvas p
     assert.equal(darkJs[jsKey], darkCss[cssKey], `Dark palette mismatch for ${jsKey} vs ${cssKey}`);
   }
 });
+
+test("result template and app.mjs wire easter-egg badges and secondary archetype hints", () => {
+  const html = fs.readFileSync(path.join(ROOT, "layouts/workstyle-quiz/single.html"), "utf8");
+  const app = fs.readFileSync(path.join(ROOT, "assets/js/workstyle-quiz/app.mjs"), "utf8");
+
+  assert.match(html, /id="result-poster"/);
+  assert.match(html, /id="result-easter-badge"/);
+  assert.match(html, /id="result-secondary"/);
+
+  for (const symbol of ["isEasterEgg", "easterKind", "secondaryArchetype", "rarityBadge"]) {
+    assert.ok(app.includes(symbol), `Expected app.mjs to wire ${symbol}`);
+  }
+});

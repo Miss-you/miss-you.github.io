@@ -451,6 +451,20 @@ main {
   align-items: center;
   gap: var(--space-1);
   margin-bottom: var(--space-4);
+  min-width: 0;
+}
+
+.easter-badge {
+  display: inline-block;
+  max-width: 100%;
+  font: 600 11.5px/1.4 var(--mono);
+  letter-spacing: .5px;
+  padding: 4px var(--space-3);
+  margin-bottom: var(--space-1);
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--border);
+  text-align: center;
+  overflow-wrap: anywhere;
 }
 
 .poster-head h2 {
@@ -472,6 +486,7 @@ main {
 
 .stage-pill {
   display: inline-block;
+  max-width: 100%;
   font-size: 12px;
   font-weight: 600;
   padding: 4px var(--space-3);
@@ -479,6 +494,107 @@ main {
   background: var(--accent-soft);
   color: var(--accent);
   border: 1px solid var(--border);
+  overflow-wrap: anywhere;
+}
+
+.secondary-pill {
+  display: inline-block;
+  max-width: 100%;
+  margin-top: 2px;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.4;
+  padding: 3px 11px;
+  border-radius: var(--radius-pill);
+  background: var(--subtle);
+  color: var(--muted);
+  border: 1px solid var(--border);
+  overflow-wrap: anywhere;
+}
+
+/* Easter Egg High-Contrast Overlays (Light & Dark) */
+.result-poster[data-easter="positive"] {
+  border-color: #b45309;
+  box-shadow: 0 0 0 1px rgba(180, 83, 9, .18), var(--shadow-md);
+}
+
+.result-poster[data-easter="positive"] .easter-badge,
+.result-poster[data-easter="positive"] .stage-pill {
+  background: #e6f4f7;
+  color: #0f4c5c;
+  border-color: #b45309;
+}
+
+.result-poster[data-easter="positive"] .result-motto {
+  border-left-color: #b45309;
+}
+
+.result-poster[data-easter="positive"] .result-tag {
+  background: #e6f4f7;
+  color: #0f4c5c;
+}
+
+[data-theme="dark"] .result-poster[data-easter="positive"] {
+  border-color: #f59e0b;
+  box-shadow: 0 0 0 1px rgba(245, 158, 11, .22), var(--shadow-md);
+}
+
+[data-theme="dark"] .result-poster[data-easter="positive"] .easter-badge,
+[data-theme="dark"] .result-poster[data-easter="positive"] .stage-pill {
+  background: #2b2414;
+  color: #fde68a;
+  border-color: #f59e0b;
+}
+
+[data-theme="dark"] .result-poster[data-easter="positive"] .result-motto {
+  border-left-color: #f59e0b;
+}
+
+[data-theme="dark"] .result-poster[data-easter="positive"] .result-tag {
+  background: #2b2414;
+  color: #fde68a;
+}
+
+.result-poster[data-easter="negative"] {
+  border-color: #e11d48;
+  box-shadow: 0 0 0 1px rgba(225, 29, 72, .16), var(--shadow-md);
+}
+
+.result-poster[data-easter="negative"] .easter-badge,
+.result-poster[data-easter="negative"] .stage-pill {
+  background: #fff1f2;
+  color: #9f1239;
+  border-color: #e11d48;
+}
+
+.result-poster[data-easter="negative"] .result-motto {
+  border-left-color: #e11d48;
+}
+
+.result-poster[data-easter="negative"] .result-tag {
+  background: #fff1f2;
+  color: #9f1239;
+}
+
+[data-theme="dark"] .result-poster[data-easter="negative"] {
+  border-color: #fb7185;
+  box-shadow: 0 0 0 1px rgba(251, 113, 133, .22), var(--shadow-md);
+}
+
+[data-theme="dark"] .result-poster[data-easter="negative"] .easter-badge,
+[data-theme="dark"] .result-poster[data-easter="negative"] .stage-pill {
+  background: #321620;
+  color: #fda4af;
+  border-color: #fb7185;
+}
+
+[data-theme="dark"] .result-poster[data-easter="negative"] .result-motto {
+  border-left-color: #fb7185;
+}
+
+[data-theme="dark"] .result-poster[data-easter="negative"] .result-tag {
+  background: #321620;
+  color: #fda4af;
 }
 
 .poster-art-wrap {
