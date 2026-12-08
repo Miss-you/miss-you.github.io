@@ -247,6 +247,100 @@ class CheckSeoSyntheticFixturesTest(unittest.TestCase):
             self.assertIn("Article + BlogPosting", proc.stdout)
             self.assertIn("WebSite + Organization", proc.stdout)
 
+    def test_image_edge_cases_picture_webp_protocol_relative_and_svg(self) -> None:
+        with tempfile.TemporaryDirectory(prefix="ydd-seo-img-edge-") as tmp:
+            root = Path(tmp)
+            self._make_clean_site(root)
+
+            # Compliant <picture> with oversized PNG fallback but small WebP source,
+            # large SVG exemption, external protocol-relative URL, and same-origin URL.
+            post_dir = root / "posts" / "media-ok"
+            post_dir.mkdir(parents=True, exist_ok=True)
+            (post_dir / "fallback.png").write_bytes(b"\x00" * (600 * 1024))
+            (post_dir / "small.webp").write_bytes(b"\x00" * (20 * 1024))
+            (post_dir / "diagram.svg").write_text("<svg>" + ("a" * (520 * 1024)) + "</svg>", encoding="utf-8")
+            _write_page(
+                root,
+                "posts/media-ok/index.html",
+                _valid_page(
+                    main_body=(
+                        '<picture><source type="image/webp" srcset="small.webp">'
+                        '<img src="fallback.png" alt="Compressed webp"></picture>'
+                        '<img src="diagram.svg" alt="Large vector">'
+                        '<img src="//cdn.example.com/banner.png" alt="External CDN">'
+                        '<img src="https://yousali.com/posts/media-ok/small.webp" alt="Same origin">'
+                    )
+                ),
+            )
+            proc = _run_checker(root)
+            self.assertEqual(proc.returncode, 0, proc.stdout + proc.stderr)
+
+            # Missing local image and oversized WebP in <picture> must fail.
+            (post_dir / "huge.webp").write_bytes(b"\x00" * (510 * 1024))
+            _write_page(
+                root,
+                "posts/media-bad/index.html",
+                _valid_page(
+                    main_body=(
+                        '<picture><source type="image/webp" srcset="/posts/media-ok/huge.webp">'
+                        '<img src="/posts/media-ok/missing-fallback.png" alt="Bad picture"></picture>'
+                        '<img src="//yousali.com/posts/media-ok/missing.png" alt="Missing same origin">'
+                    )
+                ),
+            )
+            proc_bad = _run_checker(root)
+            self.assertNotEqual(proc_bad.returncode, 0)
+            self.assertIn("[FAIL] images", proc_bad.stdout)
+            self.assertIn("exceeds 500KB", proc_bad.stdout)
+            self.assertIn("missing-fallback.png", proc_bad.stdout)
+            self.assertIn("missing.png", proc_bad.stdout)
+
+    def test_jsonld_graph_list_type_and_duplicate_singleton(self) -> None:
+        with tempfile.TemporaryDirectory(prefix="ydd-seo-jsonld-edge-") as tmp:
+            root = Path(tmp)
+            self._make_clean_site(root)
+            _write_page(
+                root,
+                "posts/dup-graph/index.html",
+                _valid_page(
+                    jsonld_html=(
+                        '<script type="application/ld+json">'
+                        '{"@context":"https://schema.org","@graph":['
+                        '{"@type":["BlogPosting","CreativeWork"]},'
+                        '{"@type":"BlogPosting"}]}'
+                        "</script>"
+                    )
+                ),
+            )
+            proc = _run_checker(root)
+            self.assertNotEqual(proc.returncode, 0)
+            self.assertIn("[FAIL] json-ld", proc.stdout)
+            self.assertIn("duplicate JSON-LD @type BlogPosting (2x)", proc.stdout)
+
+    def test_redirect_and_pagination_skip_rules(self) -> None:
+        with tempfile.TemporaryDirectory(prefix="ydd-seo-skip-") as tmp:
+            root = Path(tmp)
+            self._make_clean_site(root)
+            # Redirect and numbered pagination page should be skipped.
+            _write_page(
+                root,
+                "posts/old-alias/index.html",
+                '<!doctype html><html><head><meta http-equiv="refresh" content="0; url=/posts/good/"></head></html>',
+            )
+            _write_page(
+                root,
+                "posts/page/2/index.html",
+                "<!doctype html><html><head><title>Page 2</title></head><body><main></main></body></html>",
+            )
+            proc = _run_checker(root)
+            self.assertEqual(proc.returncode, 0, proc.stdout + proc.stderr)
+
+            # A real content page whose slug happens to be "page" must NOT be skipped.
+            _write_page(root, "posts/page/index.html", _valid_page(h1_html=""))
+            proc_bad = _run_checker(root)
+            self.assertNotEqual(proc_bad.returncode, 0)
+            self.assertIn("posts/page/index.html", proc_bad.stdout)
+
 
 if __name__ == "__main__":
     unittest.main()

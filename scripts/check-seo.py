@@ -19,6 +19,7 @@ from dataclasses import dataclass, field
 from html.parser import HTMLParser
 import json
 from pathlib import Path
+import re
 import sys
 from urllib.parse import unquote, urlparse
 
@@ -34,12 +35,14 @@ CONTENT_SECTIONS = (
     "en/events",
 )
 IMAGE_SECTIONS = CONTENT_SECTIONS + ("tools", "en/tools")
+# Keep in sync with config.yaml (params.description & languages.en.params.description).
 DEFAULT_DESCRIPTIONS = frozenset(
     {
         "面向 AI 协作编程的实践手记",
         "Practical engineering notes on AI-assisted programming and cloud-native infrastructure.",
     }
 )
+PAGINATION_PATH_RE = re.compile(r"/page/\d+/index\.html$")
 SKIP_TAGS = frozenset({"script", "style", "template", "svg"})
 VOID_TAGS = frozenset(
     {
@@ -222,7 +225,7 @@ def _resolve_local_asset(
     parsed = urlparse(src)
     if parsed.scheme in ("data", "mailto", "javascript", "tel"):
         return None
-    if parsed.scheme in ("http", "https"):
+    if parsed.scheme in ("http", "https") or (parsed.scheme == "" and parsed.netloc):
         if parsed.netloc.lower() != site_host.lower():
             return None
         path_str = unquote(parsed.path).lstrip("/")
@@ -287,7 +290,7 @@ def run_checks(
         if parsed.is_redirect:
             continue
 
-        is_paginated = "/page/" in f"/{rel}"
+        is_paginated = bool(PAGINATION_PATH_RE.search(f"/{rel}"))
         is_content_page = _in_sections(rel, CONTENT_SECTIONS) and not is_paginated
         is_image_page = _in_sections(rel, IMAGE_SECTIONS) and not is_paginated
 
@@ -321,7 +324,8 @@ def run_checks(
                     if not alt:
                         img_res.errors.append(f"{rel}: missing or empty alt on {label}")
 
-                effective_src = img.get("_webp_src") or src
+                webp_src = img.get("_webp_src")
+                effective_src = webp_src or src
                 local_path = _resolve_local_asset(public_root, html_file, effective_src, site_host)
                 if local_path is not None:
                     if not local_path.is_file():
@@ -337,6 +341,12 @@ def run_checks(
                                 f"{rel}: local image exceeds {limit_kb:.0f}KB "
                                 f"({size_kb:.1f}KB): {effective_src}"
                             )
+                if webp_src and src and src != webp_src:
+                    fallback_path = _resolve_local_asset(public_root, html_file, src, site_host)
+                    if fallback_path is not None and not fallback_path.is_file():
+                        img_res.errors.append(
+                            f"{rel}: referenced local fallback image not found: {src}"
+                        )
 
         # 4. Broken internal links check
         for href in parsed.internal_links:
