@@ -104,7 +104,7 @@ params:
     Eyebrow: "Agent-first Engineering OS"
     Subtitle: "面向 AI 协作编程的实践手记"
     Description: |
-      把自己在腾讯的一线工程经验 + AI 协作实验都放进一册「YDD」。不卖课，只是把真实的工程笔记、踩坑、工具链迭代写清楚。
+      明确自己要什么，通过行动认识自己的优势，在真实需求中积累能力，再借助合适的杠杆放大成果，同时维持能够长期投入的生活。
     Highlights:
       - label: "Infra Notes"
         detail: "Golang、K8S、OpenResty、APISIX、Istio、Envoy 的落地记录"
