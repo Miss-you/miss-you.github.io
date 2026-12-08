@@ -7,16 +7,14 @@
 {{- $res := "" -}}
 
 {{- if not $isExternal -}}
-  {{- $cleanPath := strings.TrimPrefix "./" $u.Path -}}
+  {{- $cleanPath := strings.TrimPrefix "/" (strings.TrimPrefix "./" $u.Path) -}}
   {{- $res = .PageInner.Resources.Get $cleanPath -}}
-  {{- if not $res -}}
-    {{- $res = .PageInner.Resources.Get (strings.TrimPrefix "/" $cleanPath) -}}
-  {{- end -}}
-  {{- if and (not $res) (hasPrefix $u.Path .PageInner.RelPermalink) -}}
-    {{- $res = .PageInner.Resources.Get (strings.TrimPrefix .PageInner.RelPermalink $u.Path) -}}
+  {{- $pagePath := (urls.Parse .PageInner.RelPermalink).Path -}}
+  {{- if and (not $res) (hasPrefix $u.Path $pagePath) -}}
+    {{- $res = .PageInner.Resources.Get (strings.TrimPrefix $pagePath $u.Path) -}}
   {{- end -}}
   {{- if not $res -}}
-    {{- $res = resources.Get (strings.TrimPrefix "/" $cleanPath) -}}
+    {{- $res = resources.Get $cleanPath -}}
   {{- end -}}
 {{- end -}}
 

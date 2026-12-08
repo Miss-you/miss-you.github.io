@@ -4,6 +4,7 @@ from html.parser import HTMLParser
 import os
 from pathlib import Path
 import re
+import shutil
 import subprocess
 import tempfile
 import unittest
@@ -100,9 +101,13 @@ class SeoImagesTest(unittest.TestCase):
     def test_markdown_images_have_dimensions_lazy_async_and_webp(self):
         local_checked = 0
         external_checked = 0
-        for section in ("posts", "kb", "stories"):
+        sections = ("posts", "kb", "stories", "en/posts", "en/kb", "en/stories")
+        for section in sections:
             section_dir = self.output / section
-            self.assertTrue(section_dir.is_dir(), f"Missing built section {section}")
+            if not section_dir.is_dir():
+                if not section.startswith("en/"):
+                    self.fail(f"Missing built section {section}")
+                continue
             for html_file in sorted(section_dir.rglob("*.html")):
                 rel = html_file.relative_to(self.output)
                 parser = ImgAuditParser(html_file.read_text(encoding="utf-8"))
@@ -139,9 +144,10 @@ class SeoImagesTest(unittest.TestCase):
         self.assertGreater(local_checked, 60, "Expected local Markdown images across posts/kb/stories")
         self.assertGreater(external_checked, 100, "Expected external Markdown images in posts")
 
-    def test_zero_missing_alt_in_posts_kb_stories_and_tools(self):
+    def test_zero_missing_alt_in_posts_kb_stories_tools_and_en(self):
         missing = []
-        for section in ("posts", "kb", "stories", "tools"):
+        sections = ("posts", "kb", "stories", "tools", "en")
+        for section in sections:
             section_dir = self.output / section
             self.assertTrue(section_dir.is_dir(), f"Missing built section {section}")
             for html_file in sorted(section_dir.rglob("*.html")):
@@ -188,6 +194,74 @@ class SeoImagesTest(unittest.TestCase):
             re.compile(r"\.post-content\s+img\s*\{[^}]*height\s*:\s*auto"),
             "Built stylesheet must set height:auto on .post-content img to prevent distortion with width/height attributes",
         )
+
+    def test_render_image_hook_edge_cases_in_fixture(self):
+        with tempfile.TemporaryDirectory(prefix="ydd-seo-img-fixture-") as tmp:
+            tmp_root = Path(tmp)
+            content_dir = tmp_root / "content"
+            bundle = content_dir / "posts" / "20261208-image-hook-fixture"
+            img_dir = bundle / "images"
+            img_dir.mkdir(parents=True)
+
+            sample_png = REPO / "content" / "kb" / "20261108-codex-session-titles" / "images" / "before.png"
+            shutil.copy2(sample_png, img_dir / "my diagram.png")
+            (img_dir / "icon.svg").write_text(
+                '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10"><rect width="10" height="10"/></svg>',
+                encoding="utf-8",
+            )
+            (bundle / "index.md").write_text(
+                """---
+title: "Image Hook Fixture"
+date: 2026-12-08T00:00:00+08:00
+draft: false
+lang: zh
+---
+
+![Encoded centered PNG](./images/my%20diagram.png?v=1#center)
+
+![Local SVG icon](images/icon.svg)
+""",
+                encoding="utf-8",
+            )
+
+            out_dir = tmp_root / "public"
+            subprocess.run(
+                [
+                    os.environ.get("HUGO_BIN", "hugo"),
+                    "--minify",
+                    "--buildFuture",
+                    "--contentDir",
+                    str(content_dir),
+                    "--cacheDir",
+                    str(tmp_root / "cache"),
+                    "--destination",
+                    str(out_dir),
+                ],
+                cwd=REPO,
+                capture_output=True,
+                text=True,
+                check=True,
+            )
+
+            page_html = (out_dir / "posts" / "20261208-image-hook-fixture" / "index.html").read_text(encoding="utf-8")
+            parser = ImgAuditParser(page_html)
+            self.assertEqual(len(parser.post_content_imgs), 2)
+
+            png_img, svg_img = parser.post_content_imgs
+            self.assertTrue(png_img.get("_in_picture"))
+            self.assertTrue((png_img.get("_webp_source") or "").endswith(".webp"))
+            self.assertIn("?v=1#center", png_img.get("src") or "")
+            self.assertGreater(int(png_img.get("width") or 0), 0)
+            self.assertGreater(int(png_img.get("height") or 0), 0)
+            self.assertEqual(png_img.get("loading"), "lazy")
+            self.assertEqual(png_img.get("decoding"), "async")
+
+            self.assertFalse(svg_img.get("_in_picture"))
+            self.assertTrue((svg_img.get("src") or "").endswith("/images/icon.svg"))
+            self.assertNotIn("width", svg_img)
+            self.assertNotIn("height", svg_img)
+            self.assertEqual(svg_img.get("loading"), "lazy")
+            self.assertEqual(svg_img.get("decoding"), "async")
 
 
 if __name__ == "__main__":
