@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { createTriToneMaterial } from '../src/materials';
-import { DAY_PALETTE, NIGHT_PALETTE, getPalette } from '../src/palette';
+import { DAY_CHAPTERS, DAY_PALETTE, NIGHT_CHAPTERS, NIGHT_PALETTE, getPalette, sampleChapterPalette } from '../src/palette';
 import { FLOOR_TEMPLATES } from '../src/templates';
 import {
   boxesOverlap3D,
@@ -332,5 +332,65 @@ describe('palettes', () => {
       mat.uniforms.uMistBottomColor.value.getHexString()
     );
     mat.dispose();
+  });
+
+  it('cycles smoothly across 4 curated day and night chapter palettes by climb altitude', () => {
+    expect(DAY_CHAPTERS.length).toBe(4);
+    expect(NIGHT_CHAPTERS.length).toBe(4);
+    const hexPattern = /^#[0-9A-Fa-f]{6}$/;
+    const colorKeys = [
+      'skyTop',
+      'skyBottom',
+      'skyMist',
+      'stoneTop',
+      'stoneLight',
+      'stoneShadow',
+      'stoneDeep',
+      'accentTop',
+      'accentLight',
+      'accentShadow',
+      'windowColor',
+      'plateBase',
+      'plateGlow',
+      'cloud',
+      'travelerBody',
+      'travelerHead',
+    ] as const;
+    for (const ch of [...DAY_CHAPTERS, ...NIGHT_CHAPTERS]) {
+      for (const k of colorKeys) {
+        expect(ch[k]).toMatch(hexPattern);
+      }
+      expect(ch.cloudOpacity).toBeGreaterThanOrEqual(0);
+      expect(ch.cloudOpacity).toBeLessThanOrEqual(1);
+    }
+
+    const start = sampleChapterPalette('light', 0, 20);
+    expect(start.from.name).toBe('jade-sea');
+    expect(start.mix).toBe(0);
+
+    // 35% hold plateau (altitude = 7 of 20)
+    const holdPlateau = sampleChapterPalette('light', 7, 20);
+    expect(holdPlateau.from.name).toBe('jade-sea');
+    expect(holdPlateau.mix).toBe(0);
+
+    // Negative & non-finite clamping
+    expect(sampleChapterPalette('light', -10, 20).mix).toBe(0);
+    expect(sampleChapterPalette('light', Number.NaN, 0).from.name).toBe('jade-sea');
+
+    const midTransition = sampleChapterPalette('light', 14, 20);
+    expect(midTransition.from.name).toBe('jade-sea');
+    expect(midTransition.to.name).toBe('apricot-dusk');
+    expect(midTransition.mix).toBeGreaterThan(0);
+    expect(midTransition.mix).toBeLessThan(1);
+
+    // Wrap-around transition (rose-dawn -> jade-sea)
+    const wrapTransition = sampleChapterPalette('light', 74, 20);
+    expect(wrapTransition.from.name).toBe('rose-dawn');
+    expect(wrapTransition.to.name).toBe('jade-sea');
+    expect(wrapTransition.mix).toBeGreaterThan(0);
+
+    const wrapped = sampleChapterPalette('dark', 80, 20);
+    expect(wrapped.from.name).toBe('midnight-ocean');
+    expect(wrapped.mix).toBe(0);
   });
 });
