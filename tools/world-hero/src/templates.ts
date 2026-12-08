@@ -604,7 +604,7 @@ export const FLOOR_TEMPLATES: FloorTemplateDef[] = [
       }
       // 6 steps (1.5 run, 1.2 rise) -> 6:10 = 1.67 ≈ φ golden ratio with upper flight!
       addRibbonStairs(parent, boxes, stairs, [0.0, 0.0, -0.5], [0.0, 1.2, -2.0], 6, 0.92, mats.stoneMat, disposables);
-      // Monumental walk-through triumphal arch framing the landmark plaza (1.75 headroom >> 0.96 capsule)
+      // Monumental walk-through triumphal arch framing the landmark plaza (1.85 headroom >> 0.96 capsule)
       addColonnadePier(parent, boxes, 0.0, 1.2, -2.5, 1.35, mats, disposables, false);
       // Tall outer arch columns straddling the +X exit portal at x = 0.42, z = -2.5 ± 0.42 (clear of traveler radius 0.19)
       addBox(parent, boxes, 0.16, 1.85, 0.16, 0.42, 2.125, -2.92, mats.stoneMat, disposables, 'arch-col-n', false);

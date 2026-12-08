@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { createTriToneMaterial } from '../src/materials';
 import { DAY_PALETTE, NIGHT_PALETTE, getPalette } from '../src/palette';
 import { FLOOR_TEMPLATES } from '../src/templates';
 import {
@@ -318,5 +319,18 @@ describe('palettes', () => {
     expect(light.skyMist).not.toEqual(dark.skyMist);
     expect(light.windowGlow).toBe(0);
     expect(dark.windowGlow).toBe(1);
+
+    const mat = createTriToneMaterial(
+      light.stoneTop,
+      light.stoneLight,
+      light.stoneShadow,
+      light.stoneDeep,
+      light.skyTop,
+      light.skyBottom
+    );
+    expect(mat.uniforms.uMistTopColor.value.getHexString()).not.toBe(
+      mat.uniforms.uMistBottomColor.value.getHexString()
+    );
+    mat.dispose();
   });
 });
