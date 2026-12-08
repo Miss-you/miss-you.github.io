@@ -23,9 +23,9 @@
     --gap: 24px;
 
     /* Font stacks */
-    --font-serif: "Noto Serif SC", "Georgia", "Times New Roman", serif;
-    --font-sans: "Noto Sans SC", "SF Pro Text", "Helvetica Neue", "PingFang SC", system-ui, sans-serif;
-    --font-mono: "JetBrains Mono", "SFMono-Regular", "Consolas", "Liberation Mono", monospace;
+    --font-serif: "Noto Serif SC", "Songti SC", "STSong", "Noto Serif CJK SC", "Georgia", "Times New Roman", serif;
+    --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC", "Helvetica Neue", system-ui, sans-serif;
+    --font-mono: "JetBrains Mono", ui-monospace, "SFMono-Regular", Menlo, Monaco, Consolas, "Liberation Mono", monospace;
 }
 
 /* --------------------------------------------------------------------------
