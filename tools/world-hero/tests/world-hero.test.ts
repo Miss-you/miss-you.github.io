@@ -23,13 +23,14 @@ function createSeededRng(seed: number): () => number {
 }
 
 describe('endless Möbius ribbon Monument Valley tower (Socket + Rotation & R1-R5 physics)', () => {
-  it('provides 5 distinct sculptural archetypes (O, S, L, U, Z) with zero floating pavilions', () => {
+  it('provides 6 distinct sculptural archetypes (O, S, L, U, Z, Arch) with zero floating pavilions', () => {
     expect(FLOOR_TEMPLATES.map((t) => t.id)).toEqual([
       'golden-o-ring',
       'golden-s-ribbon',
       'golden-l-colonnade',
       'grand-u-terrace',
       'wheel-z-bridge',
+      'arch-sanctuary',
     ]);
     for (const tpl of FLOOR_TEMPLATES) {
       const boxes = getTemplateLocalBoxes(tpl);
@@ -132,7 +133,7 @@ describe('endless Möbius ribbon Monument Valley tower (Socket + Rotation & R1-R
     expect(seenTemplates.size).toBe(FLOOR_TEMPLATES.length);
   });
 
-  it('verifies ALL 300 legal 2-floor Socket+Rotation transitions and a 60-floor endless climb stress test', () => {
+  it('verifies ALL 432 legal 2-floor Socket+Rotation transitions and a 60-floor endless climb stress test', () => {
     const turns: Array<0 | 1 | 2 | 3> = [0, 1, 2, 3];
     let legalPairs = 0;
     let nonClippingPairs = 0;
@@ -191,8 +192,8 @@ describe('endless Möbius ribbon Monument Valley tower (Socket + Rotation & R1-R
       }
     }
 
-    expect(legalPairs).toBe(300);
-    expect(nonClippingPairs).toBeGreaterThan(200);
+    expect(legalPairs).toBe(432);
+    expect(nonClippingPairs).toBeGreaterThan(280);
 
     // 60-floor endless climb stress test: never dead-ends and stays inside horizontal envelope
     const rng = createSeededRng(20261208);

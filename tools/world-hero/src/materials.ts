@@ -6,18 +6,21 @@ export interface TriToneUniforms {
   uLightColor: THREE.IUniform<THREE.Color>;
   uShadowColor: THREE.IUniform<THREE.Color>;
   uDeepColor: THREE.IUniform<THREE.Color>;
-  uMistColor: THREE.IUniform<THREE.Color>;
+  uMistTopColor: THREE.IUniform<THREE.Color>;
+  uMistBottomColor: THREE.IUniform<THREE.Color>;
   uCameraFocusY: THREE.IUniform<number>;
 }
 
 const VERTEX_SHADER = /* glsl */ `
 varying vec3 vWorldNormal;
 varying vec3 vWorldPos;
+varying vec2 vUv;
 
 void main() {
   vec4 worldPosition = modelMatrix * vec4(position, 1.0);
   vWorldPos = worldPosition.xyz;
   vWorldNormal = normalize(mat3(modelMatrix) * normal);
+  vUv = uv;
   gl_Position = projectionMatrix * viewMatrix * worldPosition;
 }
 `;
@@ -27,11 +30,13 @@ uniform vec3 uTopColor;
 uniform vec3 uLightColor;
 uniform vec3 uShadowColor;
 uniform vec3 uDeepColor;
-uniform vec3 uMistColor;
+uniform vec3 uMistTopColor;
+uniform vec3 uMistBottomColor;
 uniform float uCameraFocusY;
 
 varying vec3 vWorldNormal;
 varying vec3 vWorldPos;
+varying vec2 vUv;
 
 void main() {
   vec3 n = normalize(vWorldNormal);
@@ -48,18 +53,29 @@ void main() {
   vec3 baseColor = mix(sideColor, uTopColor, upWeight);
   baseColor = mix(baseColor, uDeepColor, downWeight * 0.68);
 
+  // Lightweight procedural Contact AO (zero ShadowMap overhead):
+  // Subtle darkening under top slab lips & base seams on vertical walls, plus crisp edge bevel on tops
+  float isSide = (1.0 - upWeight) * (1.0 - downWeight);
+  float topLipAO = smoothstep(0.82, 1.0, vUv.y) * 0.095;
+  float baseSeamAO = (1.0 - smoothstep(0.0, 0.14, vUv.y)) * 0.065;
+  float sideAO = 1.0 - isSide * (topLipAO + baseSeamAO);
+
+  float edgeDist = min(min(vUv.x, 1.0 - vUv.x), min(vUv.y, 1.0 - vUv.y));
+  float topBevel = 1.0 - upWeight * (1.0 - smoothstep(0.0, 0.075, edgeDist)) * 0.045;
+  baseColor *= sideAO * topBevel;
+
   // Elevation lift relative to camera focus so lighting stays consistent as the traveler climbs endlessly
   float relY = vWorldPos.y - uCameraFocusY;
   float heightFactor = clamp((relY + 4.0) / 9.0, 0.0, 1.0);
   baseColor = mix(baseColor * 0.94, baseColor * 1.05, heightFactor);
 
-  // Soft sky-mist fade for floors descending below the camera focus (dissolves cleanly into clouds)
+  // Dual-stop atmospheric mist: lower floors melt into warm horizon clouds, upper floors emerge from cool sky top
   float lowerMist = 1.0 - smoothstep(-6.2, -2.2, relY);
-  // Gentle atmospheric veil for newly spawned upper floors emerging from clouds
-  float upperMist = smoothstep(4.2, 8.0, relY) * 0.55;
+  float upperMist = smoothstep(4.2, 8.0, relY) * 0.58;
   float mistAmount = clamp(max(lowerMist * 0.88, upperMist), 0.0, 0.92);
+  vec3 mistColor = mix(uMistBottomColor, uMistTopColor, smoothstep(-3.0, 4.5, relY));
 
-  vec3 finalColor = mix(baseColor, uMistColor, mistAmount);
+  vec3 finalColor = mix(baseColor, mistColor, mistAmount);
   gl_FragColor = vec4(finalColor, 1.0);
   #include <colorspace_fragment>
 }
@@ -70,14 +86,16 @@ export function createTriToneMaterial(
   lightHex: string,
   shadowHex: string,
   deepHex: string,
-  mistHex: string
+  mistTopHex: string,
+  mistBottomHex: string
 ): THREE.ShaderMaterial {
   const uniforms: TriToneUniforms = {
     uTopColor: { value: new THREE.Color(topHex) },
     uLightColor: { value: new THREE.Color(lightHex) },
     uShadowColor: { value: new THREE.Color(shadowHex) },
     uDeepColor: { value: new THREE.Color(deepHex) },
-    uMistColor: { value: new THREE.Color(mistHex) },
+    uMistTopColor: { value: new THREE.Color(mistTopHex) },
+    uMistBottomColor: { value: new THREE.Color(mistBottomHex) },
     uCameraFocusY: { value: 1.6 },
   };
 

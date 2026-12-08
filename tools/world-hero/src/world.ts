@@ -197,14 +197,16 @@ export class WorldHeroController {
       palette.stoneLight,
       palette.stoneShadow,
       palette.stoneDeep,
-      palette.skyMist
+      palette.skyTop,
+      palette.skyBottom
     );
     this.accentMat = createTriToneMaterial(
       palette.accentTop,
       palette.accentLight,
       palette.accentShadow,
       palette.stoneDeep,
-      palette.skyMist
+      palette.skyTop,
+      palette.skyBottom
     );
     this.windowMat = new THREE.MeshBasicMaterial({ color: palette.windowColor });
     this.plateMat = new THREE.MeshBasicMaterial({ color: palette.plateBase });
@@ -915,14 +917,16 @@ export class WorldHeroController {
     lerpColorUniform(stoneU.uLightColor.value, DAY_PALETTE.stoneLight, NIGHT_PALETTE.stoneLight, nightMix, this.scratchDay, this.scratchNight);
     lerpColorUniform(stoneU.uShadowColor.value, DAY_PALETTE.stoneShadow, NIGHT_PALETTE.stoneShadow, nightMix, this.scratchDay, this.scratchNight);
     lerpColorUniform(stoneU.uDeepColor.value, DAY_PALETTE.stoneDeep, NIGHT_PALETTE.stoneDeep, nightMix, this.scratchDay, this.scratchNight);
-    lerpColorUniform(stoneU.uMistColor.value, DAY_PALETTE.skyMist, NIGHT_PALETTE.skyMist, nightMix, this.scratchDay, this.scratchNight);
+    lerpColorUniform(stoneU.uMistTopColor.value, DAY_PALETTE.skyTop, NIGHT_PALETTE.skyTop, nightMix, this.scratchDay, this.scratchNight);
+    lerpColorUniform(stoneU.uMistBottomColor.value, DAY_PALETTE.skyBottom, NIGHT_PALETTE.skyBottom, nightMix, this.scratchDay, this.scratchNight);
 
     const accentU = this.accentMat.uniforms;
     lerpColorUniform(accentU.uTopColor.value, DAY_PALETTE.accentTop, NIGHT_PALETTE.accentTop, nightMix, this.scratchDay, this.scratchNight);
     lerpColorUniform(accentU.uLightColor.value, DAY_PALETTE.accentLight, NIGHT_PALETTE.accentLight, nightMix, this.scratchDay, this.scratchNight);
     lerpColorUniform(accentU.uShadowColor.value, DAY_PALETTE.accentShadow, NIGHT_PALETTE.accentShadow, nightMix, this.scratchDay, this.scratchNight);
     lerpColorUniform(accentU.uDeepColor.value, DAY_PALETTE.stoneDeep, NIGHT_PALETTE.stoneDeep, nightMix, this.scratchDay, this.scratchNight);
-    lerpColorUniform(accentU.uMistColor.value, DAY_PALETTE.skyMist, NIGHT_PALETTE.skyMist, nightMix, this.scratchDay, this.scratchNight);
+    lerpColorUniform(accentU.uMistTopColor.value, DAY_PALETTE.skyTop, NIGHT_PALETTE.skyTop, nightMix, this.scratchDay, this.scratchNight);
+    lerpColorUniform(accentU.uMistBottomColor.value, DAY_PALETTE.skyBottom, NIGHT_PALETTE.skyBottom, nightMix, this.scratchDay, this.scratchNight);
 
     lerpColorUniform(this.windowMat.color, DAY_PALETTE.windowColor, NIGHT_PALETTE.windowColor, nightMix, this.scratchDay, this.scratchNight);
     lerpColorUniform(this.cloudMat.color, DAY_PALETTE.cloud, NIGHT_PALETTE.cloud, nightMix, this.scratchDay, this.scratchNight);
