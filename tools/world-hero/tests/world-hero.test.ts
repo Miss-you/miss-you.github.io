@@ -1,48 +1,13 @@
-import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
 import { DAY_PALETTE, NIGHT_PALETTE, getPalette } from '../src/palette';
-import { FLOOR_HEIGHT, FLOOR_TEMPLATES, type AABB } from '../src/templates';
+import { FLOOR_HEIGHT, FLOOR_TEMPLATES } from '../src/templates';
 import { pickNextTemplateIndex, planFloorClimbRoute, transformLocalPos } from '../src/tower';
+import { verifyStackedFloorsPhysics } from './physics-verifier';
 
-function toWorldBox(box: AABB, floorIndex: number): AABB {
-  const flipped = floorIndex % 2 === 1;
-  const yOff = floorIndex * FLOOR_HEIGHT;
-  return {
-    minX: flipped ? -box.maxX : box.minX,
-    maxX: flipped ? -box.minX : box.maxX,
-    minY: box.minY + yOff,
-    maxY: box.maxY + yOff,
-    minZ: flipped ? -box.maxZ : box.minZ,
-    maxZ: flipped ? -box.minZ : box.maxZ,
-    tag: box.tag,
-  };
-}
-
-function boxesOverlap(a: AABB, b: AABB, eps = 0.025): boolean {
-  return (
-    a.minX < b.maxX - eps &&
-    a.maxX > b.minX + eps &&
-    a.minY < b.maxY - eps &&
-    a.maxY > b.minY + eps &&
-    a.minZ < b.maxZ - eps &&
-    a.maxZ > b.minZ + eps
-  );
-}
-
-describe('endless vertical Monument Valley tower (zero-clipping invariants)', () => {
-  it('provides 6 distinct floor templates with strictly orthogonal edges and flush sockets', () => {
+describe('endless vertical Monument Valley tower (lightweight 3D physics verification)', () => {
+  it('provides 6 distinct floor templates with flush alternating sockets', () => {
     expect(FLOOR_TEMPLATES.length).toBe(6);
     for (const tpl of FLOOR_TEMPLATES) {
-      const nodeMap = new Map(tpl.nodes.map((n) => [n.key, n]));
-      // Every edge must be strictly orthogonal (zero diagonal stairs!)
-      for (const edge of tpl.edges) {
-        const a = nodeMap.get(edge.from)!;
-        const b = nodeMap.get(edge.to)!;
-        const dx = Math.abs(b.pos.x - a.pos.x);
-        const dz = Math.abs(b.pos.z - a.pos.z);
-        expect(dx < 0.001 || dz < 0.001).toBe(true);
-      }
-
       const entry = tpl.nodes.find((n) => n.isEntry)!;
       const exit = tpl.nodes.find((n) => n.isExit)!;
       const exit0 = transformLocalPos(exit.pos, 0);
@@ -54,38 +19,35 @@ describe('endless vertical Monument Valley tower (zero-clipping invariants)', ()
     }
   });
 
-  it('guarantees ZERO 3D AABB inter-floor clipping across all 6x6 = 36 stacked template pairs', () => {
-    const dummyMat = new THREE.MeshBasicMaterial();
-    const dummyDome = new THREE.BoxGeometry(0.1, 0.1, 0.1);
-    const allLocalBoxes = FLOOR_TEMPLATES.map((tpl) => {
-      const g = new THREE.Group();
-      const disposables: Array<{ dispose(): void }> = [];
-      const res = tpl.buildGeometry(
-        g,
-        { stoneMat: dummyMat, accentMat: dummyMat, windowMat: dummyMat },
-        dummyDome,
-        disposables
-      );
-      for (const d of disposables) d.dispose();
-      return res.boxes;
-    });
-    dummyMat.dispose();
-    dummyDome.dispose();
-
+  it('passes ALL 5 physical rules (headroom, ground support, landing turn-port exclusivity, stair slope, AABB) across all 6x6 = 36 two-floor stacks', () => {
     for (let i = 0; i < FLOOR_TEMPLATES.length; i += 1) {
-      const boxesFloor0 = allLocalBoxes[i].map((b) => toWorldBox(b, 0));
       for (let j = 0; j < FLOOR_TEMPLATES.length; j += 1) {
-        const boxesFloor1 = allLocalBoxes[j].map((b) => toWorldBox(b, 1));
-        for (const a of boxesFloor0) {
-          for (const b of boxesFloor1) {
-            if (boxesOverlap(a, b)) {
-              throw new Error(
-                `Inter-floor clipping between ${FLOOR_TEMPLATES[i].id} (${a.tag}) and ${FLOOR_TEMPLATES[j].id} (${b.tag})`
-              );
-            }
-          }
+        const violations = verifyStackedFloorsPhysics([FLOOR_TEMPLATES[i], FLOOR_TEMPLATES[j]]);
+        if (violations.length > 0) {
+          throw new Error(
+            `Physics violation on stack [${FLOOR_TEMPLATES[i].id} -> ${FLOOR_TEMPLATES[j].id}]: ${violations
+              .map((v) => `${v.rule}: ${v.message}`)
+              .join('; ')}`
+          );
         }
       }
+    }
+  });
+
+  it('passes physical capsule sweep across full 3-floor spiral stacks (verifying multi-floor headroom)', () => {
+    const sampleStacks = [
+      [0, 1, 2],
+      [2, 3, 4],
+      [4, 5, 0],
+      [1, 3, 5],
+    ];
+    for (const [a, b, c] of sampleStacks) {
+      const violations = verifyStackedFloorsPhysics([
+        FLOOR_TEMPLATES[a],
+        FLOOR_TEMPLATES[b],
+        FLOOR_TEMPLATES[c],
+      ]);
+      expect(violations).toEqual([]);
     }
   });
 
