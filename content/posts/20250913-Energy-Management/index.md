@@ -55,6 +55,6 @@ cover:
 
 说到底，这不仅仅是关于时间管理，而是关于“注意力”的投资策略。过去，我像一个没有明确目标的散户，被市场上的各种噪音牵着鼻子走。从现在开始，我希望成为一个价值投资者，把每一份宝贵的注意力，都投给我确信在未来能产生最高复利的事情上。
 
-![](https://raw.githubusercontent.com/Miss-you/img/master/painting-tutorials/021757768438838215a9313f45ebd1c7cc8e15534cbabccad8e59_0.jpeg)
+![精力管理与注意力投资策略配图](https://raw.githubusercontent.com/Miss-you/img/master/painting-tutorials/021757768438838215a9313f45ebd1c7cc8e15534cbabccad8e59_0.jpeg)
 
 > 图片Prompt：一个人在仓鼠轮里奋力奔跑，但这个轮子不是由铁丝构成的，而是由一圈圈发光的App图标（邮件、微信、Slack、日历提醒、社交媒体通知）组成。他跑得越快，这些图标闪烁得越频繁。而在轮子正前方不远处，有一扇敞开的门，门外是宁静的风景（代表真正的目标或深度工作），但他因为要维持轮子的转动，永远也无法踏出轮子到达那扇门。
