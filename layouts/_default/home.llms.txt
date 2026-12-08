@@ -1,24 +1,92 @@
 {{- /* llms.txt - following llmstxt.org spec */ -}}
 # {{ .Site.Title }}
 
-> {{ .Site.Params.description }} 涵盖 AI Coding 工具使用、Claude Code 深度实践、Agent 工程、以及软件开发方法论。作者：Yousa Li。网站：{{ .Site.BaseURL }}
+{{- if eq .Site.Language.Lang "en" }}
+
+> Practical notes on AI-assisted programming, Agent engineering, cloud-native infrastructure, knowledge base entries, conference notes, and developer tools. Author: Yousa Li. Website: {{ .Site.BaseURL }}
+{{- else }}
+
+> {{ strings.TrimRight "。" .Site.Params.description }}。涵盖 AI Coding 实践、Agent 工程、云原生基础设施、知识库笔记、会议逐场记录、一千零一夜小故事与在线工具。作者：Yousa Li。网站：{{ .Site.BaseURL }}
+{{- end }}
+{{- $kbSection := .Site.GetPage "/kb" -}}
+{{- $kbPages := (where .Site.RegularPages "Section" "kb").ByDate.Reverse -}}
+{{- if or $kbSection (gt (len $kbPages) 0) }}
 
 ## Knowledge Base
-
-{{ with .Site.GetPage "/kb" -}}
-- [{{ .Title }}]({{ .Permalink }}){{ with .Description }}: {{ . }}{{ end }}
+{{ "" }}
+{{- with $kbSection }}
+- [{{ .Title }}]({{ .Permalink }}){{ with (or .Description .Params.summary) }}: {{ strings.TrimSpace (replaceRE "\\s+" " " .) }}{{ end }}
 {{- with .OutputFormats.Get "RSS" }}
 - [Knowledge Base RSS]({{ .Permalink }}): Updates to knowledge base notes
 {{- end }}
 {{- end }}
+{{- range $kbPages }}
+{{- $url := .Permalink }}
+{{- with .OutputFormats.Get "Markdown" }}{{- $url = .Permalink }}{{- end }}
+- [{{ .Title }}]({{ $url }}){{ with (or .Description .Params.summary) }}: {{ strings.TrimSpace (replaceRE "\\s+" " " .) }}{{ end }}
+{{- end }}
+{{- end }}
+{{- $postPages := (where .Site.RegularPages "Section" "posts").ByDate.Reverse -}}
+{{- if gt (len $postPages) 0 }}
 
 ## Blog Posts
-{{ range where .Site.RegularPages "Section" "posts" }}
-- [{{ .Title }}]({{ .Permalink }}){{ with .Description }}: {{ . }}{{ end }}
+{{ "" }}
+{{- range $postPages }}
+- [{{ .Title }}]({{ .Permalink }}){{ with (or .Description .Params.summary) }}: {{ strings.TrimSpace (replaceRE "\\s+" " " .) }}{{ end }}
+{{- end }}
+{{- end }}
+{{- $eventsSection := .Site.GetPage "/events" -}}
+{{- $eventPages := where .Site.RegularPages "Section" "events" -}}
+{{- if or $eventsSection (gt (len $eventPages) 0) }}
+
+## Events
+{{ "" }}
+{{- with $eventsSection }}
+- [{{ .Title }}]({{ .Permalink }}){{ with (or .Description .Params.summary) }}: {{ strings.TrimSpace (replaceRE "\\s+" " " .) }}{{ end }}
+{{- range .Sections.ByWeight }}
+- [{{ .Title }}]({{ .Permalink }}){{ with (or .Description .Params.summary) }}: {{ strings.TrimSpace (replaceRE "\\s+" " " .) }}{{ end }}
+{{- range (sort .RegularPagesRecursive "RelPermalink") }}
+- [{{ with .Params.session }}{{ . }} · {{ end }}{{ .Title }}]({{ .Permalink }}){{ with (or .Description .Params.summary) }}: {{ strings.TrimSpace (replaceRE "\\s+" " " .) }}{{ end }}
+{{- end }}
+{{- end }}
+{{- range (sort .RegularPages "RelPermalink") }}
+- [{{ with .Params.session }}{{ . }} · {{ end }}{{ .Title }}]({{ .Permalink }}){{ with (or .Description .Params.summary) }}: {{ strings.TrimSpace (replaceRE "\\s+" " " .) }}{{ end }}
+{{- end }}
+{{- else }}
+{{- range (sort $eventPages "RelPermalink") }}
+- [{{ with .Params.session }}{{ . }} · {{ end }}{{ .Title }}]({{ .Permalink }}){{ with (or .Description .Params.summary) }}: {{ strings.TrimSpace (replaceRE "\\s+" " " .) }}{{ end }}
+{{- end }}
+{{- end }}
+{{- end }}
+{{- $storiesSection := .Site.GetPage "/stories" -}}
+{{- $storyPages := (where .Site.RegularPages "Section" "stories").ByDate.Reverse -}}
+{{- if or $storiesSection (gt (len $storyPages) 0) }}
+
+## Stories
+{{ "" }}
+{{- with $storiesSection }}
+- [{{ .Title }}]({{ .Permalink }}){{ with (or .Description .Params.summary) }}: {{ strings.TrimSpace (replaceRE "\\s+" " " .) }}{{ end }}
+{{- end }}
+{{- range $storyPages }}
+- [{{ .Title }}]({{ .Permalink }}){{ with (or .Description .Params.summary) }}: {{ strings.TrimSpace (replaceRE "\\s+" " " .) }}{{ end }}
+{{- end }}
+{{- end }}
+{{- $toolsSection := .Site.GetPage "/tools" -}}
+{{- $toolPages := (where .Site.RegularPages "Section" "tools").ByWeight -}}
+{{- if or $toolsSection (gt (len $toolPages) 0) }}
+
+## Tools
+{{ "" }}
+{{- with $toolsSection }}
+- [{{ .Title }}]({{ .Permalink }}){{ with (or .Description .Params.summary) }}: {{ strings.TrimSpace (replaceRE "\\s+" " " .) }}{{ end }}
+{{- end }}
+{{- range $toolPages }}
+- [{{ .Title }}]({{ .Permalink }}){{ with (or .Description .Params.summary) }}: {{ strings.TrimSpace (replaceRE "\\s+" " " .) }}{{ end }}
+{{- end }}
 {{- end }}
 
 ## Optional
-
+{{ "" }}
 {{- range .Translations }}
 {{- $languageName := .Language.LanguageName }}
 {{- with .OutputFormats.Get "LLMS" }}
