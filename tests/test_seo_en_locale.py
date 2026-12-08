@@ -33,6 +33,7 @@ class PageMetaParser(HTMLParser):
         self._in_jsonld = False
         self._buf = []
         self.feed(html)
+        self.close()
 
     def handle_starttag(self, tag, attrs):
         tag_l = tag.lower()
@@ -135,8 +136,11 @@ class SeoEnLocaleTest(unittest.TestCase):
                 f"/en/ {label} should be in English without CJK characters: {value!r}",
             )
 
+        self.assertEqual(en_home.meta_by_property.get("og:locale"), "en-us")
+
         website_blocks = [b for b in en_home.jsonld_blocks if b.get("@type") == "WebSite"]
         self.assertEqual(len(website_blocks), 1, "Expected one WebSite JSON-LD block on /en/")
+        self.assertEqual(website_blocks[0].get("inLanguage"), "en-US")
         website_desc = website_blocks[0].get("description", "")
         self.assertTrue(website_desc, "/en/ WebSite JSON-LD description should not be empty")
         self.assertIsNone(
@@ -151,6 +155,11 @@ class SeoEnLocaleTest(unittest.TestCase):
             zh_home.meta_by_property.get("og:description"),
             "面向 AI 协作编程的实践手记",
         )
+        self.assertEqual(
+            zh_home.meta_by_name.get("twitter:description"),
+            "面向 AI 协作编程的实践手记",
+        )
+        self.assertEqual(zh_home.meta_by_property.get("og:locale"), "zh")
         website_blocks = [b for b in zh_home.jsonld_blocks if b.get("@type") == "WebSite"]
         self.assertEqual(len(website_blocks), 1)
         self.assertEqual(website_blocks[0].get("description"), "面向 AI 协作编程的实践手记")
@@ -164,20 +173,32 @@ class SeoEnLocaleTest(unittest.TestCase):
                 CJK_RE.search(path),
                 f"en/sitemap.xml should not contain CJK URL path: {path}",
             )
-            rel_html = path.lstrip("/") + "index.html"
+            trimmed = path.lstrip("/")
+            if not trimmed or trimmed.endswith("/"):
+                rel_html = f"{trimmed}index.html"
+            elif trimmed.endswith(".html"):
+                rel_html = trimmed
+            else:
+                rel_html = f"{trimmed}/index.html"
             parsed = self.parse_page(rel_html)
             self.assertIsNone(
                 CJK_RE.search(parsed.title),
                 f"en/sitemap.xml page {path} should not have a Chinese title: {parsed.title!r}",
             )
-
-        en_categories_dir = self.output / "en" / "categories"
-        self.assertTrue(en_categories_dir.exists())
-        for entry in en_categories_dir.iterdir():
+            page_desc = parsed.meta_by_name.get("description", "")
             self.assertIsNone(
-                CJK_RE.search(entry.name),
-                f"English categories directory should not contain CJK term: {entry.name}",
+                CJK_RE.search(page_desc),
+                f"en/sitemap.xml page {path} should not have a Chinese description: {page_desc!r}",
             )
+
+        for taxonomy in ("categories", "tags"):
+            tax_dir = self.output / "en" / taxonomy
+            self.assertTrue(tax_dir.exists(), f"Expected en/{taxonomy} directory")
+            for entry in tax_dir.iterdir():
+                self.assertIsNone(
+                    CJK_RE.search(entry.name),
+                    f"English {taxonomy} directory should not contain CJK term: {entry.name}",
+                )
 
     def test_hugo_tutorial_lives_under_zh_with_en_redirect_alias(self):
         zh_tutorial = self.parse_page("posts/20250715-hugo-tutorial/index.html")

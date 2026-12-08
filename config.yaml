@@ -50,38 +50,10 @@ languages:
 
   en:
     languageName: "English"
+    languageCode: "en-us"
     weight: 2
     params:
       description: "Practical engineering notes on AI-assisted programming and cloud-native infrastructure."
-      homeInfoParams:
-        Title: "Yousa Driven Development (YDD)"
-        Eyebrow: "Agent-first Engineering OS"
-        Subtitle: "Practical notes on AI-assisted programming"
-        Description: |
-          Frontline engineering notes from Tencent and hands-on AI collaboration experiments collected in YDD — real pitfalls, toolchains, and workflows documented clearly.
-        Highlights:
-          - label: "Infra Notes"
-            detail: "Field notes on Go, Kubernetes, OpenResty, APISIX, Istio, and Envoy"
-          - label: "AI Pairing"
-            detail: "Experiments with prompts, agents, and developer toolchains for AI pair programming"
-          - label: "Personal Stack"
-            detail: "Custom scripts and workflows for writing, knowledge management, and engineering"
-        Buttons:
-          - text: "Latest Posts ↗"
-            href: "/en/posts/"
-            variant: "primary"
-          - text: "GitHub · Side Project"
-            href: "https://github.com/Miss-you"
-            variant: "ghost"
-            external: true
-        Spotlight:
-          tag: "YDD Sprint"
-          title: "What I'm Writing Lately"
-          description: "Real progress across AI-assisted programming and cloud-native infrastructure."
-          items:
-            - "Plugin patterns and sidecar strategies for APISIX and Envoy"
-            - "Bringing LLMs into engineering workflows: prompt contracts, tool protocols, and replay"
-            - "Combining writing, product thinking, and engineering cadence into a durable stack"
     taxonomies:
       category: categories
       tag: tags
