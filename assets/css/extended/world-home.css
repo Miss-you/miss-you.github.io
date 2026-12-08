@@ -1,6 +1,5 @@
 /* Full-viewport Monument Valley gamified homepage (Cloud-floating style) */
-html,
-body {
+body:has(.world-game-hero) {
   overflow-x: clip;
 }
 
@@ -267,10 +266,6 @@ body.dark .world-game-hero {
   .world-hud-brand {
     max-width: 100%;
     padding: 8px 12px;
-  }
-
-  .world-hud-whisper {
-    font-size: 0.72rem;
   }
 
   .world-hud-actions {

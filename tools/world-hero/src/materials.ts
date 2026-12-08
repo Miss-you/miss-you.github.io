@@ -61,6 +61,7 @@ void main() {
 
   vec3 finalColor = mix(baseColor, uMistColor, mistAmount);
   gl_FragColor = vec4(finalColor, 1.0);
+  #include <colorspace_fragment>
 }
 `;
 

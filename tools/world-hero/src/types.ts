@@ -16,7 +16,6 @@ export interface WorldHeroConfig {
     pauseMotion: string;
     resumeMotion: string;
     openLink: string;
-    hint: string;
     fallbackNotice: string;
   };
 }

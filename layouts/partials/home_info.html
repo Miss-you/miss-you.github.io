@@ -19,11 +19,10 @@
   "lang" .Lang
   "landmarks" $landmarks
   "ui" (dict
-    "rotateBridge" (cond $en "Rotate Bridge" "旋转机关桥")
+    "rotateBridge" (cond $en "Spin Wheel" "转动转盘")
     "pauseMotion" (cond $en "Pause" "暂停")
     "resumeMotion" (cond $en "Resume" "继续")
     "openLink" (cond $en "Enter ↗" "进入栏目 ↗")
-    "hint" (cond $en "Click glowing plates to walk · Spin the pink wheel" "点击发光地砖带小人前往 · 转动粉色转盘接通机关桥")
     "fallbackNotice" (cond $en "WebGL unavailable — use the landmark bar below to explore." "当前设备不支持 WebGL，可直接点击下方地标导航。")
   )
 -}}
@@ -47,7 +46,7 @@
 
     <div class="world-hud-actions">
       <button type="button" class="world-hud-btn" data-world-rotate aria-pressed="false">
-        {{ cond $en "Rotate Bridge ↻" "旋转机关桥 ↻" }}
+        {{ cond $en "Spin Wheel ↻" "转动转盘 ↻" }}
       </button>
       <button type="button" class="world-hud-btn" data-world-pause aria-pressed="false">
         {{ cond $en "Pause" "暂停" }}
@@ -75,3 +74,7 @@
 
 <div id="home-articles" class="world-articles-anchor" aria-hidden="true"></div>
 <script type="application/json" id="world-hero-config">{{ $worldConfig | jsonify | safeJS }}</script>
+{{- with resources.Get "js/world-hero/world-hero.js" }}
+{{- $script := . | fingerprint "sha384" -}}
+<script type="module" src="{{ $script.RelPermalink }}" integrity="{{ $script.Data.Integrity }}" crossorigin="anonymous"></script>
+{{- end }}

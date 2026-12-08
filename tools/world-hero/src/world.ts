@@ -120,8 +120,7 @@ export class WorldHeroController {
 
   private visibleInViewport = true;
   private documentVisible = true;
-  private userPaused = false;
-  private reducedMotion: boolean;
+  private userPaused: boolean;
 
   private targetNightMix: number;
   private currentNightMix: number;
@@ -141,6 +140,7 @@ export class WorldHeroController {
   private wheelSpinVelocity = 0;
   private wheelToggleState = false;
   private activeLandmarkId: string | null = null;
+  private activeLandmarkFloor: number | null = null;
   private hoveredLandmarkId: string | null = null;
   private pointerHoveringWheel = false;
   private cardHoldTimer = 0;
@@ -156,7 +156,7 @@ export class WorldHeroController {
   constructor(options: WorldHeroOptions) {
     this.container = options.container;
     this.callbacks = options.callbacks ?? {};
-    this.reducedMotion = options.reducedMotion;
+    this.userPaused = options.reducedMotion;
     this.targetNightMix = options.initialTheme === 'dark' ? 1 : 0;
     this.currentNightMix = this.targetNightMix;
 
@@ -378,6 +378,7 @@ export class WorldHeroController {
 
     const config = this.landmarkMap.get(landmarkId) ?? null;
     if (bestFloor) {
+      this.activeLandmarkFloor = bestFloor.floorIndex;
       this.triggerRipple({
         x: bestFloor.landmarkAnchor.x,
         y: bestFloor.landmarkAnchor.y - 0.5,
@@ -385,6 +386,7 @@ export class WorldHeroController {
       });
       this.callbacks.onLandmarkActive?.(config, this.projectAnchor(bestFloor.landmarkAnchor), true);
     } else if (config) {
+      this.activeLandmarkFloor = null;
       this.callbacks.onLandmarkActive?.(
         config,
         { x: this.container.clientWidth * 0.52, y: this.container.clientHeight * 0.42 },
@@ -493,8 +495,8 @@ export class WorldHeroController {
   }
 
   private ensureFloorsAround(currentFloor: number): void {
-    // Always keep 2 floors ahead and 2 floors below visible
-    const minFloor = Math.max(0, currentFloor - 2);
+    // Keep 3 floors below (safe for portrait frustum 13.8) and 3 floors above
+    const minFloor = Math.max(0, currentFloor - 3);
     const maxFloor = currentFloor + 3;
     for (let f = Math.max(0, this.highestFloorSpawned + 1); f <= maxFloor; f += 1) {
       this.spawnFloor(f);
@@ -560,7 +562,7 @@ export class WorldHeroController {
   }
 
   private isPaused(): boolean {
-    return this.disposed || !this.visibleInViewport || !this.documentVisible || this.userPaused || this.reducedMotion;
+    return this.disposed || !this.visibleInViewport || !this.documentVisible || this.userPaused;
   }
 
   private syncLoopState(): void {
@@ -729,12 +731,11 @@ export class WorldHeroController {
     this.panY += (this.panTargetY - this.panY) * Math.min(dt * 3.0, 1);
     this.updateCameraTransform(this.panX, this.panY + Math.sin(this.elapsed * 0.45) * 0.1);
 
-    // Recycle clouds vertically around cameraFocusY so we climb past endless clouds
+    // Recycle clouds vertically around cameraFocusY (period 16 stays outside portrait frustum 13.8)
     for (const cloud of this.clouds) {
       const drift = Math.sin(this.elapsed * cloud.speed + cloud.phase) * cloud.driftRange;
       cloud.sprite.position.x = cloud.baseX + drift;
-      // Parallax vertical scroll (clouds move slightly slower than the tower for atmospheric depth)
-      const parallaxY = ((cloud.relY - this.cameraFocusY * 0.35) % 12 + 12) % 12 - 5.5;
+      const parallaxY = ((cloud.relY - this.cameraFocusY * 0.35) % 16 + 16) % 16 - 7.5;
       cloud.sprite.position.y = this.cameraFocusY + parallaxY;
     }
 
@@ -747,12 +748,19 @@ export class WorldHeroController {
       if (this.rippleLife === 0) this.rippleMesh.visible = false;
     }
 
-    // Auto-dismiss user-opened landmark card after a few seconds of passive watching
+    // Keep floating landmark card anchored to its 3D platform as the tower climbs, then auto-dismiss
     if (this.cardHoldTimer > 0) {
       this.cardHoldTimer = Math.max(0, this.cardHoldTimer - dt);
       if (this.cardHoldTimer === 0) {
         this.activeLandmarkId = null;
+        this.activeLandmarkFloor = null;
         this.callbacks.onLandmarkActive?.(null, null, false);
+      } else if (this.activeLandmarkId && this.activeLandmarkFloor !== null) {
+        const floor = this.floors.get(this.activeLandmarkFloor);
+        const config = this.landmarkMap.get(this.activeLandmarkId) ?? null;
+        if (floor && config) {
+          this.callbacks.onLandmarkActive?.(config, this.projectAnchor(floor.landmarkAnchor), true);
+        }
       }
     }
 
@@ -807,8 +815,7 @@ export class WorldHeroController {
 
     if (this.segmentProgress >= 1) {
       const arrived = this.climbQueue.shift()!;
-      const curFloor = Math.floor(arrived.pos.y / FLOOR_HEIGHT);
-      this.ensureFloorsAround(curFloor);
+      this.ensureFloorsAround(arrived.floorIndex);
       if (arrived.pauseSeconds > 0) {
         this.pauseTimer = arrived.pauseSeconds;
       }

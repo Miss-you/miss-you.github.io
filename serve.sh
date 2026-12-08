@@ -55,4 +55,9 @@ if [ ! -d tools/text-compare-lite/node_modules ]; then
 fi
 node scripts/build-text-compare.mjs
 
+if [ ! -d tools/world-hero/node_modules ]; then
+  npm --prefix tools/world-hero ci --ignore-scripts
+fi
+node scripts/build-world-hero.mjs
+
 hugo server -D --buildFuture --bind 0.0.0.0

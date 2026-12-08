@@ -34,21 +34,30 @@ describe('endless vertical Monument Valley tower (lightweight 3D physics verific
     }
   });
 
-  it('passes physical capsule sweep across full 3-floor spiral stacks (verifying multi-floor headroom)', () => {
-    const sampleStacks = [
-      [0, 1, 2],
-      [2, 3, 4],
-      [4, 5, 0],
-      [1, 3, 5],
-    ];
-    for (const [a, b, c] of sampleStacks) {
-      const violations = verifyStackedFloorsPhysics([
-        FLOOR_TEMPLATES[a],
-        FLOOR_TEMPLATES[b],
-        FLOOR_TEMPLATES[c],
-      ]);
-      expect(violations).toEqual([]);
+  it('passes physical capsule sweep across ALL 150 non-repeating 3-floor spiral stacks', () => {
+    let checked = 0;
+    for (let a = 0; a < FLOOR_TEMPLATES.length; a += 1) {
+      for (let b = 0; b < FLOOR_TEMPLATES.length; b += 1) {
+        if (b === a) continue;
+        for (let c = 0; c < FLOOR_TEMPLATES.length; c += 1) {
+          if (c === b) continue;
+          checked += 1;
+          const violations = verifyStackedFloorsPhysics([
+            FLOOR_TEMPLATES[a],
+            FLOOR_TEMPLATES[b],
+            FLOOR_TEMPLATES[c],
+          ]);
+          if (violations.length > 0) {
+            throw new Error(
+              `3-floor violation [${FLOOR_TEMPLATES[a].id} -> ${FLOOR_TEMPLATES[b].id} -> ${FLOOR_TEMPLATES[c].id}]: ${violations
+                .map((v) => `${v.rule}: ${v.message}`)
+                .join('; ')}`
+            );
+          }
+        }
+      }
     }
+    expect(checked).toBe(150);
   });
 
   it('never picks the same template twice in a row', () => {

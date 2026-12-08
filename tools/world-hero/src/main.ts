@@ -58,9 +58,9 @@ function mountWorldHero(): void {
           updateArrivalCard(landmark, pos, arrived);
           highlightPill(landmark?.id ?? null);
         },
-        onBridgeToggle: (connected) => {
+        onBridgeToggle: (spun) => {
           if (btnRotate) {
-            btnRotate.setAttribute('aria-pressed', String(!connected));
+            btnRotate.setAttribute('aria-pressed', String(spun));
           }
         },
       },
@@ -68,6 +68,21 @@ function mountWorldHero(): void {
     stage.dataset.worldState = 'ready';
   } catch {
     showFallback(stage, config.ui.fallbackNotice);
+    if (btnRotate) btnRotate.hidden = true;
+    if (btnPause) btnPause.hidden = true;
+    const landmarkById = new Map(config.landmarks.map((item) => [item.id, item]));
+    const fallbackPills = stage.querySelectorAll<HTMLButtonElement>('[data-landmark-pill]');
+    for (const pill of fallbackPills) {
+      const target = pill.dataset.landmarkPill ? landmarkById.get(pill.dataset.landmarkPill) : null;
+      if (!target) continue;
+      pill.addEventListener('click', () => {
+        if (target.external) {
+          window.open(target.href, '_blank', 'noopener,noreferrer');
+        } else {
+          window.location.assign(target.href);
+        }
+      });
+    }
     return;
   }
 
@@ -137,10 +152,12 @@ function mountWorldHero(): void {
     });
   }
 
-  // Keyboard game controls: Left/Right or A/D to walk between landmarks, Space/R to spin wheel, Enter to open
+  // Keyboard game controls: Left/Right or A/D to step landmarks, R to spin wheel, Enter to open
   const handleKeyDown = (event: KeyboardEvent) => {
-    const tag = (event.target as HTMLElement | null)?.tagName;
-    if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+    if (event.metaKey || event.ctrlKey || event.altKey) return;
+    const target = event.target as HTMLElement | null;
+    const tag = target?.tagName;
+    if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || target?.isContentEditable) return;
     if (event.key === 'ArrowRight' || event.key === 'd' || event.key === 'D') {
       controller.stepLandmark(1);
     } else if (event.key === 'ArrowLeft' || event.key === 'a' || event.key === 'A') {
