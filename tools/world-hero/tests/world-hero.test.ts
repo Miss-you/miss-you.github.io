@@ -1,31 +1,82 @@
 import { describe, expect, it } from 'vitest';
 import { DAY_PALETTE, NIGHT_PALETTE, getPalette } from '../src/palette';
-import { FLOOR_HEIGHT, FLOOR_TEMPLATES } from '../src/templates';
-import { pickNextTemplateIndex, planFloorClimbRoute, transformLocalPos } from '../src/tower';
-import { verifyStackedFloorsPhysics } from './physics-verifier';
+import { FLOOR_TEMPLATES } from '../src/templates';
+import {
+  boxesOverlap3D,
+  getTemplateLocalBoxes,
+  oppositeDir,
+  pickNextFloorPlacement,
+  planFloorClimbRoute,
+  rotateDir,
+  transformBox,
+  transformPoint,
+  type FloorPlacement,
+} from '../src/tower';
+import { verifyPlacedTowerPhysics } from './physics-verifier';
 
-describe('endless vertical Monument Valley tower (lightweight 3D physics verification)', () => {
-  it('provides 6 distinct floor templates with flush alternating sockets', () => {
-    expect(FLOOR_TEMPLATES.length).toBe(6);
+function createSeededRng(seed: number): () => number {
+  let s = seed >>> 0;
+  return () => {
+    s = (s * 1664525 + 1013904223) >>> 0;
+    return s / 0x100000000;
+  };
+}
+
+describe('endless Möbius ribbon Monument Valley tower (Socket + Rotation & R1-R5 physics)', () => {
+  it('provides 5 distinct sculptural archetypes (O, S, L, U, Z) with zero floating pavilions', () => {
+    expect(FLOOR_TEMPLATES.map((t) => t.id)).toEqual([
+      'golden-o-ring',
+      'golden-s-ribbon',
+      'golden-l-colonnade',
+      'grand-u-terrace',
+      'wheel-z-bridge',
+    ]);
     for (const tpl of FLOOR_TEMPLATES) {
-      const entry = tpl.nodes.find((n) => n.isEntry)!;
-      const exit = tpl.nodes.find((n) => n.isExit)!;
-      const exit0 = transformLocalPos(exit.pos, 0);
-      const entry1 = transformLocalPos(entry.pos, 1);
-      expect(exit0.x).toBeCloseTo(entry1.x, 5);
-      expect(exit0.y).toBeCloseTo(entry1.y, 5);
-      expect(exit0.z).toBeCloseTo(entry1.z, 5);
-      expect(exit0.y).toBeCloseTo(FLOOR_HEIGHT, 5);
+      const boxes = getTemplateLocalBoxes(tpl);
+      expect(boxes.some((b) => b.tag?.includes('dome'))).toBe(false);
+    }
+
+    // Every archetype starts centered symmetrically around (0, 0) when picked as Floor 0
+    for (let idx = 0; idx < FLOOR_TEMPLATES.length; idx += 1) {
+      const starter = pickNextFloorPlacement(
+        FLOOR_TEMPLATES,
+        0,
+        null,
+        [],
+        [],
+        () => (idx + 0.1) / FLOOR_TEMPLATES.length
+      );
+      expect(starter.templateIndex).toBe(idx);
+      const worldBoxes = getTemplateLocalBoxes(FLOOR_TEMPLATES[idx]).map((b) =>
+        transformBox(b, starter.anchorPos, starter.quarterTurns)
+      );
+      const maxAbs = worldBoxes.reduce(
+        (m, b) => Math.max(m, Math.abs(b.minX), Math.abs(b.maxX), Math.abs(b.minZ), Math.abs(b.maxZ)),
+        0
+      );
+      expect(maxAbs).toBeLessThanOrEqual(3.5);
     }
   });
 
-  it('passes ALL 5 physical rules (headroom, ground support, landing turn-port exclusivity, stair slope, AABB) across all 6x6 = 36 two-floor stacks', () => {
-    for (let i = 0; i < FLOOR_TEMPLATES.length; i += 1) {
-      for (let j = 0; j < FLOOR_TEMPLATES.length; j += 1) {
-        const violations = verifyStackedFloorsPhysics([FLOOR_TEMPLATES[i], FLOOR_TEMPLATES[j]]);
+  it('passes R1, R2, R4 individually for every template across all 4 rotations (0°, 90°, 180°, 270°)', () => {
+    const turns: Array<0 | 1 | 2 | 3> = [0, 1, 2, 3];
+    for (let idx = 0; idx < FLOOR_TEMPLATES.length; idx += 1) {
+      const tpl = FLOOR_TEMPLATES[idx];
+      const exitNode = tpl.nodes.find((n) => n.isExit)!;
+      for (const q of turns) {
+        const anchor = { x: 0, y: 0, z: 0 };
+        const placement: FloorPlacement = {
+          floorIndex: 0,
+          templateIndex: idx,
+          anchorPos: anchor,
+          quarterTurns: q,
+          exitPos: transformPoint(exitNode.pos, anchor, q),
+          exitDir: rotateDir(tpl.exitDir, q),
+        };
+        const violations = verifyPlacedTowerPhysics(FLOOR_TEMPLATES, [placement]);
         if (violations.length > 0) {
           throw new Error(
-            `Physics violation on stack [${FLOOR_TEMPLATES[i].id} -> ${FLOOR_TEMPLATES[j].id}]: ${violations
+            `Single template violation (${tpl.id}, rot=${q * 90}°): ${violations
               .map((v) => `${v.rule}: ${v.message}`)
               .join('; ')}`
           );
@@ -34,49 +85,161 @@ describe('endless vertical Monument Valley tower (lightweight 3D physics verific
     }
   });
 
-  it('passes physical capsule sweep across ALL 150 non-repeating 3-floor spiral stacks', () => {
-    let checked = 0;
+  it('passes ALL 5 physical rules (R1-R5) across 20 seeded 8-floor random Socket + Rotation climbs (160 chained modules)', () => {
+    let totalModules = 0;
+    const seenTemplates = new Set<number>();
+
+    for (let seed = 1; seed <= 20; seed += 1) {
+      const rng = createSeededRng(seed * 7919);
+      const placements: FloorPlacement[] = [];
+      const recentIds: number[] = [];
+      const worldBoxesByFloor: Array<ReturnType<typeof getTemplateLocalBoxes>> = [];
+
+      for (let f = 0; f < 8; f += 1) {
+        const prev = placements[placements.length - 1] ?? null;
+        const recentBoxes = worldBoxesByFloor.slice(-2).flat();
+        const placement = pickNextFloorPlacement(
+          FLOOR_TEMPLATES,
+          f,
+          prev,
+          recentIds,
+          recentBoxes,
+          rng
+        );
+        placements.push(placement);
+        seenTemplates.add(placement.templateIndex);
+        recentIds.push(placement.templateIndex);
+        if (recentIds.length > 2) recentIds.shift();
+
+        const localBoxes = getTemplateLocalBoxes(FLOOR_TEMPLATES[placement.templateIndex]);
+        worldBoxesByFloor.push(
+          localBoxes.map((b) => transformBox(b, placement.anchorPos, placement.quarterTurns))
+        );
+        totalModules += 1;
+      }
+
+      const violations = verifyPlacedTowerPhysics(FLOOR_TEMPLATES, placements);
+      if (violations.length > 0) {
+        const chain = placements.map((p) => `${FLOOR_TEMPLATES[p.templateIndex].id}@${p.quarterTurns * 90}°`).join(' -> ');
+        throw new Error(
+          `Seed ${seed} climb [${chain}] failed: ${violations.map((v) => `${v.rule}: ${v.message}`).join('; ')}`
+        );
+      }
+    }
+
+    expect(totalModules).toBe(160);
+    // Confirm all 5 archetypes (O, S, L, U, Z) are actively exercised
+    expect(seenTemplates.size).toBe(FLOOR_TEMPLATES.length);
+  });
+
+  it('verifies ALL 300 legal 2-floor Socket+Rotation transitions and a 60-floor endless climb stress test', () => {
+    const turns: Array<0 | 1 | 2 | 3> = [0, 1, 2, 3];
+    let legalPairs = 0;
+    let nonClippingPairs = 0;
+
     for (let a = 0; a < FLOOR_TEMPLATES.length; a += 1) {
-      for (let b = 0; b < FLOOR_TEMPLATES.length; b += 1) {
-        if (b === a) continue;
-        for (let c = 0; c < FLOOR_TEMPLATES.length; c += 1) {
-          if (c === b) continue;
-          checked += 1;
-          const violations = verifyStackedFloorsPhysics([
-            FLOOR_TEMPLATES[a],
-            FLOOR_TEMPLATES[b],
-            FLOOR_TEMPLATES[c],
-          ]);
-          if (violations.length > 0) {
-            throw new Error(
-              `3-floor violation [${FLOOR_TEMPLATES[a].id} -> ${FLOOR_TEMPLATES[b].id} -> ${FLOOR_TEMPLATES[c].id}]: ${violations
-                .map((v) => `${v.rule}: ${v.message}`)
-                .join('; ')}`
+      const tplA = FLOOR_TEMPLATES[a];
+      const exitA = tplA.nodes.find((n) => n.isExit)!;
+      const boxesALocal = getTemplateLocalBoxes(tplA);
+
+      for (const qA of turns) {
+        const anchorA = { x: 0, y: 0, z: 0 };
+        const placeA: FloorPlacement = {
+          floorIndex: 0,
+          templateIndex: a,
+          anchorPos: anchorA,
+          quarterTurns: qA,
+          exitPos: transformPoint(exitA.pos, anchorA, qA),
+          exitDir: rotateDir(tplA.exitDir, qA),
+        };
+        const boxesAWorld = boxesALocal.map((b) => transformBox(b, anchorA, qA));
+
+        for (let b = 0; b < FLOOR_TEMPLATES.length; b += 1) {
+          const tplB = FLOOR_TEMPLATES[b];
+          const exitB = tplB.nodes.find((n) => n.isExit)!;
+          const boxesBLocal = getTemplateLocalBoxes(tplB);
+
+          for (const qB of turns) {
+            if (rotateDir(tplB.entryDir, qB) === oppositeDir(placeA.exitDir)) continue;
+            legalPairs += 1;
+
+            const boxesBWorld = boxesBLocal.map((box) => transformBox(box, placeA.exitPos, qB));
+            const clips = boxesBWorld.some((wb) =>
+              boxesAWorld.some((ra) => boxesOverlap3D(wb, ra, 0.025))
             );
+            if (clips) continue;
+            nonClippingPairs += 1;
+
+            const placeB: FloorPlacement = {
+              floorIndex: 1,
+              templateIndex: b,
+              anchorPos: { ...placeA.exitPos },
+              quarterTurns: qB,
+              exitPos: transformPoint(exitB.pos, placeA.exitPos, qB),
+              exitDir: rotateDir(tplB.exitDir, qB),
+            };
+            const violations = verifyPlacedTowerPhysics(FLOOR_TEMPLATES, [placeA, placeB]);
+            if (violations.length > 0) {
+              throw new Error(
+                `2-floor transition [${tplA.id}@${qA * 90}° -> ${tplB.id}@${qB * 90}°] failed: ${violations
+                  .map((v) => `${v.rule}: ${v.message}`)
+                  .join('; ')}`
+              );
+            }
           }
         }
       }
     }
-    expect(checked).toBe(150);
-  });
 
-  it('never picks the same template twice in a row', () => {
-    for (let last = 0; last < FLOOR_TEMPLATES.length; last += 1) {
-      for (const r of [0, 0.25, 0.5, 0.99]) {
-        const next = pickNextTemplateIndex(last, FLOOR_TEMPLATES.length, () => r);
-        expect(next).not.toBe(last);
-      }
+    expect(legalPairs).toBe(300);
+    expect(nonClippingPairs).toBeGreaterThan(200);
+
+    // 60-floor endless climb stress test: never dead-ends and stays inside horizontal envelope
+    const rng = createSeededRng(20261208);
+    const placements: FloorPlacement[] = [];
+    const recentIds: number[] = [];
+    const worldBoxesByFloor: Array<ReturnType<typeof getTemplateLocalBoxes>> = [];
+    for (let f = 0; f < 60; f += 1) {
+      const prev = placements[placements.length - 1] ?? null;
+      const recentBoxes = worldBoxesByFloor.slice(-2).flat();
+      const placement = pickNextFloorPlacement(
+        FLOOR_TEMPLATES,
+        f,
+        prev,
+        recentIds,
+        recentBoxes,
+        rng
+      );
+      placements.push(placement);
+      recentIds.push(placement.templateIndex);
+      if (recentIds.length > 2) recentIds.shift();
+      const localBoxes = getTemplateLocalBoxes(FLOOR_TEMPLATES[placement.templateIndex]);
+      worldBoxesByFloor.push(
+        localBoxes.map((box) => transformBox(box, placement.anchorPos, placement.quarterTurns))
+      );
+      expect(Math.hypot(placement.exitPos.x, placement.exitPos.z)).toBeLessThanOrEqual(4.5);
     }
+    expect(verifyPlacedTowerPhysics(FLOOR_TEMPLATES, placements)).toEqual([]);
   });
 
   it('explores curious dead-end branches randomly and always finishes at floor exit', () => {
-    const west = FLOOR_TEMPLATES[0];
-    const curiousRoute = planFloorClimbRoute(west, 0, () => 0.1);
-    expect(curiousRoute.some((wp) => wp.nodeKey === 'overlook' && wp.pauseSeconds > 0)).toBe(true);
+    const oRing = FLOOR_TEMPLATES[0];
+    const exitNode = oRing.nodes.find((n) => n.isExit)!;
+    const placement: FloorPlacement = {
+      floorIndex: 0,
+      templateIndex: 0,
+      anchorPos: { x: 0, y: 0, z: 0 },
+      quarterTurns: 0,
+      exitPos: exitNode.pos,
+      exitDir: oRing.exitDir,
+    };
+
+    const curiousRoute = planFloorClimbRoute(oRing, placement, () => 0.1);
+    expect(curiousRoute.some((wp) => wp.nodeKey === 'atrium_balcony' && wp.pauseSeconds > 0)).toBe(true);
     expect(curiousRoute[curiousRoute.length - 1].nodeKey).toBe('exit');
 
-    const directRoute = planFloorClimbRoute(west, 0, () => 0.9);
-    expect(directRoute.some((wp) => wp.nodeKey === 'overlook')).toBe(false);
+    const directRoute = planFloorClimbRoute(oRing, placement, () => 0.9);
+    expect(directRoute.some((wp) => wp.nodeKey === 'atrium_balcony')).toBe(false);
     expect(directRoute[directRoute.length - 1].nodeKey).toBe('exit');
   });
 });
