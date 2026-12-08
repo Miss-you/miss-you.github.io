@@ -53,7 +53,7 @@ describe('cape castle massing assembly', () => {
     expect(overlaps).toEqual([]);
   });
 
-  it('aligns bridge piers with submerged primary bearing footings within exact tolerances', () => {
+  it('seats all four bridge piers on submerged rock', () => {
     const bridge = site.stages.find((s) => s.id === 'bridge')!;
     const footings = bridge.boxes.filter((b) => b.tag === 'bridge footing');
     const piers = bridge.boxes.filter((b) => b.tag === 'bridge pier');
@@ -61,8 +61,22 @@ describe('cape castle massing assembly', () => {
     expect(footings).toHaveLength(4);
     expect(piers).toHaveLength(footings.length);
 
-    for (const f of footings) {
-      expect(f.minY).toBeLessThan(SEA_LEVEL);
+    site.landform.updateMatrixWorld(true);
+    for (const footing of footings) {
+      expect(footing.minY).toBeLessThan(SEA_LEVEL);
+      const centerX = (footing.minX + footing.maxX) / 2;
+      const centerZ = (footing.minZ + footing.maxZ) / 2;
+      for (const x of [footing.minX + 0.08, centerX, footing.maxX - 0.08]) {
+        for (const z of [footing.minZ + 0.08, centerZ, footing.maxZ - 0.08]) {
+          const ray = new THREE.Raycaster(
+            new THREE.Vector3(x, SEA_LEVEL, z), new THREE.Vector3(0, -1, 0),
+          );
+          const carriesFooting = ray.intersectObject(site.landform, true).some(
+            hit => hit.point.y > footing.minY + 0.04 && hit.point.y < SEA_LEVEL - 0.04,
+          );
+          expect(carriesFooting, `bridge bearing above (${x.toFixed(2)}, ${z.toFixed(2)})`).toBe(true);
+        }
+      }
     }
 
     for (const p of piers) {

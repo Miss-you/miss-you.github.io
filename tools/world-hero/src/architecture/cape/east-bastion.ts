@@ -69,7 +69,7 @@ function apron(mats: CapeMaterials): ArchitectureModel {
     });
   }
   const toe = FOOTPRINT.map(([x, z]): Vec2 => [x * 1.028, z * 1.027]);
-  addStone(court, 'bastion battered plinth', extrudePolygon(toe, 0.79), mats.darkStone, [0, -5.74, 0]);
+  addStone(court, 'bastion battered plinth', extrudePolygon(toe, 0.79), mats.darkStone, [0, -5.74, 0.025]);
   return court;
 }
 
@@ -118,9 +118,9 @@ export function eastBastion(mats: CapeMaterials): ArchitectureModel {
     new THREE.Vector2(-0.43, underside(-0.43) + 0.01),
   ]);
   for (const side of [-1, 1]) {
-    const fascia = new THREE.ExtrudeGeometry(profile, { depth: 0.18, bevelEnabled: false });
+    const fascia = new THREE.ExtrudeGeometry(profile, { depth: 0.16, bevelEnabled: false });
     fascia.rotateY(-Math.PI / 2);
-    fascia.translate(side * 0.42 + 0.09, 0, 0);
+    fascia.translate(side * 0.42 + 0.08, 0, 0);
     fascia.rotateY(yaw);
     addStone(bastion, 'sentry pitched timber bearer', fascia, mats.timber, [x, 0, z]);
   }
@@ -130,6 +130,6 @@ export function eastBastion(mats: CapeMaterials): ArchitectureModel {
   roof.rotateX(pitch);
   roof.rotateY(yaw);
   addStone(bastion, 'sentry low lead roof', roof, mats.greenSlate, [x, ridgeY, z]);
-  block(bastion, 'bastion threshold course', [6.0, 0.06, 0.24], [0.01, -0.025, -0.12], mats.accentMat, true);
+  block(bastion, 'bastion threshold course', [5.7, 0.06, 0.24], [0, -0.025, -0.15], mats.accentMat, true);
   return bastion;
 }

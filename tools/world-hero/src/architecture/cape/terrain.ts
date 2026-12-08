@@ -98,9 +98,36 @@ const shoreLayers: Layer[] = [
   { scale: 1.54, height: -13.7, x: 0.53, z: 1.2, fracture: 0.38 },
 ];
 
+function channelBedrock(mats: CapeMaterials): ArchitectureModel {
+  const channelRim: Rim[] = [
+    [0.25, 14.6, -0.02],
+    [0.2, 22.2, 0.03],
+    [0.35, 29.7, -0.03],
+    [2.8, 29.65, 0.02],
+    [5.25, 29.6, -0.02],
+    [5.3, 22.0, 0.03],
+    [5.15, 14.7, -0.03],
+    [2.7, 14.65, 0.02],
+  ];
+  const channelLayers: Layer[] = [
+    { scale: 1, height: 0, x: 0, z: 0, fracture: 0.04 },
+    { scale: 1.06, height: -0.62, x: 0.04, z: -0.05, fracture: 0.06 },
+    { scale: 1.12, height: -1.3, x: -0.03, z: 0.04, fracture: 0.05 },
+  ];
+  return slateRock(
+    mats,
+    'submerged channel bedrock',
+    channelRim,
+    channelLayers,
+    [2.75, 22.15],
+    -12.0,
+  );
+}
+
 function promontory(mats: CapeMaterials): ArchitectureModel {
   const rock = slateRock(mats, 'fractured coastal bedrock', cliffRim, cliffLayers, [0.4, -7]);
   installPart(rock, slateRock(mats, 'seaward approach rock', shoreRim, shoreLayers, [2.2, 34.2], -1.15), [0, 0, 0]);
+  installPart(rock, channelBedrock(mats), [0, 0, 0]);
   for (const [x, z, w, d, h, yaw] of [
     [-18.1, 5, 4.22, 6.2, 5.6, 0.12], [-23, -5.7, 2.5, 2.9, 3.71, -0.07],
     [19.45, -18.6, 5.3, 7.2, 4.78, 0.53], [19.8, 1.55, 4.96, 3.6, 3.51, 0.22],
