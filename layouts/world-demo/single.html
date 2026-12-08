@@ -1,0 +1,128 @@
+{{- $en := eq .Lang "en" -}}
+{{- $css := resources.Get "css/world-demo.css" | resources.Minify | fingerprint "sha384" -}}
+{{- $script := resources.Get "js/world-hero/world-hero.js" | fingerprint "sha384" -}}
+{{- $posts := first 4 (where site.RegularPages "Type" "in" site.Params.mainSections) -}}
+{{- $landmarks := cond $en
+  (slice
+    (dict "id" "kb" "label" "Knowledge Spire" "subtitle" "Curated engineering notes & guides" "href" ("/en/kb/" | relURL))
+    (dict "id" "archives" "label" "Citadel Square" "subtitle" "All essays & engineering logs" "href" ("/en/archives/" | relURL))
+    (dict "id" "lab" "label" "Rotating Bridge" "subtitle" "Interactive 3D & visual experiments" "href" ("/en/lab/" | relURL))
+    (dict "id" "tools" "label" "East Workshop" "subtitle" "Local-first browser utilities" "href" ("/en/tools/" | relURL))
+    (dict "id" "stories" "label" "Water Pavilion" "subtitle" "1001 Nights illustrated short stories" "href" ("/en/stories/" | relURL))
+  )
+  (slice
+    (dict "id" "kb" "label" "尖顶高塔 · 知识库" "subtitle" "沉淀下来的工程方法与笔记" "href" ("/kb/" | relURL))
+    (dict "id" "archives" "label" "主殿广场 · 归档" "subtitle" "全部技术文章与实践手记" "href" ("/archives/" | relURL))
+    (dict "id" "lab" "label" "旋转机关桥 · 实验室" "subtitle" "可交互的 3D 与可视化实验" "href" ("/lab/" | relURL))
+    (dict "id" "tools" "label" "拱门工坊 · 工具箱" "subtitle" "离线本地运行的实用小工具" "href" ("/tools/" | relURL))
+    (dict "id" "stories" "label" "水上凉亭 · 一千零一夜" "subtitle" "带黑白插画的短篇故事集" "href" ("/stories/" | relURL))
+  )
+-}}
+{{- $worldConfig := dict
+  "lang" .Lang
+  "landmarks" $landmarks
+  "ui" (dict
+    "rotateBridge" (cond $en "Rotate Bridge" "旋转机关桥")
+    "pauseMotion" (cond $en "Pause" "暂停动画")
+    "resumeMotion" (cond $en "Resume" "继续动画")
+    "openLink" (cond $en "Enter ↗" "前往 ↗")
+    "hint" (cond $en "Click the pink wheel or glowing floor plates" "点击粉色转盘或发光地砖探索栏目")
+    "fallbackNotice" (cond $en "WebGL is unavailable on this device — showing static navigation fallback." "当前设备不支持 WebGL，已自动切换为静态导航模式。")
+  )
+-}}
+<!DOCTYPE html>
+<html lang="{{ cond $en "en" "zh-CN" }}" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="{{ .Description }}">
+  <title>{{ .Title }} | {{ site.Title }}</title>
+  <link rel="canonical" href="{{ .Permalink }}">
+  <link rel="stylesheet" href="{{ $css.RelPermalink }}" integrity="{{ $css.Data.Integrity }}" crossorigin="anonymous">
+  {{ partial "site-header-assets.html" (dict "page" . "isolated" true) }}
+  <script type="module" src="{{ $script.RelPermalink }}" integrity="{{ $script.Data.Integrity }}" crossorigin="anonymous"></script>
+</head>
+<body>
+  <a class="skip-link" href="#world-main">{{ .Title }}</a>
+  {{ partial "site-header.html" (dict "page" . "isolated" true) }}
+
+  <main id="world-main" class="world-page">
+    <section class="world-hero" data-world-hero data-world-state="loading">
+      <div class="world-hero-stage" data-world-canvas>
+        <div class="world-hero-backdrop" aria-hidden="true"></div>
+        <div class="world-tooltip" data-world-tooltip hidden role="status" aria-live="polite">
+          <strong class="world-tooltip-title" data-tooltip-title></strong>
+          <p class="world-tooltip-sub" data-tooltip-subtitle></p>
+          <a class="world-tooltip-link" data-tooltip-link href="#"></a>
+        </div>
+        <p class="world-fallback-note" data-world-fallback hidden></p>
+      </div>
+
+      <div class="world-hero-overlay">
+        <div class="world-hero-copy">
+          <p class="world-eyebrow">{{ cond $en "PROTOTYPE · ISSUE #13" "实验原型 · ISSUE #13" }}</p>
+          <h1>{{ cond $en "Yousa's World" "Yousa's World" }}</h1>
+          <p class="world-subtitle">
+            {{ cond $en
+              "A Monument Valley-inspired isometric world for Yousa Driven Development — real-time Three.js tri-tone shading synced with the site's day/night theme."
+              "为 Yousa Driven Development 构想的纪念碑谷风格 3D 首页：正交建筑群、三面分色光照、巡游小人与站点昼夜主题实时联动。"
+            }}
+          </p>
+
+          <div class="world-cta-row">
+            <a class="world-btn world-btn--primary" href="{{ cond $en "/en/archives/" "/archives/" | relURL }}">
+              {{ cond $en "Latest Articles ↗" "最新文章 ↗" }}
+            </a>
+            <button type="button" class="world-btn world-btn--ghost" data-world-rotate aria-pressed="false">
+              {{ cond $en "Rotate Bridge ↻" "旋转机关桥 ↻" }}
+            </button>
+            <button type="button" class="world-btn world-btn--ghost" data-world-pause aria-pressed="false">
+              {{ cond $en "Pause" "暂停动画" }}
+            </button>
+          </div>
+        </div>
+
+        <nav class="world-landmarks" aria-label="{{ cond $en "World Landmarks" "世界地标导航" }}">
+          <span class="world-landmarks-hint">
+            {{ cond $en "Click the pink wheel or glowing plates:" "点击粉色转盘或发光地砖：" }}
+          </span>
+          <ul class="world-landmark-list">
+            {{- range $landmarks }}
+            <li>
+              <a class="world-landmark-pill" href="{{ .href }}" data-landmark-pill="{{ .id }}">
+                <span class="world-landmark-dot" aria-hidden="true"></span>
+                <span>{{ .label }}</span>
+              </a>
+            </li>
+            {{- end }}
+          </ul>
+        </nav>
+      </div>
+    </section>
+
+    <section class="world-articles" aria-labelledby="world-articles-heading">
+      <div class="world-articles-head">
+        <div>
+          <p class="world-section-kicker">{{ cond $en "BELOW THE FOLD PREVIEW" "首屏下方排版预览" }}</p>
+          <h2 id="world-articles-heading">{{ cond $en "Latest Articles" "最新文章" }}</h2>
+        </div>
+        <a class="world-more-link" href="{{ cond $en "/en/archives/" "/archives/" | relURL }}">
+          {{ cond $en "All archives →" "查看全部归档 →" }}
+        </a>
+      </div>
+
+      <div class="world-article-grid">
+        {{- range $posts }}
+        <article class="world-article-card">
+          <time class="world-article-date" datetime="{{ .Date.Format "2006-01-02" }}">{{ .Date.Format "2006.01.02" }}</time>
+          <h3><a href="{{ .RelPermalink }}">{{ .Title }}</a></h3>
+          <p>{{ .Summary | plainify | htmlUnescape | truncate 110 }}</p>
+        </article>
+        {{- end }}
+      </div>
+    </section>
+  </main>
+
+  <script type="application/json" id="world-hero-config">{{ $worldConfig | jsonify | safeJS }}</script>
+</body>
+</html>

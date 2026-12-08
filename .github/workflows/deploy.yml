@@ -37,6 +37,13 @@ jobs:
           node --test tests/*.test.mjs
           node scripts/build-text-compare.mjs
 
+      - name: Validate and build world hero demo
+        run: |
+          npm --prefix tools/world-hero ci --ignore-scripts
+          npm --prefix tools/world-hero test
+          npm --prefix tools/world-hero run typecheck
+          node scripts/build-world-hero.mjs
+
       - name: Build
         run: hugo --minify --buildFuture
 
