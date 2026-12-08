@@ -120,6 +120,9 @@ class SeoEnLocaleTest(unittest.TestCase):
         return result
 
     def test_en_home_metadata_and_jsonld_are_english(self):
+        expected_en_desc = (
+            "Practical engineering notes on AI-assisted programming and cloud-native infrastructure."
+        )
         en_home = self.parse_page("en/index.html")
         desc = en_home.meta_by_name.get("description", "")
         og_desc = en_home.meta_by_property.get("og:description", "")
@@ -130,7 +133,7 @@ class SeoEnLocaleTest(unittest.TestCase):
             ("og:description", og_desc),
             ("twitter:description", twitter_desc),
         ):
-            self.assertTrue(value, f"/en/ {label} should not be empty")
+            self.assertEqual(value, expected_en_desc, f"/en/ {label} should match English site description")
             self.assertIsNone(
                 CJK_RE.search(value),
                 f"/en/ {label} should be in English without CJK characters: {value!r}",
@@ -142,27 +145,30 @@ class SeoEnLocaleTest(unittest.TestCase):
         self.assertEqual(len(website_blocks), 1, "Expected one WebSite JSON-LD block on /en/")
         self.assertEqual(website_blocks[0].get("inLanguage"), "en-US")
         website_desc = website_blocks[0].get("description", "")
-        self.assertTrue(website_desc, "/en/ WebSite JSON-LD description should not be empty")
+        self.assertEqual(website_desc, expected_en_desc)
         self.assertIsNone(
             CJK_RE.search(website_desc),
             f"/en/ WebSite JSON-LD description should not contain CJK: {website_desc!r}",
         )
 
     def test_zh_home_metadata_remains_chinese(self):
+        expected_zh_desc = (
+            "明确自己要什么，通过行动认识自己的优势，在真实需求中积累能力，再借助合适的杠杆放大成果，同时维持能够长期投入的生活。"
+        )
         zh_home = self.parse_page("index.html")
-        self.assertEqual(zh_home.meta_by_name.get("description"), "面向 AI 协作编程的实践手记")
+        self.assertEqual(zh_home.meta_by_name.get("description"), expected_zh_desc)
         self.assertEqual(
             zh_home.meta_by_property.get("og:description"),
-            "面向 AI 协作编程的实践手记",
+            expected_zh_desc,
         )
         self.assertEqual(
             zh_home.meta_by_name.get("twitter:description"),
-            "面向 AI 协作编程的实践手记",
+            expected_zh_desc,
         )
         self.assertEqual(zh_home.meta_by_property.get("og:locale"), "zh")
         website_blocks = [b for b in zh_home.jsonld_blocks if b.get("@type") == "WebSite"]
         self.assertEqual(len(website_blocks), 1)
-        self.assertEqual(website_blocks[0].get("description"), "面向 AI 协作编程的实践手记")
+        self.assertEqual(website_blocks[0].get("description"), expected_zh_desc)
 
     def test_en_sitemap_and_categories_have_no_chinese_posts_or_terms(self):
         en_urls = self.sitemap_urls("en")

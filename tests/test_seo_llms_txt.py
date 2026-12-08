@@ -121,6 +121,11 @@ class SeoLlmsTxtTest(unittest.TestCase):
     def test_zh_llms_txt_covers_all_major_sections_with_valid_links(self):
         text = self.read("llms.txt")
         summary, sections = self.assert_valid_llms_structure(text, "llms.txt")
+        self.assertIn(
+            "明确自己要什么，通过行动认识自己的优势，在真实需求中积累能力，再借助合适的杠杆放大成果，同时维持能够长期投入的生活。",
+            summary,
+        )
+        self.assertNotIn("。。", summary)
         self.assertIn("Yousa Li", summary)
         self.assert_all_links_exist(text, "llms.txt")
         self.assertEqual(list(sections.keys()), EXPECTED_SECTIONS)
