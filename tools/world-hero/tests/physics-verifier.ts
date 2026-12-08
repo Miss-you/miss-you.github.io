@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import type { AABB, FloorTemplateDef, StairSpec } from '../src/templates';
+import type { AABB, CardinalDir, FloorTemplateDef, StairSpec } from '../src/templates';
 import {
   boxesOverlap3D,
   oppositeDir,
@@ -49,6 +49,11 @@ function buildPlacedFloorWorldData(
     boxes: res.boxes.map((b) => transformBox(b, placement.anchorPos, placement.quarterTurns)),
     stairs: res.stairs,
   };
+}
+
+function cardinalFromDelta(dx: number, dz: number): CardinalDir {
+  if (Math.abs(dx) >= Math.abs(dz)) return dx >= 0 ? '+X' : '-X';
+  return dz >= 0 ? '+Z' : '-Z';
 }
 
 /**
@@ -124,7 +129,47 @@ export function verifyPlacedTowerPhysics(
     }
   }
 
-  // Rule 3: Socket + Rotation port exclusivity & flush socket continuity
+  // Rule 3: Template socket metadata consistency + Socket + Rotation port exclusivity & flush continuity
+  for (const f of floorData) {
+    const nodeMap = new Map(f.tpl.nodes.map((n) => [n.key, n]));
+    const entryNode = nodeMap.get('entry');
+    const exitNode = nodeMap.get('exit');
+    const entryEdge = f.tpl.edges.find((e) => e.from === 'entry' || e.to === 'entry');
+    const exitEdge = f.tpl.edges.find((e) => e.to === 'exit' || e.from === 'exit');
+    if (entryNode && entryEdge) {
+      const nextKey = entryEdge.from === 'entry' ? entryEdge.to : entryEdge.from;
+      const nextNode = nodeMap.get(nextKey);
+      if (nextNode) {
+        const actualEntryDir = cardinalFromDelta(nextNode.pos.x - entryNode.pos.x, nextNode.pos.z - entryNode.pos.z);
+        if (actualEntryDir !== f.tpl.entryDir) {
+          violations.push({
+            rule: 'R3-METADATA-MISMATCH',
+            message: `${f.tpl.id} entryDir=${f.tpl.entryDir} disagrees with graph edge ${actualEntryDir}`,
+          });
+        }
+      }
+    }
+    if (exitNode && exitEdge) {
+      const prevKey = exitEdge.to === 'exit' ? exitEdge.from : exitEdge.to;
+      const prevNode = nodeMap.get(prevKey);
+      if (prevNode) {
+        const actualExitDir = cardinalFromDelta(exitNode.pos.x - prevNode.pos.x, exitNode.pos.z - prevNode.pos.z);
+        if (actualExitDir !== f.tpl.exitDir) {
+          violations.push({
+            rule: 'R3-METADATA-MISMATCH',
+            message: `${f.tpl.id} exitDir=${f.tpl.exitDir} disagrees with graph edge ${actualExitDir}`,
+          });
+        }
+      }
+      if (Math.abs(exitNode.pos.y - f.tpl.rise) > 0.001) {
+        violations.push({
+          rule: 'R3-METADATA-MISMATCH',
+          message: `${f.tpl.id} rise=${f.tpl.rise} disagrees with exit.y=${exitNode.pos.y}`,
+        });
+      }
+    }
+  }
+
   for (let i = 0; i < floorData.length - 1; i += 1) {
     const prev = floorData[i];
     const next = floorData[i + 1];

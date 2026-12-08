@@ -104,7 +104,7 @@ export function getTemplateLocalBoxes(template: FloorTemplateDef): AABB[] {
  * Guarantees:
  *   - No 180° double-back over incoming stairs (R3)
  *   - Zero 3D AABB overlap with recent floors (R5)
- *   - Endless climb stays gracefully centered inside the 5x5 horizontal envelope
+ *   - Endless climb stays gracefully centered inside the horizontal viewport envelope
  *   - High archetype variety (avoids repeating recent templates)
  */
 export function pickNextFloorPlacement(
@@ -119,10 +119,25 @@ export function pickNextFloorPlacement(
     throw new Error('templates must not be empty');
   }
   if (!prevPlacement) {
-    // Starter Floor 0 anchored in the south-west quadrant heading -Z across the 5x5 canvas
+    // Center Floor 0 horizontally around (0, 0) using its actual local geometry bounds so every archetype frames cleanly
     const templateIndex = Math.floor(rng() * templates.length) % templates.length;
     const tpl = templates[templateIndex];
-    const anchorPos: Vec3 = { x: -1.25, y: 0, z: 1.75 };
+    const localBoxes = getTemplateLocalBoxes(tpl);
+    let minX = Infinity;
+    let maxX = -Infinity;
+    let minZ = Infinity;
+    let maxZ = -Infinity;
+    for (const b of localBoxes) {
+      if (b.minX < minX) minX = b.minX;
+      if (b.maxX > maxX) maxX = b.maxX;
+      if (b.minZ < minZ) minZ = b.minZ;
+      if (b.maxZ > maxZ) maxZ = b.maxZ;
+    }
+    const anchorPos: Vec3 = {
+      x: -((minX + maxX) / 2),
+      y: 0,
+      z: -((minZ + maxZ) / 2),
+    };
     const quarterTurns: 0 | 1 | 2 | 3 = 0;
     const exitNode = tpl.nodes.find((n) => n.isExit)!;
     return {

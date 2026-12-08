@@ -90,7 +90,6 @@ export class WorldHeroController {
   private readonly floors = new Map<number, FloorInstance>();
   private readonly clouds: CloudItem[] = [];
   private readonly recentTemplateIndices: number[] = [];
-  private lastPlacement: FloorPlacement | null = null;
   private highestFloorSpawned = -1;
 
   private readonly raycaster = new THREE.Raycaster();
@@ -425,6 +424,11 @@ export class WorldHeroController {
 
   private spawnFloor(floorIndex: number): void {
     if (this.floors.has(floorIndex)) return;
+    const prevPlacement =
+      floorIndex === 0 ? null : (this.floors.get(floorIndex - 1)?.placement ?? null);
+    if (floorIndex > 0 && !prevPlacement) {
+      throw new Error(`Cannot spawn floor ${floorIndex} before floor ${floorIndex - 1}`);
+    }
     const recentWorldBoxes: AABB[] = [];
     for (let prevIdx = Math.max(0, floorIndex - 2); prevIdx < floorIndex; prevIdx += 1) {
       const prevFloor = this.floors.get(prevIdx);
@@ -434,11 +438,10 @@ export class WorldHeroController {
     const placement = pickNextFloorPlacement(
       FLOOR_TEMPLATES,
       floorIndex,
-      this.lastPlacement,
+      prevPlacement,
       this.recentTemplateIndices,
       recentWorldBoxes
     );
-    this.lastPlacement = placement;
     this.recentTemplateIndices.push(placement.templateIndex);
     if (this.recentTemplateIndices.length > 2) {
       this.recentTemplateIndices.shift();
@@ -627,7 +630,7 @@ export class WorldHeroController {
     const aspect = width / height;
     const portrait = height > width;
     if (portrait) {
-      // Scale frustum inversely with narrow aspect so the full 5x5 footprint stays inside mobile screens
+      // Scale frustum inversely with narrow aspect so the horizontal climb envelope fits inside mobile screens
       return Math.min(19.0, Math.max(15.2, 8.8 / Math.max(aspect, 0.42)));
     }
     return compact ? 12.2 : 11.2;

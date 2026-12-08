@@ -35,6 +35,27 @@ describe('endless Möbius ribbon Monument Valley tower (Socket + Rotation & R1-R
       const boxes = getTemplateLocalBoxes(tpl);
       expect(boxes.some((b) => b.tag?.includes('dome'))).toBe(false);
     }
+
+    // Every archetype starts centered symmetrically around (0, 0) when picked as Floor 0
+    for (let idx = 0; idx < FLOOR_TEMPLATES.length; idx += 1) {
+      const starter = pickNextFloorPlacement(
+        FLOOR_TEMPLATES,
+        0,
+        null,
+        [],
+        [],
+        () => (idx + 0.1) / FLOOR_TEMPLATES.length
+      );
+      expect(starter.templateIndex).toBe(idx);
+      const worldBoxes = getTemplateLocalBoxes(FLOOR_TEMPLATES[idx]).map((b) =>
+        transformBox(b, starter.anchorPos, starter.quarterTurns)
+      );
+      const maxAbs = worldBoxes.reduce(
+        (m, b) => Math.max(m, Math.abs(b.minX), Math.abs(b.maxX), Math.abs(b.minZ), Math.abs(b.maxZ)),
+        0
+      );
+      expect(maxAbs).toBeLessThanOrEqual(3.5);
+    }
   });
 
   it('passes R1, R2, R4 individually for every template across all 4 rotations (0°, 90°, 180°, 270°)', () => {
