@@ -1,0 +1,130 @@
+{{- /* Unified site-wide JSON-LD (overrides PaperMod schema_json.html). */ -}}
+{{- $sameAs := slice -}}
+{{- range site.Params.socialIcons -}}
+  {{- $u := trim (.url | default "") " " -}}
+  {{- $uLower := lower $u -}}
+  {{- if or (hasPrefix $uLower "http://") (hasPrefix $uLower "https://") -}}
+    {{- $sameAs = $sameAs | append $u -}}
+  {{- end -}}
+{{- end -}}
+
+{{- $author := dict
+  "@type" "Person"
+  "name" "Yousa Li"
+  "url" site.BaseURL
+-}}
+{{- if gt (len $sameAs) 0 -}}
+  {{- $author = merge $author (dict "sameAs" $sameAs) -}}
+{{- end -}}
+
+{{- $langRaw := lower (printf "%v" (.Params.lang | default .Lang)) -}}
+{{- $inLanguage := cond (hasPrefix $langRaw "zh") "zh-CN" (cond (hasPrefix $langRaw "en") "en-US" $langRaw) -}}
+
+{{- if .IsHome -}}
+  {{- $website := dict
+    "@context" "https://schema.org"
+    "@type" "WebSite"
+    "name" site.Title
+    "url" site.Home.Permalink
+    "description" (site.Params.description | plainify | strings.TrimSpace)
+    "inLanguage" $inLanguage
+    "author" $author
+  -}}
+<script type="application/ld+json">
+{{ $website | jsonify | safeJS }}
+</script>
+{{- else if (or .IsPage .IsSection) -}}
+  {{- $breadcrumbs := slice -}}
+  {{- $pos := 0 -}}
+  {{- range .Ancestors.Reverse -}}
+    {{- $pos = add $pos 1 -}}
+    {{- $bcName := .Title | default .Name | default site.Title | plainify | strings.TrimSpace -}}
+    {{- $breadcrumbs = $breadcrumbs | append (dict
+      "@type" "ListItem"
+      "position" $pos
+      "name" $bcName
+      "item" .Permalink
+    ) -}}
+  {{- end -}}
+  {{- $pos = add $pos 1 -}}
+  {{- $selfName := .Title | default .Name | default site.Title | plainify | strings.TrimSpace -}}
+  {{- $breadcrumbs = $breadcrumbs | append (dict
+    "@type" "ListItem"
+    "position" $pos
+    "name" $selfName
+    "item" .Permalink
+  ) -}}
+  {{- $breadcrumbSchema := dict
+    "@context" "https://schema.org"
+    "@type" "BreadcrumbList"
+    "itemListElement" $breadcrumbs
+  -}}
+<script type="application/ld+json">
+{{ $breadcrumbSchema | jsonify | safeJS }}
+</script>
+
+  {{- if and .IsPage (in (slice "posts" "kb" "stories" "events") .Section) -}}
+    {{- $desc := .Description | plainify | htmlUnescape | replaceRE "\\s+" " " | strings.TrimSpace -}}
+    {{- if not $desc -}}
+      {{- $desc = .Summary | plainify | htmlUnescape | replaceRE "\\s+" " " | strings.TrimSpace | truncate 160 | htmlUnescape -}}
+    {{- end -}}
+    {{- $wc := partialCached "word_count.html" . .RelPermalink -}}
+    {{- $postSchema := dict
+      "@context" "https://schema.org"
+      "@type" "BlogPosting"
+      "headline" (.Title | plainify | htmlUnescape | strings.TrimSpace)
+      "author" $author
+      "publisher" $author
+      "mainEntityOfPage" (dict "@type" "WebPage" "@id" .Permalink)
+      "inLanguage" $inLanguage
+      "wordCount" $wc.count
+    -}}
+    {{- if $desc -}}
+      {{- $postSchema = merge $postSchema (dict "description" $desc) -}}
+    {{- end -}}
+    {{- if not .PublishDate.IsZero -}}
+      {{- $postSchema = merge $postSchema (dict "datePublished" (.PublishDate.Format "2006-01-02T15:04:05Z07:00")) -}}
+    {{- else if not .Date.IsZero -}}
+      {{- $postSchema = merge $postSchema (dict "datePublished" (.Date.Format "2006-01-02T15:04:05Z07:00")) -}}
+    {{- end -}}
+    {{- if not .Lastmod.IsZero -}}
+      {{- $postSchema = merge $postSchema (dict "dateModified" (.Lastmod.Format "2006-01-02T15:04:05Z07:00")) -}}
+    {{- else if not .Date.IsZero -}}
+      {{- $postSchema = merge $postSchema (dict "dateModified" (.Date.Format "2006-01-02T15:04:05Z07:00")) -}}
+    {{- end -}}
+    {{- $keywords := .Params.keywords | default .Params.tags -}}
+    {{- if $keywords -}}
+      {{- $postSchema = merge $postSchema (dict "keywords" $keywords) -}}
+    {{- end -}}
+    {{- $image := "" -}}
+    {{- with .Params.cover.image -}}
+      {{- $cover := trim . " " -}}
+      {{- if $cover -}}
+        {{- $coverLower := lower $cover -}}
+        {{- if or (hasPrefix $coverLower "http://") (hasPrefix $coverLower "https://") -}}
+          {{- $image = $cover -}}
+        {{- else if eq $.Params.cover.relative true -}}
+          {{- with $.Resources.GetMatch $cover -}}
+            {{- $image = .Permalink -}}
+          {{- else -}}
+            {{- $image = (path.Join $.RelPermalink $cover) | absURL -}}
+          {{- end -}}
+        {{- else -}}
+          {{- $image = $cover | absURL -}}
+        {{- end -}}
+      {{- end -}}
+    {{- end -}}
+    {{- if not $image -}}
+      {{- $images := partial "templates/_funcs/get-page-images" . -}}
+      {{- with index $images 0 -}}
+        {{- $image = .Permalink -}}
+      {{- end -}}
+    {{- end -}}
+    {{- if $image -}}
+      {{- $postSchema = merge $postSchema (dict "image" $image) -}}
+    {{- end -}}
+<script type="application/ld+json">
+{{ $postSchema | jsonify | safeJS }}
+</script>
+  {{- end -}}
+{{- end -}}
