@@ -1,19 +1,8 @@
-{{- /* Override PaperMod twitter_cards.html (5a465178) to resolve relative page-bundle cover.image via Resources.GetMatch. */ -}}
-{{- $cover := trim (.Params.cover.image | default "") " " -}}
+{{- /* Override PaperMod twitter_cards.html (5a465178) to share cover.image resolution via templates/_funcs/get-cover-image. */ -}}
+{{- $cover := partial "templates/_funcs/get-cover-image" . -}}
 {{- if $cover -}}
 <meta name="twitter:card" content="summary_large_image">
-{{- $coverLower := lower $cover -}}
-{{- if or (hasPrefix $coverLower "http://") (hasPrefix $coverLower "https://") }}
 <meta name="twitter:image" content="{{ $cover }}">
-{{- else if eq .Params.cover.relative true }}
-  {{- with .Resources.GetMatch $cover }}
-<meta name="twitter:image" content="{{ .Permalink }}">
-  {{- else }}
-<meta name="twitter:image" content="{{ (strings.TrimPrefix "/" (path.Join .RelPermalink $cover)) | absURL }}">
-  {{- end }}
-{{- else }}
-<meta name="twitter:image" content="{{ (strings.TrimPrefix "/" $cover) | absURL }}">
-{{- end }}
 {{- else }}
 {{- $images := partial "templates/_funcs/get-page-images" . -}}
 {{- with index $images 0 -}}

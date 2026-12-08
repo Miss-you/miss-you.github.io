@@ -96,24 +96,7 @@
     {{- if $keywords -}}
       {{- $postSchema = merge $postSchema (dict "keywords" $keywords) -}}
     {{- end -}}
-    {{- $image := "" -}}
-    {{- with .Params.cover.image -}}
-      {{- $cover := trim . " " -}}
-      {{- if $cover -}}
-        {{- $coverLower := lower $cover -}}
-        {{- if or (hasPrefix $coverLower "http://") (hasPrefix $coverLower "https://") -}}
-          {{- $image = $cover -}}
-        {{- else if eq $.Params.cover.relative true -}}
-          {{- with $.Resources.GetMatch $cover -}}
-            {{- $image = .Permalink -}}
-          {{- else -}}
-            {{- $image = (path.Join $.RelPermalink $cover) | absURL -}}
-          {{- end -}}
-        {{- else -}}
-          {{- $image = $cover | absURL -}}
-        {{- end -}}
-      {{- end -}}
-    {{- end -}}
+    {{- $image := partial "templates/_funcs/get-cover-image" . -}}
     {{- if not $image -}}
       {{- $images := partial "templates/_funcs/get-page-images" . -}}
       {{- with index $images 0 -}}

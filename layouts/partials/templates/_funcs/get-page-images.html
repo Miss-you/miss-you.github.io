@@ -4,10 +4,13 @@
 {{- $resources := .Resources.ByType "image" -}}
 {{/* Find featured image resources if the images parameter is empty. */}}
 {{- if not $imgParams }}
-  {{- $featured := $resources.GetMatch "**feature*" -}}
-  {{- if not $featured }}{{ $featured = $resources.GetMatch "**cover*" }}{{ end -}}
-  {{- if not $featured }}{{ $featured = $resources.GetMatch "**thumbnail*" }}{{ end -}}
-  {{- if not $featured }}{{ $featured = $resources.GetMatch "**illustration*" }}{{ end -}}
+  {{- $featured := $resources.GetMatch "*feature*" -}}
+  {{- if not $featured }}{{ $featured = $resources.GetMatch "*cover*" }}{{ end -}}
+  {{- if not $featured }}{{ $featured = $resources.GetMatch "*thumbnail*" }}{{ end -}}
+  {{- if and (not $featured) (eq .Section "stories") -}}
+    {{- $featured = $resources.GetMatch "images/illustration.*" -}}
+    {{- if not $featured }}{{ $featured = $resources.GetMatch "*illustration*" }}{{ end -}}
+  {{- end -}}
   {{- with $featured }}
     {{- $imgs = $imgs | append (dict
       "Image" .

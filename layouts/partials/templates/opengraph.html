@@ -36,20 +36,9 @@
   <meta property="og:type" content="website">
 {{- end }}
 
-{{- $cover := trim (.Params.cover.image | default "") " " -}}
+{{- $cover := partial "templates/_funcs/get-cover-image" . -}}
 {{- if $cover -}}
-  {{- $coverLower := lower $cover -}}
-  {{- if or (hasPrefix $coverLower "http://") (hasPrefix $coverLower "https://") }}
-    <meta property="og:image" content="{{ $cover }}">
-  {{- else if eq .Params.cover.relative true }}
-    {{- with .Resources.GetMatch $cover }}
-      <meta property="og:image" content="{{ .Permalink }}">
-    {{- else }}
-      <meta property="og:image" content="{{ (strings.TrimPrefix "/" (path.Join .RelPermalink $cover)) | absURL }}">
-    {{- end }}
-  {{- else }}
-    <meta property="og:image" content="{{ (strings.TrimPrefix "/" $cover) | absURL }}">
-  {{- end }}
+  <meta property="og:image" content="{{ $cover }}">
 {{- else }}
   {{- with partial "templates/_funcs/get-page-images" . }}
     {{- range . | first 6 }}

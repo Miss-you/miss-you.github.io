@@ -7,7 +7,7 @@ import struct
 import subprocess
 import tempfile
 import unittest
-from urllib.parse import urlparse
+from urllib.parse import unquote, urlparse
 
 
 REPO = Path(__file__).resolve().parents[1]
@@ -82,7 +82,7 @@ class SeoOgImageTest(unittest.TestCase):
         self.assertTrue(parsed.netloc, f"{rel_path}: missing host in {url!r}")
         self.assertNotIn("//", parsed.path, f"{rel_path}: double slash in {url!r}")
         if parsed.netloc == "yousali.com":
-            asset = self.output / parsed.path.lstrip("/")
+            asset = self.output / unquote(parsed.path).lstrip("/")
             self.assertTrue(asset.is_file(), f"{rel_path}: local OG/Twitter image missing at {asset}")
 
     def test_default_og_image_asset_dimensions_and_size(self):
@@ -140,7 +140,7 @@ class SeoOgImageTest(unittest.TestCase):
         story_pages = sorted(
             p.relative_to(self.output).as_posix()
             for p in (self.output / "stories").rglob("index.html")
-            if p != self.output / "stories" / "index.html"
+            if p.parent.parent == self.output / "stories"
         )
         self.assertGreater(len(story_pages), 0, "Expected built story pages")
         for rel_path in story_pages:
