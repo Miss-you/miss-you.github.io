@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
 import { primitiveCatalog } from '../src/architecture/primitives';
 import { buildCloudCitadel } from '../src/architecture/citadel';
+import { buildWindwardFortress } from '../src/architecture/fortress';
 import { createTour } from '../src/architecture/tour';
 import type { CardinalDir, FloorTemplateDef } from '../src/templates';
 import type { FloorPlacement } from '../src/tower';
@@ -103,14 +104,17 @@ describe('architectural primitives', () => {
   });
 });
 
-it('verifies the actual three-stage route and geometry against R1–R5', () => {
-  const { stages } = buildCloudCitadel(materials);
+it.each([
+  ['cloud citadel', buildCloudCitadel, ['Base', 'Body', 'Crown']],
+  ['windward fortress', buildWindwardFortress, ['approach', 'gate', 'cliff', 'court', 'keep', 'watch']],
+] as const)('verifies the %s route and geometry against R1–R5', (_, build, ids) => {
+  const { stages } = build(materials);
   const templates: FloorTemplateDef[] = [];
   const placements: FloorPlacement[] = [];
   const cardinal = (dx: number, dz: number): CardinalDir =>
     Math.abs(dx) > Math.abs(dz) ? dx > 0 ? '+X' : '-X' : dz > 0 ? '+Z' : '-Z';
 
-  expect(stages).toHaveLength(3);
+  expect(stages.map(stage => stage.id)).toEqual(ids);
   for (const [index, stage] of stages.entries()) {
     const route = stage.route;
     const anchor = route[0];

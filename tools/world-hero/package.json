@@ -9,7 +9,8 @@
     "build": "tsc --noEmit && vite build",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
-    "build:citadel": "tsc --noEmit && vite build --config vite.citadel.config.ts"
+    "build:citadel": "tsc --noEmit && vite build --config vite.citadel.config.ts",
+    "build:fortress": "tsc --noEmit && vite build --config vite.fortress.config.ts"
   },
   "dependencies": {
     "three": "^0.174.0"
