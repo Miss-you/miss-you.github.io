@@ -1,0 +1,303 @@
+/* Full-viewport Monument Valley gamified homepage (Cloud-floating style) */
+html,
+body {
+  overflow-x: clip;
+}
+
+.world-game-hero {
+  position: relative;
+  width: 100vw;
+  margin-left: calc(50% - 50vw);
+  margin-right: calc(50% - 50vw);
+  margin-top: calc(var(--gap, 24px) * -1);
+  margin-bottom: 36px;
+  height: calc(100dvh - 64px);
+  min-height: 540px;
+  max-height: 920px;
+  overflow: hidden;
+  --w-sky-top: #2faea9;
+  --w-sky-mid: #53c8be;
+  --w-sky-bottom: #7de0d4;
+  --w-glass: rgba(247, 246, 241, 0.78);
+  --w-glass-strong: rgba(250, 249, 245, 0.92);
+  --w-border: rgba(28, 46, 52, 0.14);
+  --w-text: #16242b;
+  --w-muted: #395059;
+  --w-accent: #d96488;
+}
+
+:root[data-theme="dark"] .world-game-hero,
+body.dark .world-game-hero {
+  --w-sky-top: #0c192b;
+  --w-sky-mid: #16304b;
+  --w-sky-bottom: #214464;
+  --w-glass: rgba(15, 27, 42, 0.72);
+  --w-glass-strong: rgba(18, 32, 50, 0.9);
+  --w-border: rgba(173, 210, 240, 0.18);
+  --w-text: #eef5fc;
+  --w-muted: #aac0d6;
+  --w-accent: #f095b3;
+}
+
+.world-game-stage {
+  position: relative;
+  width: 100%;
+  height: 100%;
+}
+
+.world-game-backdrop {
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(circle at 74% 18%, rgba(255, 255, 255, 0.24), transparent 44%),
+    radial-gradient(circle at 22% 78%, rgba(255, 255, 255, 0.12), transparent 46%),
+    linear-gradient(180deg, var(--w-sky-top) 0%, var(--w-sky-mid) 52%, var(--w-sky-bottom) 100%);
+  transition: background 0.45s ease;
+}
+
+.world-hero-canvas {
+  position: relative;
+  z-index: 1;
+  display: block;
+  width: 100%;
+  height: 100%;
+  touch-action: pan-y;
+}
+
+/* Minimal translucent game HUD */
+.world-hud-top {
+  position: absolute;
+  top: 20px;
+  left: 24px;
+  right: 24px;
+  z-index: 3;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  pointer-events: none;
+}
+
+.world-hud-brand {
+  pointer-events: auto;
+  max-width: 440px;
+  padding: 10px 16px;
+  border-radius: 14px;
+  background: var(--w-glass);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  border: 1px solid var(--w-border);
+}
+
+.world-hud-title {
+  margin: 0;
+  font-size: clamp(1.15rem, 1.8vw, 1.45rem);
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+  color: var(--w-text);
+}
+
+.world-hud-whisper {
+  margin: 3px 0 0;
+  font-size: 0.78rem;
+  color: var(--w-muted);
+  line-height: 1.4;
+}
+
+.world-hud-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+  pointer-events: auto;
+}
+
+.world-hud-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 7px 13px;
+  border-radius: 999px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--w-text);
+  background: var(--w-glass);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  border: 1px solid var(--w-border);
+  text-decoration: none;
+  cursor: pointer;
+  transition: transform 0.15s ease, background 0.15s ease, border-color 0.15s ease;
+}
+
+.world-hud-btn:hover {
+  transform: translateY(-1px);
+  background: var(--w-glass-strong);
+  border-color: var(--w-accent);
+}
+
+/* Bottom floating landmark game dock */
+.world-hud-dock {
+  position: absolute;
+  left: 50%;
+  bottom: 20px;
+  transform: translateX(-50%);
+  z-index: 3;
+  max-width: calc(100% - 28px);
+  padding: 8px 10px;
+  border-radius: 999px;
+  background: var(--w-glass);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid var(--w-border);
+  box-shadow: 0 12px 32px rgba(12, 34, 40, 0.18);
+}
+
+.world-dock-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.world-dock-list::-webkit-scrollbar {
+  display: none;
+}
+
+.world-dock-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+  padding: 6px 12px;
+  border-radius: 999px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--w-text);
+  font-size: 0.8rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.16s ease, border-color 0.16s ease, transform 0.16s ease;
+}
+
+.world-dock-pill:hover,
+.world-dock-pill.is-active {
+  background: var(--w-glass-strong);
+  border-color: var(--w-accent);
+  transform: translateY(-1px);
+}
+
+.world-dock-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #f2b857;
+  box-shadow: 0 0 0 2px rgba(242, 184, 87, 0.28);
+}
+
+/* Floating arrival card next to landmark */
+.world-arrival-card {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 4;
+  width: 215px;
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: var(--w-glass-strong);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border: 1px solid var(--w-border);
+  box-shadow: 0 14px 32px rgba(10, 24, 32, 0.22);
+}
+
+.world-arrival-title {
+  display: block;
+  font-size: 0.92rem;
+  color: var(--w-text);
+}
+
+.world-arrival-sub {
+  margin: 4px 0 8px;
+  font-size: 0.78rem;
+  color: var(--w-muted);
+  line-height: 1.45;
+}
+
+.world-arrival-link {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 0.78rem;
+  font-weight: 700;
+  background: var(--w-accent);
+  color: #ffffff;
+  text-decoration: none;
+}
+
+.world-fallback-note {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  z-index: 4;
+  margin: 0;
+  padding: 10px 16px;
+  border-radius: 12px;
+  background: var(--w-glass-strong);
+  color: var(--w-text);
+  font-size: 0.85rem;
+}
+
+.world-articles-anchor {
+  scroll-margin-top: 84px;
+}
+
+@media (max-width: 768px) {
+  .world-game-hero {
+    height: calc(100dvh - 56px);
+    min-height: 520px;
+  }
+
+  .world-hud-top {
+    top: 12px;
+    left: 12px;
+    right: 12px;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .world-hud-brand {
+    max-width: 100%;
+    padding: 8px 12px;
+  }
+
+  .world-hud-whisper {
+    font-size: 0.72rem;
+  }
+
+  .world-hud-actions {
+    justify-content: flex-start;
+  }
+
+  .world-hud-btn {
+    padding: 5px 10px;
+    font-size: 0.74rem;
+  }
+
+  .world-hud-dock {
+    bottom: 12px;
+    border-radius: 16px;
+    padding: 6px 8px;
+  }
+
+  .world-dock-pill {
+    padding: 5px 10px;
+    font-size: 0.75rem;
+  }
+}

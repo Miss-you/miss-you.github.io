@@ -36,10 +36,10 @@ function mountWorldHero(): void {
   const canvasMount = stage.querySelector<HTMLElement>('[data-world-canvas]');
   if (!canvasMount) return;
 
-  const tooltip = stage.querySelector<HTMLElement>('[data-world-tooltip]');
-  const tooltipTitle = tooltip?.querySelector<HTMLElement>('[data-tooltip-title]');
-  const tooltipSub = tooltip?.querySelector<HTMLElement>('[data-tooltip-subtitle]');
-  const tooltipLink = tooltip?.querySelector<HTMLAnchorElement>('[data-tooltip-link]');
+  const card = stage.querySelector<HTMLElement>('[data-world-tooltip]');
+  const cardTitle = card?.querySelector<HTMLElement>('[data-tooltip-title]');
+  const cardSub = card?.querySelector<HTMLElement>('[data-tooltip-subtitle]');
+  const cardLink = card?.querySelector<HTMLAnchorElement>('[data-tooltip-link]');
 
   const btnRotate = stage.querySelector<HTMLButtonElement>('[data-world-rotate]');
   const btnPause = stage.querySelector<HTMLButtonElement>('[data-world-pause]');
@@ -54,20 +54,13 @@ function mountWorldHero(): void {
       initialTheme: readCurrentTheme(),
       reducedMotion,
       callbacks: {
-        onLandmarkHover: (landmark, pos) => {
-          updateTooltip(landmark, pos);
+        onLandmarkActive: (landmark, pos, arrived) => {
+          updateArrivalCard(landmark, pos, arrived);
           highlightPill(landmark?.id ?? null);
         },
-        onLandmarkSelect: (landmark) => {
-          if (landmark.external) {
-            window.open(landmark.href, '_blank', 'noopener,noreferrer');
-          } else {
-            window.location.assign(landmark.href);
-          }
-        },
-        onBridgeToggle: (rotated) => {
+        onBridgeToggle: (connected) => {
           if (btnRotate) {
-            btnRotate.setAttribute('aria-pressed', String(rotated));
+            btnRotate.setAttribute('aria-pressed', String(!connected));
           }
         },
       },
@@ -78,29 +71,35 @@ function mountWorldHero(): void {
     return;
   }
 
-  function updateTooltip(landmark: LandmarkConfig | null, pos: { x: number; y: number } | null): void {
-    if (!tooltip || !tooltipTitle || !tooltipSub || !tooltipLink) return;
+  function updateArrivalCard(
+    landmark: LandmarkConfig | null,
+    pos: { x: number; y: number } | null,
+    arrived: boolean
+  ): void {
+    if (!card || !cardTitle || !cardSub || !cardLink) return;
     if (!landmark || !pos) {
-      tooltip.hidden = true;
+      card.hidden = true;
       return;
     }
-    tooltipTitle.textContent = landmark.label;
-    tooltipSub.textContent = landmark.subtitle;
-    tooltipLink.href = landmark.href;
-    tooltipLink.textContent = config?.ui.openLink ?? 'Open';
+    cardTitle.textContent = landmark.label;
+    cardSub.textContent = landmark.subtitle;
+    cardLink.href = landmark.href;
+    cardLink.textContent = config?.ui.openLink ?? 'Enter ↗';
     if (landmark.external) {
-      tooltipLink.target = '_blank';
-      tooltipLink.rel = 'noopener noreferrer';
+      cardLink.target = '_blank';
+      cardLink.rel = 'noopener noreferrer';
     } else {
-      tooltipLink.removeAttribute('target');
-      tooltipLink.removeAttribute('rel');
+      cardLink.removeAttribute('target');
+      cardLink.removeAttribute('rel');
     }
+    card.dataset.arrived = String(arrived);
 
-    const maxX = Math.max(canvasMount!.clientWidth - 210, 12);
-    const clampedX = Math.min(Math.max(pos.x - 95, 12), maxX);
-    const clampedY = Math.max(pos.y - 84, 12);
-    tooltip.style.transform = `translate3d(${clampedX}px, ${clampedY}px, 0)`;
-    tooltip.hidden = false;
+    const maxX = Math.max(canvasMount!.clientWidth - 230, 14);
+    const clampedX = Math.min(Math.max(pos.x + 22, 14), maxX);
+    const maxY = Math.max(canvasMount!.clientHeight - 130, 74);
+    const clampedY = Math.min(Math.max(pos.y - 68, 74), maxY);
+    card.style.transform = `translate3d(${clampedX}px, ${clampedY}px, 0)`;
+    card.hidden = false;
   }
 
   function highlightPill(activeId: string | null): void {
@@ -110,12 +109,14 @@ function mountWorldHero(): void {
     }
   }
 
-  // Wire quick-jump pills so hovering a pill also highlights the 3D landmark
-  const pills = stage.querySelectorAll<HTMLElement>('[data-landmark-pill]');
+  // Clicking a dock pill walks the traveler to that landmark in 3D (double-click or Enter card navigates)
+  const pills = stage.querySelectorAll<HTMLButtonElement>('[data-landmark-pill]');
   for (const pill of pills) {
-    const id = pill.dataset.landmarkPill ?? null;
-    pill.addEventListener('mouseenter', () => controller.focusLandmark(id));
-    pill.addEventListener('mouseleave', () => controller.focusLandmark(null));
+    const id = pill.dataset.landmarkPill;
+    if (!id) continue;
+    pill.addEventListener('click', () => {
+      controller.walkToLandmark(id, true);
+    });
   }
 
   if (btnRotate) {
@@ -136,6 +137,23 @@ function mountWorldHero(): void {
     });
   }
 
+  // Keyboard game controls: Left/Right or A/D to walk between landmarks, Space/R to spin wheel, Enter to open
+  const handleKeyDown = (event: KeyboardEvent) => {
+    const tag = (event.target as HTMLElement | null)?.tagName;
+    if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+    if (event.key === 'ArrowRight' || event.key === 'd' || event.key === 'D') {
+      controller.stepLandmark(1);
+    } else if (event.key === 'ArrowLeft' || event.key === 'a' || event.key === 'A') {
+      controller.stepLandmark(-1);
+    } else if (event.key === 'r' || event.key === 'R') {
+      controller.toggleBridge();
+    } else if (event.key === 'Enter' && document.activeElement === document.body) {
+      const active = controller.getActiveLandmark();
+      if (active) window.location.assign(active.href);
+    }
+  };
+  window.addEventListener('keydown', handleKeyDown);
+
   // Sync with site-wide Light/Dark toggle
   const syncTheme = () => controller.setTheme(readCurrentTheme());
   const observer = new MutationObserver(syncTheme);
@@ -145,6 +163,7 @@ function mountWorldHero(): void {
   }
 
   window.addEventListener('pagehide', () => {
+    window.removeEventListener('keydown', handleKeyDown);
     observer.disconnect();
     controller.dispose();
   });

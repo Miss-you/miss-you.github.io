@@ -1,13 +1,16 @@
 import * as THREE from 'three';
 import { buildMonumentScene, type MonumentSceneRefs } from './geometry';
+import { createWorldGraph, findNodePath, type WorldGraph } from './graph';
 import { DAY_PALETTE, NIGHT_PALETTE, getPalette } from './palette';
-import { createClosedWalkPath, type ClosedWalkPath } from './path';
-import type { LandmarkConfig, ThemeMode } from './types';
+import type { LandmarkConfig, ThemeMode, Vec3 } from './types';
 
 export interface WorldHeroCallbacks {
-  onLandmarkHover?: (landmark: LandmarkConfig | null, screenPos: { x: number; y: number } | null) => void;
-  onLandmarkSelect?: (landmark: LandmarkConfig) => void;
-  onBridgeToggle?: (rotated: boolean) => void;
+  onLandmarkActive?: (
+    landmark: LandmarkConfig | null,
+    screenPos: { x: number; y: number } | null,
+    arrived: boolean
+  ) => void;
+  onBridgeToggle?: (connected: boolean) => void;
 }
 
 export interface WorldHeroOptions {
@@ -37,8 +40,9 @@ export class WorldHeroController {
   private readonly scene: THREE.Scene;
   private readonly camera: THREE.OrthographicCamera;
   private readonly refs: MonumentSceneRefs;
-  private readonly walkPath: ClosedWalkPath;
+  private readonly graph: WorldGraph;
   private readonly landmarkMap: Map<string, LandmarkConfig>;
+  private readonly landmarkOrder: string[];
   private readonly callbacks: WorldHeroCallbacks;
 
   private readonly raycaster = new THREE.Raycaster();
@@ -46,6 +50,9 @@ export class WorldHeroController {
   private readonly scratchDay = new THREE.Color();
   private readonly scratchNight = new THREE.Color();
   private readonly scratchProj = new THREE.Vector3();
+
+  private readonly rippleMesh: THREE.Mesh;
+  private rippleLife = 0;
 
   private rafId = 0;
   private lastTimestamp = 0;
@@ -60,13 +67,28 @@ export class WorldHeroController {
   private targetNightMix: number;
   private currentNightMix: number;
 
-  private bridgeRotated = false;
+  // Bridge starts connected (0 rad) or rotated away (PI/2 rad); start connected so user can walk everywhere or toggle it
+  private bridgeConnected = true;
   private targetBridgeAngle = 0;
   private currentBridgeAngle = 0;
   private wheelAngle = 0;
 
+  // Traveler graph navigation state
+  private currentNodeId = 'archives';
+  private walkQueue: string[] = [];
+  private segmentFrom: Vec3 = { x: 0.25, y: 3.14, z: 0.25 };
+  private segmentTo: Vec3 = { x: 0.25, y: 3.14, z: 0.25 };
+  private segmentProgress = 1;
+  private segmentDuration = 0.001;
+  private travelerYaw = 0;
+  private walkStepPhase = 0;
+  private pendingLandmarkAfterBridge: string | null = null;
+  private activeLandmarkId: string | null = 'archives';
   private hoveredLandmarkId: string | null = null;
   private pointerHoveringWheel = false;
+  private idleTimer = 0;
+  private userInteracted = false;
+
   private cameraSwayTargetX = 0;
   private cameraSwayTargetY = 0;
   private cameraSwayX = 0;
@@ -83,6 +105,8 @@ export class WorldHeroController {
     this.currentNightMix = this.targetNightMix;
 
     this.landmarkMap = new Map(options.landmarks.map((item) => [item.id, item]));
+    this.landmarkOrder = options.landmarks.map((item) => item.id);
+    this.graph = createWorldGraph();
 
     const compact = window.innerWidth < 768;
     const width = Math.max(this.container.clientWidth, 300);
@@ -105,7 +129,7 @@ export class WorldHeroController {
 
     this.scene = new THREE.Scene();
 
-    const frustum = compact ? 13.0 : 12.2;
+    const frustum = compact ? 12.6 : 11.4;
     const aspect = width / height;
     this.camera = new THREE.OrthographicCamera(
       (-frustum * aspect) / 2,
@@ -116,15 +140,31 @@ export class WorldHeroController {
       80
     );
     this.camera.position.set(14.5, 11.4, 14.5);
-    this.camera.lookAt(compact ? 0.35 : -0.55, 2.75, compact ? 0.15 : 0.45);
+    this.camera.lookAt(0.35, 2.7, 0.15);
 
     this.refs = buildMonumentScene(getPalette(options.initialTheme), compact);
     this.scene.add(this.refs.root);
 
-    this.walkPath = createClosedWalkPath(this.refs.waypoints, 1.35);
+    // Tap ripple ring (Monument Valley click feedback)
+    const rippleGeo = new THREE.RingGeometry(0.18, 0.28, 24);
+    const rippleMat = new THREE.MeshBasicMaterial({
+      color: '#ffffff',
+      transparent: true,
+      opacity: 0,
+      side: THREE.DoubleSide,
+    });
+    this.refs.disposables.push(rippleGeo, rippleMat);
+    this.rippleMesh = new THREE.Mesh(rippleGeo, rippleMat);
+    this.rippleMesh.rotation.x = -Math.PI / 2;
+    this.rippleMesh.visible = false;
+    this.refs.root.add(this.rippleMesh);
+
+    const startPos = this.graph.nodes[this.currentNodeId].pos;
+    this.segmentFrom = { ...startPos };
+    this.segmentTo = { ...startPos };
+    this.refs.traveler.root.position.set(startPos.x, startPos.y, startPos.z);
 
     this.applyThemeMix(this.currentNightMix);
-    this.updateTraveler(0);
     this.bindEvents();
     this.renderFrame();
     this.syncLoopState();
@@ -144,14 +184,19 @@ export class WorldHeroController {
     this.syncLoopState();
   }
 
-  public isMotionPaused(): boolean {
-    return this.userPaused || this.reducedMotion;
-  }
-
   public toggleBridge(): void {
-    this.bridgeRotated = !this.bridgeRotated;
-    this.targetBridgeAngle = this.bridgeRotated ? Math.PI / 2 : 0;
-    this.callbacks.onBridgeToggle?.(this.bridgeRotated);
+    this.userInteracted = true;
+    this.bridgeConnected = !this.bridgeConnected;
+    this.targetBridgeAngle = this.bridgeConnected ? 0 : Math.PI / 2;
+    this.callbacks.onBridgeToggle?.(this.bridgeConnected);
+
+    // If traveler was standing on the bridge and user turns it, keep it safe on courtyard
+    if (!this.bridgeConnected && this.currentNodeId === 'lab') {
+      this.currentNodeId = 'archives';
+      const safe = this.graph.nodes.archives.pos;
+      this.refs.traveler.root.position.set(safe.x, safe.y, safe.z);
+    }
+
     if (this.isPaused()) {
       this.currentBridgeAngle = this.targetBridgeAngle;
       this.refs.bridgePivot.rotation.y = this.currentBridgeAngle;
@@ -160,18 +205,65 @@ export class WorldHeroController {
     }
   }
 
-  public focusLandmark(id: string | null): void {
-    this.hoveredLandmarkId = id;
-    if (!id) {
-      this.callbacks.onLandmarkHover?.(null, null);
+  public isBridgeConnected(): boolean {
+    return this.bridgeConnected;
+  }
+
+  public walkToLandmark(landmarkId: string, fromUser = true): void {
+    if (!this.graph.nodes[landmarkId]) return;
+    if (fromUser) {
+      this.userInteracted = true;
+      this.idleTimer = 0;
+      const targetPos = this.graph.nodes[landmarkId].pos;
+      this.triggerRipple(targetPos);
+    }
+
+    // Try finding a path with current bridge state
+    let path = findNodePath(this.graph, this.currentNodeId, landmarkId, this.bridgeConnected);
+
+    // If blocked only because the rotatable bridge is turned away, auto-rotate bridge first!
+    if (!path && !this.bridgeConnected) {
+      this.bridgeConnected = true;
+      this.targetBridgeAngle = 0;
+      this.callbacks.onBridgeToggle?.(true);
+      this.pendingLandmarkAfterBridge = landmarkId;
       return;
     }
-    const config = this.landmarkMap.get(id);
-    const ref = this.refs.landmarks.find((item) => item.id === id);
-    if (config && ref) {
-      const pos = this.projectAnchor(ref.worldAnchor);
-      this.callbacks.onLandmarkHover?.(config, pos);
+
+    if (!path || path.length === 0) return;
+
+    this.activeLandmarkId = landmarkId;
+    if (path.length === 1) {
+      this.emitLandmarkCard(landmarkId, true);
+      return;
     }
+
+    // Queue nodes after current node
+    this.walkQueue = path.slice(1);
+    this.advanceNextSegment();
+    this.emitLandmarkCard(landmarkId, false);
+
+    if (this.isPaused()) {
+      // Reduced motion: snap directly to destination
+      const dest = this.graph.nodes[landmarkId].pos;
+      this.currentNodeId = landmarkId;
+      this.walkQueue = [];
+      this.segmentProgress = 1;
+      this.refs.traveler.root.position.set(dest.x, dest.y, dest.z);
+      this.emitLandmarkCard(landmarkId, true);
+      this.renderFrame();
+    }
+  }
+
+  public stepLandmark(delta: number): void {
+    if (this.landmarkOrder.length === 0) return;
+    const currentIdx = this.activeLandmarkId ? this.landmarkOrder.indexOf(this.activeLandmarkId) : 0;
+    const nextIdx = (currentIdx + delta + this.landmarkOrder.length) % this.landmarkOrder.length;
+    this.walkToLandmark(this.landmarkOrder[nextIdx], true);
+  }
+
+  public getActiveLandmark(): LandmarkConfig | null {
+    return this.activeLandmarkId ? this.landmarkMap.get(this.activeLandmarkId) ?? null : null;
   }
 
   public dispose(): void {
@@ -194,6 +286,40 @@ export class WorldHeroController {
     }
     this.renderer.dispose();
     canvas.remove();
+  }
+
+  private triggerRipple(pos: Vec3): void {
+    this.rippleMesh.position.set(pos.x, pos.y + 0.1, pos.z);
+    this.rippleMesh.scale.setScalar(0.5);
+    this.rippleMesh.visible = true;
+    this.rippleLife = 1.0;
+  }
+
+  private advanceNextSegment(): void {
+    const nextId = this.walkQueue[0];
+    if (!nextId) return;
+    const curPos = this.refs.traveler.root.position;
+    const targetPos = this.graph.nodes[nextId].pos;
+    this.segmentFrom = { x: curPos.x, y: curPos.y, z: curPos.z };
+    this.segmentTo = { ...targetPos };
+    const dist = Math.hypot(
+      targetPos.x - curPos.x,
+      targetPos.y - curPos.y,
+      targetPos.z - curPos.z
+    );
+    this.segmentDuration = Math.max(dist / 2.35, 0.18);
+    this.segmentProgress = 0;
+    this.travelerYaw = Math.atan2(targetPos.x - curPos.x, targetPos.z - curPos.z);
+  }
+
+  private emitLandmarkCard(id: string | null, arrived: boolean): void {
+    if (!id) {
+      this.callbacks.onLandmarkActive?.(null, null, false);
+      return;
+    }
+    const config = this.landmarkMap.get(id) ?? null;
+    const ref = this.refs.landmarks.find((lm) => lm.id === id);
+    this.callbacks.onLandmarkActive?.(config, ref ? this.projectAnchor(ref.worldAnchor) : null, arrived);
   }
 
   private isPaused(): boolean {
@@ -249,7 +375,7 @@ export class WorldHeroController {
     const width = Math.max(this.container.clientWidth, 300);
     const height = Math.max(this.container.clientHeight, 300);
     const compact = window.innerWidth < 768;
-    const frustum = compact ? 13.0 : 12.2;
+    const frustum = compact ? 12.6 : 11.4;
     const aspect = width / height;
 
     this.camera.left = (-frustum * aspect) / 2;
@@ -270,9 +396,8 @@ export class WorldHeroController {
     const nx = ((event.clientX - rect.left) / rect.width) * 2 - 1;
     const ny = -((event.clientY - rect.top) / rect.height) * 2 + 1;
     this.pointer.set(nx, ny);
-    this.cameraSwayTargetX = nx * 0.45;
-    this.cameraSwayTargetY = ny * 0.28;
-
+    this.cameraSwayTargetX = nx * 0.42;
+    this.cameraSwayTargetY = ny * 0.25;
     this.updateHoverState();
   };
 
@@ -281,11 +406,8 @@ export class WorldHeroController {
     this.cameraSwayTargetX = 0;
     this.cameraSwayTargetY = 0;
     this.pointerHoveringWheel = false;
+    this.hoveredLandmarkId = null;
     this.renderer.domElement.style.cursor = 'default';
-    if (this.hoveredLandmarkId !== null) {
-      this.hoveredLandmarkId = null;
-      this.callbacks.onLandmarkHover?.(null, null);
-    }
   };
 
   private readonly handleClick = (): void => {
@@ -295,10 +417,7 @@ export class WorldHeroController {
       return;
     }
     if (this.hoveredLandmarkId) {
-      const config = this.landmarkMap.get(this.hoveredLandmarkId);
-      if (config) {
-        this.callbacks.onLandmarkSelect?.(config);
-      }
+      this.walkToLandmark(this.hoveredLandmarkId, true);
     }
   };
 
@@ -324,18 +443,8 @@ export class WorldHeroController {
     }
 
     this.pointerHoveringWheel = nextWheel;
+    this.hoveredLandmarkId = nextLandmark;
     this.renderer.domElement.style.cursor = nextWheel || nextLandmark ? 'pointer' : 'default';
-
-    if (nextLandmark !== this.hoveredLandmarkId) {
-      this.hoveredLandmarkId = nextLandmark;
-      if (nextLandmark) {
-        const config = this.landmarkMap.get(nextLandmark) ?? null;
-        const ref = this.refs.landmarks.find((lm) => lm.id === nextLandmark);
-        this.callbacks.onLandmarkHover?.(config, ref ? this.projectAnchor(ref.worldAnchor) : null);
-      } else {
-        this.callbacks.onLandmarkHover?.(null, null);
-      }
-    }
   }
 
   private projectAnchor(anchor: THREE.Vector3): { x: number; y: number } {
@@ -362,32 +471,39 @@ export class WorldHeroController {
 
     // Smooth rotatable bridge + pink wheel spin
     const bridgeDelta = this.targetBridgeAngle - this.currentBridgeAngle;
-    if (Math.abs(bridgeDelta) > 0.0005) {
-      const step = bridgeDelta * Math.min(dt * 5.2, 1);
+    if (Math.abs(bridgeDelta) > 0.002) {
+      const step = bridgeDelta * Math.min(dt * 5.8, 1);
       this.currentBridgeAngle += step;
       this.wheelAngle += step * 2.0;
       this.refs.bridgePivot.rotation.y = this.currentBridgeAngle;
       this.refs.wheelPivot.rotation.z = this.wheelAngle;
+    } else if (this.pendingLandmarkAfterBridge) {
+      const next = this.pendingLandmarkAfterBridge;
+      this.pendingLandmarkAfterBridge = null;
+      this.walkToLandmark(next, false);
     }
 
     // Subtle isometric camera breathing + pointer parallax
     this.cameraSwayX += (this.cameraSwayTargetX - this.cameraSwayX) * Math.min(dt * 3.5, 1);
     this.cameraSwayY += (this.cameraSwayTargetY - this.cameraSwayY) * Math.min(dt * 3.5, 1);
-    const breath = Math.sin(this.elapsed * 0.45) * 0.22;
-    const compact = window.innerWidth < 768;
+    const breath = Math.sin(this.elapsed * 0.45) * 0.2;
     this.camera.position.set(
       14.5 + this.cameraSwayX + breath,
       11.4 + this.cameraSwayY,
       14.5 - this.cameraSwayX - breath * 0.5
     );
-    this.camera.lookAt(compact ? 0.35 : -0.55, 2.75, compact ? 0.15 : 0.45);
+    this.camera.lookAt(0.35, 2.7, 0.15);
 
-    // Update walking traveler
-    this.updateTraveler(this.elapsed);
+    // Update playable traveler movement along graph
+    this.updateTraveler(dt);
 
-    // Gentle bobbing lilies
-    for (const lily of this.refs.lilies) {
-      lily.group.position.y = lily.baseY + Math.sin(this.elapsed * 1.15 + lily.phase) * 0.018;
+    // Ripple animation
+    if (this.rippleLife > 0) {
+      this.rippleLife = Math.max(0, this.rippleLife - dt * 1.9);
+      const scale = 0.5 + (1 - this.rippleLife) * 2.6;
+      this.rippleMesh.scale.setScalar(scale);
+      (this.rippleMesh.material as THREE.MeshBasicMaterial).opacity = this.rippleLife * 0.75;
+      if (this.rippleLife === 0) this.rippleMesh.visible = false;
     }
 
     // Soft drifting clouds
@@ -397,17 +513,14 @@ export class WorldHeroController {
       cloud.sprite.position.y = cloud.baseY + Math.cos(this.elapsed * cloud.speed * 0.8 + cloud.phase) * 0.14;
     }
 
-    // Gentle landmark plate pulse
+    // Landmark plate pulse
     for (let i = 0; i < this.refs.landmarks.length; i += 1) {
       const lm = this.refs.landmarks[i];
-      const isHovered = lm.id === this.hoveredLandmarkId;
-      const pulse = 1 + Math.sin(this.elapsed * 2.4 + i) * 0.08 + (isHovered ? 0.24 : 0);
+      const highlighted = lm.id === this.hoveredLandmarkId || lm.id === this.activeLandmarkId;
+      const pulse = 1 + Math.sin(this.elapsed * 2.6 + i) * 0.08 + (highlighted ? 0.24 : 0);
       lm.ring.scale.setScalar(pulse);
-      (lm.ring.material as THREE.MeshBasicMaterial).opacity = isHovered ? 0.98 : 0.42 + this.currentNightMix * 0.25;
+      (lm.ring.material as THREE.MeshBasicMaterial).opacity = highlighted ? 0.96 : 0.42 + this.currentNightMix * 0.25;
     }
-
-    // Subtle sparkle shimmer
-    this.refs.sparkleMat.opacity = 0.48 + Math.sin(this.elapsed * 2.1) * 0.22;
 
     this.renderFrame();
     if (!this.isPaused()) {
@@ -417,21 +530,56 @@ export class WorldHeroController {
     }
   };
 
-  private updateTraveler(timeSeconds: number): void {
-    const sample = this.walkPath.sample(timeSeconds);
+  private updateTraveler(dt: number): void {
     const { root, body, leftLeg, rightLeg } = this.refs.traveler;
-    root.position.set(sample.pos.x, sample.pos.y, sample.pos.z);
-    root.rotation.y = sample.yaw;
 
-    if (sample.walking) {
-      const swing = Math.sin(sample.stepPhase) * 0.45;
+    if (this.walkQueue.length > 0) {
+      this.segmentProgress = Math.min(1, this.segmentProgress + dt / this.segmentDuration);
+      const t = this.segmentProgress;
+      root.position.set(
+        this.segmentFrom.x + (this.segmentTo.x - this.segmentFrom.x) * t,
+        this.segmentFrom.y + (this.segmentTo.y - this.segmentFrom.y) * t,
+        this.segmentFrom.z + (this.segmentTo.z - this.segmentFrom.z) * t
+      );
+      root.rotation.y = this.travelerYaw;
+
+      this.walkStepPhase += dt * 11.5;
+      const swing = Math.sin(this.walkStepPhase) * 0.48;
       leftLeg.rotation.x = swing;
       rightLeg.rotation.x = -swing;
-      body.position.y = Math.abs(Math.sin(sample.stepPhase)) * 0.045;
-    } else {
-      leftLeg.rotation.x *= 0.8;
-      rightLeg.rotation.x *= 0.8;
-      body.position.y = Math.sin(timeSeconds * 2.2) * 0.012;
+      body.position.y = Math.abs(Math.sin(this.walkStepPhase)) * 0.05;
+
+      if (this.segmentProgress >= 1) {
+        const arrivedNode = this.walkQueue.shift()!;
+        this.currentNodeId = arrivedNode;
+        if (this.walkQueue.length > 0) {
+          this.advanceNextSegment();
+        } else if (this.graph.nodes[arrivedNode]?.landmarkId) {
+          this.emitLandmarkCard(arrivedNode, true);
+        }
+      }
+      return;
+    }
+
+    // Idle gentle breathing
+    leftLeg.rotation.x *= 0.82;
+    rightLeg.rotation.x *= 0.82;
+    body.position.y = Math.sin(this.elapsed * 2.3) * 0.014;
+
+    // Autonomous ambient wandering when user hasn't clicked recently
+    this.idleTimer += dt;
+    const waitLimit = this.userInteracted ? 7.5 : 3.2;
+    if (this.idleTimer >= waitLimit) {
+      this.idleTimer = 0;
+      const candidates = this.landmarkOrder.filter((id) => {
+        if (id === this.currentNodeId) return false;
+        if (!this.bridgeConnected && (id === 'lab' || id === 'tools')) return false;
+        return true;
+      });
+      if (candidates.length > 0) {
+        const pick = candidates[Math.floor(Math.random() * candidates.length)];
+        this.walkToLandmark(pick, false);
+      }
     }
   }
 
@@ -441,21 +589,16 @@ export class WorldHeroController {
     lerpColorUniform(stoneU.uLightColor.value, DAY_PALETTE.stoneLight, NIGHT_PALETTE.stoneLight, nightMix, this.scratchDay, this.scratchNight);
     lerpColorUniform(stoneU.uShadowColor.value, DAY_PALETTE.stoneShadow, NIGHT_PALETTE.stoneShadow, nightMix, this.scratchDay, this.scratchNight);
     lerpColorUniform(stoneU.uDeepColor.value, DAY_PALETTE.stoneDeep, NIGHT_PALETTE.stoneDeep, nightMix, this.scratchDay, this.scratchNight);
-    lerpColorUniform(stoneU.uWaterTint.value, DAY_PALETTE.water, NIGHT_PALETTE.water, nightMix, this.scratchDay, this.scratchNight);
+    lerpColorUniform(stoneU.uMistColor.value, DAY_PALETTE.skyMist, NIGHT_PALETTE.skyMist, nightMix, this.scratchDay, this.scratchNight);
 
     const accentU = this.refs.accentMat.uniforms;
     lerpColorUniform(accentU.uTopColor.value, DAY_PALETTE.accentTop, NIGHT_PALETTE.accentTop, nightMix, this.scratchDay, this.scratchNight);
     lerpColorUniform(accentU.uLightColor.value, DAY_PALETTE.accentLight, NIGHT_PALETTE.accentLight, nightMix, this.scratchDay, this.scratchNight);
     lerpColorUniform(accentU.uShadowColor.value, DAY_PALETTE.accentShadow, NIGHT_PALETTE.accentShadow, nightMix, this.scratchDay, this.scratchNight);
     lerpColorUniform(accentU.uDeepColor.value, DAY_PALETTE.stoneDeep, NIGHT_PALETTE.stoneDeep, nightMix, this.scratchDay, this.scratchNight);
-    lerpColorUniform(accentU.uWaterTint.value, DAY_PALETTE.water, NIGHT_PALETTE.water, nightMix, this.scratchDay, this.scratchNight);
+    lerpColorUniform(accentU.uMistColor.value, DAY_PALETTE.skyMist, NIGHT_PALETTE.skyMist, nightMix, this.scratchDay, this.scratchNight);
 
     lerpColorUniform(this.refs.windowMat.color, DAY_PALETTE.windowColor, NIGHT_PALETTE.windowColor, nightMix, this.scratchDay, this.scratchNight);
-    lerpColorUniform(this.refs.waterMat.color, DAY_PALETTE.water, NIGHT_PALETTE.water, nightMix, this.scratchDay, this.scratchNight);
-    lerpColorUniform(this.refs.reflectionMat.color, DAY_PALETTE.waterReflection, NIGHT_PALETTE.waterReflection, nightMix, this.scratchDay, this.scratchNight);
-    lerpColorUniform(this.refs.lilyMat.color, DAY_PALETTE.lilyPad, NIGHT_PALETTE.lilyPad, nightMix, this.scratchDay, this.scratchNight);
-    lerpColorUniform(this.refs.lotusMat.color, DAY_PALETTE.lotus, NIGHT_PALETTE.lotus, nightMix, this.scratchDay, this.scratchNight);
-    lerpColorUniform(this.refs.sparkleMat.color, DAY_PALETTE.sparkle, NIGHT_PALETTE.sparkle, nightMix, this.scratchDay, this.scratchNight);
     lerpColorUniform(this.refs.cloudMat.color, DAY_PALETTE.cloud, NIGHT_PALETTE.cloud, nightMix, this.scratchDay, this.scratchNight);
     this.refs.cloudMat.opacity =
       DAY_PALETTE.cloudOpacity + (NIGHT_PALETTE.cloudOpacity - DAY_PALETTE.cloudOpacity) * nightMix;

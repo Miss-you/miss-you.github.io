@@ -1,67 +1,83 @@
-{{- $params := site.Params.homeInfoParams -}}
-{{- if $params }}
-<section class="ydd-hero">
-  <div class="ydd-hero__text">
-    {{ with $params.Eyebrow }}<p class="hero-eyebrow">{{ . }}</p>{{ end }}
-    {{ with $params.Title }}<h1>{{ . | markdownify }}</h1>{{ end }}
-    {{ with $params.Subtitle }}<p class="hero-subtitle">{{ . }}</p>{{ end }}
-    {{ with $params.Description }}<p class="hero-description">{{ . | markdownify }}</p>{{ end }}
+{{- $en := eq .Lang "en" -}}
+{{- $landmarks := cond $en
+  (slice
+    (dict "id" "kb" "label" "Knowledge Spire" "subtitle" "Curated engineering notes & guides" "href" ("/en/kb/" | relURL))
+    (dict "id" "archives" "label" "Citadel Square" "subtitle" "All essays & engineering logs" "href" ("/en/archives/" | relURL))
+    (dict "id" "lab" "label" "Rotating Bridge" "subtitle" "Interactive 3D & visual experiments" "href" ("/en/lab/" | relURL))
+    (dict "id" "tools" "label" "East Workshop" "subtitle" "Local-first browser utilities" "href" ("/en/tools/" | relURL))
+    (dict "id" "stories" "label" "Sky Pavilion" "subtitle" "1001 Nights illustrated short stories" "href" ("/en/stories/" | relURL))
+  )
+  (slice
+    (dict "id" "kb" "label" "尖顶高塔 · 知识库" "subtitle" "沉淀下来的工程方法与笔记" "href" ("/kb/" | relURL))
+    (dict "id" "archives" "label" "主殿广场 · 归档" "subtitle" "全部技术文章与实践手记" "href" ("/archives/" | relURL))
+    (dict "id" "lab" "label" "旋转机关桥 · 实验室" "subtitle" "可交互的 3D 与可视化实验" "href" ("/lab/" | relURL))
+    (dict "id" "tools" "label" "拱门工坊 · 工具箱" "subtitle" "离线本地运行的实用小工具" "href" ("/tools/" | relURL))
+    (dict "id" "stories" "label" "浮空凉亭 · 一千零一夜" "subtitle" "带黑白插画的短篇故事集" "href" ("/stories/" | relURL))
+  )
+-}}
+{{- $worldConfig := dict
+  "lang" .Lang
+  "landmarks" $landmarks
+  "ui" (dict
+    "rotateBridge" (cond $en "Rotate Bridge" "旋转机关桥")
+    "pauseMotion" (cond $en "Pause" "暂停")
+    "resumeMotion" (cond $en "Resume" "继续")
+    "openLink" (cond $en "Enter ↗" "进入栏目 ↗")
+    "hint" (cond $en "Click glowing plates to walk · Spin the pink wheel" "点击发光地砖带小人前往 · 转动粉色转盘接通机关桥")
+    "fallbackNotice" (cond $en "WebGL unavailable — use the landmark bar below to explore." "当前设备不支持 WebGL，可直接点击下方地标导航。")
+  )
+-}}
+<section class="world-game-hero" data-world-hero data-world-state="loading" aria-label="{{ cond $en "Yousa's World Interactive 3D Homepage" "Yousa's World 游戏化 3D 首页" }}">
+  <div class="world-game-stage" data-world-canvas>
+    <div class="world-game-backdrop" aria-hidden="true"></div>
 
-    {{ with $params.Highlights }}
-    <ul class="hero-highlights">
-      {{ range . }}
-      <li>
-        {{ with .label }}<span>{{ . }}</span>{{ end }}
-        {{ with .detail }}<p>{{ . }}</p>{{ end }}
-      </li>
-      {{ end }}
-    </ul>
-    {{ end }}
-
-    {{ with $params.Buttons }}
-    <div class="cursor-actions">
-      {{ range . }}
-      <a class="cursor-btn{{ if or (eq .variant "ghost") (eq .variant "secondary") }} cursor-btn--ghost{{ end }}"
-        href="{{ .href }}"
-        {{ if .external }}target="_blank" rel="noopener"{{ end }}>
-        {{ .text }}
-      </a>
-      {{ end }}
+    <div class="world-arrival-card" data-world-tooltip hidden role="status" aria-live="polite">
+      <strong class="world-arrival-title" data-tooltip-title></strong>
+      <p class="world-arrival-sub" data-tooltip-subtitle></p>
+      <a class="world-arrival-link" data-tooltip-link href="#"></a>
     </div>
-    {{ end }}
+
+    <p class="world-fallback-note" data-world-fallback hidden></p>
   </div>
-  {{ with $params.Spotlight }}
-  <div class="ydd-hero__card">
-    {{ with .tag }}<span class="tag-pill">{{ . }}</span>{{ end }}
-    {{ with .title }}<h3>{{ . }}</h3>{{ end }}
-    {{ with .description }}<p>{{ . }}</p>{{ end }}
-    {{ with .items }}
-    <ul class="spotlight-stack">
-      {{ range . }}
-      <li>{{ . }}</li>
-      {{ end }}
+
+  <div class="world-hud-top">
+    <div class="world-hud-brand">
+      <h1 class="world-hud-title">Yousa's World</h1>
+      <p class="world-hud-whisper">
+        {{ cond $en
+          "Click any glowing tile to guide the traveler · Spin the pink wheel · Arrow keys supported"
+          "点击发光地砖引导小人行走 · 转动粉色转盘接通机关桥 · 支持方向键"
+        }}
+      </p>
+    </div>
+
+    <div class="world-hud-actions">
+      <button type="button" class="world-hud-btn" data-world-rotate aria-pressed="false">
+        {{ cond $en "Rotate Bridge ↻" "旋转机关桥 ↻" }}
+      </button>
+      <button type="button" class="world-hud-btn" data-world-pause aria-pressed="false">
+        {{ cond $en "Pause" "暂停" }}
+      </button>
+      <a class="world-hud-btn world-hud-btn--scroll" href="#home-articles">
+        {{ cond $en "Articles ↓" "文章列表 ↓" }}
+      </a>
+    </div>
+  </div>
+
+  <nav class="world-hud-dock" aria-label="{{ cond $en "World Landmarks" "世界地标导航" }}">
+    <ul class="world-dock-list">
+      {{- range $landmarks }}
+      <li>
+        <button type="button" class="world-dock-pill" data-landmark-pill="{{ .id }}">
+          <span class="world-dock-dot" aria-hidden="true"></span>
+          <span>{{ .label }}</span>
+        </button>
+        <noscript><a href="{{ .href }}">{{ .label }}</a></noscript>
+      </li>
+      {{- end }}
     </ul>
-    {{ end }}
-  </div>
-  {{ end }}
+  </nav>
 </section>
 
-{{ with $params.Tiles }}
-<section class="ydd-grid">
-  {{ range . }}
-  <article class="ydd-tile">
-    {{ with .tag }}<span class="tag-pill">{{ . }}</span>{{ end }}
-    {{ with .title }}<h3>{{ . }}</h3>{{ end }}
-    {{ with .description }}<p>{{ . }}</p>{{ end }}
-    {{ with .bullets }}
-    <ul>
-      {{ range . }}
-      <li>{{ . }}</li>
-      {{ end }}
-    </ul>
-    {{ end }}
-  </article>
-  {{ end }}
-</section>
-{{ end }}
-{{- end -}}
+<div id="home-articles" class="world-articles-anchor" aria-hidden="true"></div>
+<script type="application/json" id="world-hero-config">{{ $worldConfig | jsonify | safeJS }}</script>
