@@ -154,7 +154,9 @@ class CheckSeoSyntheticFixturesTest(unittest.TestCase):
             _write_page(
                 root,
                 "stories/default-zh/index.html",
-                _valid_page(description="面向 AI 协作编程的实践手记"),
+                _valid_page(
+                    description="明确自己要什么，通过行动认识自己的优势，在真实需求中积累能力，再借助合适的杠杆放大成果，同时维持能够长期投入的生活。"
+                ),
             )
             _write_page(
                 root,
