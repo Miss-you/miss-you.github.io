@@ -217,8 +217,8 @@ export function sampleChapterPalette(
   chapterSpan = 20
 ): ChapterPaletteSample {
   const chapters = mode === 'dark' ? NIGHT_CHAPTERS : DAY_CHAPTERS;
-  const span = Math.max(chapterSpan, 1);
-  const clampedAlt = Math.max(altitude, 0);
+  const span = Number.isFinite(chapterSpan) ? Math.max(chapterSpan, 1) : 20;
+  const clampedAlt = Number.isFinite(altitude) ? Math.max(altitude, 0) : 0;
   const progress = clampedAlt / span;
   const idx = Math.floor(progress) % chapters.length;
   const nextIdx = (idx + 1) % chapters.length;

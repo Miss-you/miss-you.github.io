@@ -953,7 +953,6 @@ export class WorldHeroController {
       key:
         | 'skyTop'
         | 'skyBottom'
-        | 'skyMist'
         | 'stoneTop'
         | 'stoneLight'
         | 'stoneShadow'
@@ -991,9 +990,9 @@ export class WorldHeroController {
     blend(accentU.uTopColor.value, 'accentTop');
     blend(accentU.uLightColor.value, 'accentLight');
     blend(accentU.uShadowColor.value, 'accentShadow');
-    blend(accentU.uDeepColor.value, 'stoneDeep');
-    blend(accentU.uMistTopColor.value, 'skyTop');
-    blend(accentU.uMistBottomColor.value, 'skyBottom');
+    accentU.uDeepColor.value.copy(stoneU.uDeepColor.value);
+    accentU.uMistTopColor.value.copy(stoneU.uMistTopColor.value);
+    accentU.uMistBottomColor.value.copy(stoneU.uMistBottomColor.value);
 
     blend(this.windowMat.color, 'windowColor');
     blend(this.cloudMat.color, 'cloud');
