@@ -129,7 +129,8 @@ export class WorldHeroController {
 
     this.scene = new THREE.Scene();
 
-    const frustum = compact ? 12.6 : 11.4;
+    const portrait = height > width;
+    const frustum = portrait ? 16.4 : compact ? 13.0 : 11.4;
     const aspect = width / height;
     this.camera = new THREE.OrthographicCamera(
       (-frustum * aspect) / 2,
@@ -140,7 +141,7 @@ export class WorldHeroController {
       80
     );
     this.camera.position.set(14.5, 11.4, 14.5);
-    this.camera.lookAt(0.35, 2.7, 0.15);
+    this.camera.lookAt(0.35, portrait ? 3.2 : 2.7, 0.15);
 
     this.refs = buildMonumentScene(getPalette(options.initialTheme), compact);
     this.scene.add(this.refs.root);
@@ -375,7 +376,8 @@ export class WorldHeroController {
     const width = Math.max(this.container.clientWidth, 300);
     const height = Math.max(this.container.clientHeight, 300);
     const compact = window.innerWidth < 768;
-    const frustum = compact ? 12.6 : 11.4;
+    const portrait = height > width;
+    const frustum = portrait ? 16.4 : compact ? 13.0 : 11.4;
     const aspect = width / height;
 
     this.camera.left = (-frustum * aspect) / 2;
@@ -487,12 +489,13 @@ export class WorldHeroController {
     this.cameraSwayX += (this.cameraSwayTargetX - this.cameraSwayX) * Math.min(dt * 3.5, 1);
     this.cameraSwayY += (this.cameraSwayTargetY - this.cameraSwayY) * Math.min(dt * 3.5, 1);
     const breath = Math.sin(this.elapsed * 0.45) * 0.2;
+    const portrait = this.container.clientHeight > this.container.clientWidth;
     this.camera.position.set(
       14.5 + this.cameraSwayX + breath,
       11.4 + this.cameraSwayY,
       14.5 - this.cameraSwayX - breath * 0.5
     );
-    this.camera.lookAt(0.35, 2.7, 0.15);
+    this.camera.lookAt(0.35, portrait ? 3.2 : 2.7, 0.15);
 
     // Update playable traveler movement along graph
     this.updateTraveler(dt);
