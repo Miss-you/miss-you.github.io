@@ -12,7 +12,7 @@
   {{- if gt $paginator.PageNumber 1 -}}
     {{- $isNoIndexFollow = true -}}
   {{- end -}}
-{{- else if and (not $isNoIndexFollow) (eq .Kind "section") (not .Layout) (not (in (slice "kb" "stories" "events" "lab") .Section)) -}}
+{{- else if and (not $isNoIndexFollow) (eq .Kind "section") (not .Layout) (in site.Params.mainSections .Section) -}}
   {{- $pages := union .RegularPages .Sections -}}
   {{- $paginator := .Paginate $pages -}}
   {{- if gt $paginator.PageNumber 1 -}}

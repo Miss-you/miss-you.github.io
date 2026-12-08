@@ -126,9 +126,14 @@ class SeoNoindexSitemapTest(unittest.TestCase):
             "tags/ai/index.html",
             "categories/ai/index.html",
             "en/tags/ai/index.html",
-            "tags/现代故事/page/2/index.html",
         ]
-        for rel in term_pages:
+        paginated_term_pages = sorted(
+            p.relative_to(self.output).as_posix()
+            for p in self.output.glob("tags/*/page/*/index.html")
+            if p.parent.name != "1"
+        )
+        self.assertTrue(paginated_term_pages, "Expected at least one paginated term page")
+        for rel in term_pages + paginated_term_pages:
             with self.subTest(page=rel):
                 self.assertEqual(self.robots_content(rel), "noindex, follow")
 
@@ -154,7 +159,6 @@ class SeoNoindexSitemapTest(unittest.TestCase):
             "en/kb",
             "en/stories",
             "en/events",
-            "en/lab",
             "en/tools",
         ):
             with self.subTest(section=section):
