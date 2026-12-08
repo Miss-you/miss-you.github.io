@@ -1,11 +1,12 @@
 # Yousa Driven Development | YDD
 
-> 面向 AI 协作编程的实践手记 涵盖 AI Coding 工具使用、Claude Code 深度实践、Agent 工程、以及软件开发方法论。作者：Yousa Li。网站：https://yousali.com/
+> Practical notes on AI-assisted programming, Agent engineering, cloud-native infrastructure, knowledge base entries, conference notes, and developer tools. Author: Yousa Li. Website: https://yousali.com/
 
 ## Knowledge Base
 
 - [Knowledge base](https://yousali.com/en/kb/): Small notes worth coming back to.
 - [Knowledge Base RSS](https://yousali.com/en/kb/index.xml): Updates to knowledge base notes
+- [How to add a knowledge note](https://yousali.com/en/kb/writing-notes/): Add a Markdown file; topics, navigation and search update when the site builds.
 
 ## Blog Posts
 
@@ -14,7 +15,21 @@
 - [Working with AI, or, The Amplifier of Thought](https://yousali.com/en/posts/20250719-working-with-ai-or-the-amplifier-of-thought/): The true value of AI isn't in its ability to think independently, but in how it amplifies and accelerates our own thinking. This article explores proper AI collaboration through a real example of writing a recommendation, and discusses the importance of thinking quality in the AI era.
 - [Hugo 文章目录管理教程](https://yousali.com/en/posts/20250715-hugo-tutorial/): 演示如何为每个Hugo文章创建独立目录，便于管理文章相关的图片和资源
 
+## Events
+
+- [Events](https://yousali.com/en/events/): Session-by-session notes from tech conferences. The notes are written in Chinese.
+
+## Stories
+
+- [1001 Nights](https://yousali.com/en/stories/): Short real-world stories worth revisiting, without preaching.
+
+## Tools
+
+- [Tools](https://yousali.com/en/tools/): Local text comparison and everyday developer utilities.
+- [Text compare](https://yousali.com/en/tools/text-diff/): Compare and edit text, code and data locally, with character highlights, merging, file imports and reports.
+
 ## Optional
+
 - [中文 site guide](https://yousali.com/llms.txt)
 - [Blog RSS](https://yousali.com/en/index.xml): Updates to blog posts
 - [Tags](https://yousali.com/en/tags/): Browse posts by topic

@@ -1,11 +1,25 @@
 # Yousa Driven Development | YDD
 
-> 面向 AI 协作编程的实践手记 涵盖 AI Coding 工具使用、Claude Code 深度实践、Agent 工程、以及软件开发方法论。作者：Yousa Li。网站：https://yousali.com/
+> 面向 AI 协作编程的实践手记。涵盖 AI Coding 实践、Agent 工程、云原生基础设施、知识库笔记、会议逐场记录、一千零一夜小故事与在线工具。作者：Yousa Li。网站：https://yousali.com/
 
 ## Knowledge Base
 
 - [知识库](https://yousali.com/kb/): 把零散的小知识，留在下次找得到的地方。
 - [Knowledge Base RSS](https://yousali.com/kb/index.xml): Updates to knowledge base notes
+- [用 Antigravity 一周多代理流量暴涨约 100 GB，屏蔽 play.googleapis.com 止住](https://yousali.com/kb/mihomo-block-single-domain/): 使用 Google Antigravity 期间一周多代理总流量约 100 GB，在 Clash/Mihomo 屏蔽 play.googleapis.com 后没有继续飞速上涨。
+- [信号置信度分级：别把模糊冷淡当显性拒绝](https://yousali.com/kb/signal-confidence-grading/): 面对关系里的冷淡或拒绝，先区分信号置信度，再决定直接止损、低成本确认还是先停手冷静。附三档对照表与五道场景练习。
+- [给 Copilot Code Review 配项目知识：一个 iOS 项目的实践](https://yousali.com/kb/copilot-code-review-project-context/): 全仓审查规则，以及分别面向 iOS 和 Room 模块的路径指令。
+- [Claude Code 与 Codex 的 Skills 如何长期维护](https://yousali.com/kb/managing-shared-skills/): 按来源、入口、宿主适配与升级责任管理 Skills，比较链接、复制、安装器和插件的适用条件。
+- [用 AI 做决策：先写自己的判断，再请它挑错](https://yousali.com/kb/ai-decision-critique/): 让 AI 比较选项，自己说明如何取舍，再让 AI 检查关键假设。附两个可复制的提示词和三道练习。
+- [努力放在哪里，才会越做越有积累？](https://yousali.com/kb/where-to-put-your-effort/): 用一个后端工程师的排障场景，说明怎么在深练技术、跨组协调和调整值班之间做选择，以及如何观察投入有没有真正留下积累。
+- [多工具共用 AGENTS.md 与 CLAUDE.md 的防漂移配置](https://yousali.com/kb/shared-agent-instructions/): 介绍在同一仓库中用 @AGENTS.md 薄壳同步 Claude Code、Codex 与 Cursor 规则的做法、四种方案取舍及子目录加载核对步骤。
+- [不知道结果时怎么选，出了结果怎么评](https://yousali.com/kb/decision-making-under-uncertainty/): 用市集试摊和每月固定租金的铺面两个假设画面，说明退路和证据要分开看，试错够便宜才值得试，方法要能让结果改变下一步。
+- [Claude 分流规则：Mihomo 配置与验收](https://yousali.com/kb/claude-mihomo-routing/index.md): 适用于 Mihomo（原 Clash.Meta）的 24 条 Claude 分流规则，涵盖官方核心域名、可选共享主机边界、入站 CIDR 方向及静态与实网验证方法。
+- [为什么有人几个月就能打穿：用投入强度（Intensity）检查自己的努力](https://yousali.com/kb/intensity-high-density-effort/): 整理自课代表立正关于 Intensity 的视频与文章：把努力拆成「有效动作密度 × 方向 × 低损耗」，附四个画面、四个判断动作、两条适用边界与五道自测题。
+- [办第二场活动时，让 Agent 照上一场的文档改](https://yousali.com/kb/reuse-last-event-doc/): 把上一场活动的介绍文档和报名表交给 Agent 当模板，只告诉它这次变了什么，开工前一次问清，文档和问卷分开并行做。
+- [怎样添加一条知识笔记](https://yousali.com/kb/writing-notes/): 新增一个 Markdown 文件，目录、主题和搜索会在构建时自动更新。
+- [给 Claude Code 和 Codex 的新会话统一命名](https://yousali.com/kb/codex-session-titles/): 把命名规则写进各自的全局指令文件；能否自动改名，取决于当前客户端提供的工具。
+- [把一次经历整理成可复用的经验](https://yousali.com/kb/reusable-experience/): 记录触发条件、处理方法和验证结果，方便下次遇到同类问题时查回。
 
 ## Blog Posts
 
@@ -53,11 +67,142 @@
 - [获取服务器本机 IP 的不同语言实现](https://yousali.com/posts/how-to-get-localip/)
 - [perf 入门教程（待补充和完善）](https://yousali.com/posts/perf/)
 - [性能调优利器--火焰图](https://yousali.com/posts/flame/): 本文主要分享火焰图使用技巧，介绍 systemtap 的原理机制，如何使用火焰图快速定位性能问题原因，同时加深对 systemtap 的理解。
-- [使用 Github Pages 和 Hugo 搭建个人博客教程](https://yousali.com/posts/how-to-create-blog/): Github Pages 建站教程 
-- [Go 语言：解决数据库中 null 值的问题](https://yousali.com/posts/go-mysql-null/): 本文主要介绍如何使用 go 语言 database/sql 库从数据库中读取 null 值的问题，以及如何向数据库中插入 null 值。本文在这里使用的是 sql.NullString, sql.NullInt64, sql.NullFloat64 等结构体，为了方便书写，它们的泛指我会使用 sql.Null 来表示. 
+- [使用 Github Pages 和 Hugo 搭建个人博客教程](https://yousali.com/posts/how-to-create-blog/): Github Pages 建站教程
+- [Go 语言：解决数据库中 null 值的问题](https://yousali.com/posts/go-mysql-null/): 本文主要介绍如何使用 go 语言 database/sql 库从数据库中读取 null 值的问题，以及如何向数据库中插入 null 值。本文在这里使用的是 sql.NullString, sql.NullInt64, sql.NullFloat64 等结构体，为了方便书写，它们的泛指我会使用 sql.Null 来表示.
 - [如何用 Claude Code 辅助写作](https://yousali.com/posts/how-to-control-claude-to-write/)
 
+## Events
+
+- [会议](https://yousali.com/events/): 参加技术会议时的逐场记录。
+- [AIE 上海 2026](https://yousali.com/events/aie-shanghai-2026/): AI Engineer 上海 2026（2026-11-05 至 11-06）逐场记录。
+- [B01 · Building a Personal Agent for Growth with YouMind](https://yousali.com/events/aie-shanghai-2026/b01-youmind-personal-agent-for-growth/): 通用 Personal Agent 在工程四件套上已高度同质化，且向外替人省下的时间往往被短视频吞噬；YouMind 从上千名月付 100 美元用户“月均 15 个 PPT 里有 13 个做给自己看”的数据中锚定 ToM（To Me）市场，把产品做成以创作促成长（Create to Learn）的四阶段 Studio。
+- [B02 · Trust Your Own Evals, Not the Leaderboard: What 10k+ Internal Agent PRs Taught Us About Adopting Open Models](https://yousali.com/events/aie-shanghai-2026/b02-harvey-trust-your-own-evals/): Harvey 内部 agent 的上万个 PR 都能重放成评测集；用它测几类固定任务后发现，该改的常是数据、小 bug 和评测集本身，选模型要信自己的 eval。
+- [B03 · Beyond the Pilot: Managing Your 500th AI Agent](https://yousali.com/events/aie-shanghai-2026/b03-dify-managing-500th-agent/): 企业 agent 到几百上千个以后，难点从怎么造 agent 变成运营、治理和优化；这个规模来得比人们想的快，要提前规划。
+- [B04 · Beyond Reasoning: Building Infrastructure for AI Agents That Act](https://yousali.com/events/aie-shanghai-2026/b04-visa-infra-for-agents-that-act/): agent 开始替人花钱，现有支付体系处处不适配；Visa 的做法是发限范围限时效的 token、按用户授权放行、用 Trusted Agent Protocol 让认证过的 agent 与商户握手。
+- [B05 · Beyond Screenshots: Building Agent-Native Verification for Mobile Apps](https://yousali.com/events/aie-shanghai-2026/b05-meta-beyond-screenshots/): 手机验证智能体只靠截图点屏幕不够用，要让 app 对智能体可观测、提供语义化操作，再用确定性流程加 LLM 搭验证智能体，接进编码内循环和 CI。
+- [B06 · Agentic Harness: Real-Time Audio and Video AI Interviews](https://yousali.com/events/aie-shanghai-2026/b06-cookiy-agentic-harness/): AI 用户访谈的成本大头是受访者报酬，所以优化目标是每分钟洞察；他们用三类子 agent 级联、多路并发压延迟、历史坏案例做 benchmark，并坚持不做后训练。
+- [B07 · Your Repo. Your Benchmark.](https://yousali.com/events/aie-shanghai-2026/b07-agoda-your-repo-your-benchmark/): 评估和改进 coding agent 的上下文，要拿自己仓库里已合并的 MR 回放当基准；别人的工具和经验换个仓库结果可能反过来，一次做不成的地方要变成修上下文的 MR。
+- [B08 · Trusted Context: Building the Layer Between Enterprise Data and AI Agents](https://yousali.com/events/aie-shanghai-2026/b08-datahub-trusted-context/): 企业里 agent 答错多半是缺上下文而非模型不行，所以要在企业数据和 agent 之间建一层上下文层：采集、生成、专家验证，再带着可信度分发给 agent。
+- [B09 · The Harness Is the First Reviewer](https://yousali.com/events/aie-shanghai-2026/b09-data4life-harness-is-first-reviewer/): 两个人用 agent 重写十年历史的医疗研究应用 OHDSI Atlas，写出的代码审不完，靠 spec、旧系统对照、CI 关卡和截图检查先审一遍；最关键的是检验 agent 写的测试本身。
+- [B10 · Your Data Agent Needs More Than a Knowledge Graph: From Semantic Layers to Executable Ontologies with Apache Ossie](https://yousali.com/events/aie-shanghai-2026/b10-datusai-executable-ontologies/): 数据 agent 的瓶颈是数字和决策能不能信；知识图谱只说明事物是什么，要算对数，得在语义层上加本体，并用引擎把规范编译成确定性 SQL、拒绝错误查询。
+- [B11 · From Idea to Viral Launch: How I Built a 3D Little Prince Game with AI](https://yousali.com/events/aie-shanghai-2026/b11-sac-idea-to-viral-launch/): 一个不懂建模的人 16 天做出 3D《小王子》游戏，靠的是摸清新模型的能力边界、审美和懂社媒；做法是用参考图定目标，让 agent 在 Blender/Unity 里搭场景并截图比对自我迭代。
+- [B12 · From Matching to Delivery: Scaling Creator Partnerships with AI](https://yousali.com/events/aie-shanghai-2026/b12-ahacreator-matching-to-delivery/): 海外达人营销还停在邮件加表格的手工阶段，传统代理商做 KOC/UGC 不赚钱；AhaCreator 用带真实订单找达人的双边平台，把匹配到数据回收的大部分环节交给 AI。
+- [M01 · Opening with swyx](https://yousali.com/events/aie-shanghai-2026/m01-swyx-opening/): 主持人欢迎和赞助致谢，加上 swyx 的视频问候：AIE 面向真正做东西的工程师，这是第一次来中国，也是第一场不直播的 AIE。
+- [M02 · From Models to Working Enterprise Agents](https://yousali.com/events/aie-shanghai-2026/m02-microsoft-enterprise-agents/): 企业 agent 接下来的关键变化是拿到自己的身份、按最小权限单独授权；agent 之间会不经编排地互相调用，测试要转向 rubric 专项评测和模拟世界隔离测试。
+- [M03 · Building a reliable, multi-region LLM gateway](https://yousali.com/events/aie-shanghai-2026/m03-optiver-multi-region-llm-gateway/): LLM 请求有状态，协议翻译、简单负载均衡、跨区域共享库都会出问题；Optiver 靠会话粘性、功能取交集、备份常态分流、鉴权本地化和全链路 tracing 补，最后放弃协议翻译、自建精简网关。
+- [S01 · Building Agents: Yesterday, Today, Tomorrow](https://yousali.com/events/aie-shanghai-2026/s01-langfuse-building-agents/): agent 架构正在收敛到 coding agent 的样子，trace 多到人读不过来，改进循环要交给后台 agent 跑，人只保留对什么算好、发不发的判断。
+- [S02 · When we can do anything, do we still know what we want?](https://yousali.com/events/aie-shanghai-2026/s02-ryo-lu-what-we-want/): 工具越强，人越容易把答案完整当成自己想过；好工具应该像工作台，让人碰得到正在改的东西，而知道自己想要什么是在动手改的过程中长出来的。
+- [S03 · Post-Training at the Frontier: Teaching Open Models to Search and Browse the Web](https://yousali.com/events/aie-shanghai-2026/s03-youcom-post-training-search/): 用中等热度网页自动出题、按难度筛过的小规模 RL 数据集，就让一个开源 30B 模型在 BrowseComp 上明显变强，效率也作为副产品变好。
+- [S04 · Full-Stack Inference Engineering: Latency, Throughput and Cost](https://yousali.com/events/aie-shanghai-2026/s04-baseten-full-stack-inference/): 做好开放模型推理要先定延迟、吞吐、成本的取舍，再把单 GPU 引擎优化和跨云集群调度叠起来，每一层都必要但单靠哪一层都不够。
+- [S05 · Measure the frontier of AI for real world use](https://yousali.com/events/aie-shanghai-2026/s05-arena-measure-the-frontier/): Arena 自己做通用 agent 产品吸引真实使用，每个会话随机分配底层模型，从真实轨迹里挖信号合成排行榜；按这个榜，美国前沿实验室领先，中国开源权重模型在第二梯队但处在性价比前沿。
+- [S06 · 圆桌：Community in the AI era](https://yousali.com/events/aie-shanghai-2026/s06-panel-community-ai-era/): AI 时代信息差和产品差异变小以后，线下见面带来的信任和人与人的连接反而更值钱；创业者对外发声要像做产品一样准备，攒够了再说。
+- [S07 · From Model Intelligence to Agent Harness: Enabling Long-Horizon Agents](https://yousali.com/events/aie-shanghai-2026/s07-stepfun-agent-harness/): 长程 agent 能否交付可信结果，模型只是底座；还要靠 harness 补上保存进度、挑选上下文、事先定验收条件、云端持续执行这几个工程环节。
+- [S08 · Dark Factory to Lobsterville: Intent Engineering for Persistent Multiplayer Agents](https://yousali.com/events/aie-shanghai-2026/s08-openclaw-intent-engineering/): 用 agent 大规模并行开发 OpenClaw 后，瓶颈从写得多快变成怎么证明改对了；工程师要先定义可验证的结果，再让 agent 爬坡，并把 CI 做便宜做快。
+- [S09 · On-Device AI: Bringing Intelligence Closer to Everyone](https://yousali.com/events/aie-shanghai-2026/s09-autoark-on-device-ai/): 智能硬件全靠云端 API 会越卖越赔；按设备算力分三档把模型放到端上已经可行，耳机案例里端侧意图分流省掉了 92% 以上的 token 成本。
+- [S10 · Kubernetes Is Not Your Sandbox](https://yousali.com/events/aie-shanghai-2026/s10-daytona-k8s-is-not-your-sandbox/): Kubernetes 为长期运行的 Web 服务设计，agent 沙箱要的是短命但有状态；在 K8s 上硬做有状态沙箱会掉进外挂存储的坑，讲者建议交给专门的沙箱服务商。
+- [S11 · AI-Native Work at Manus: One Monorepo, Open Tasks](https://yousali.com/events/aie-shanghai-2026/s11-manus-ai-native-work/): Manus 把全公司的代码、知识和内部系统收进一个 Mono 仓库让 AI 看全上下文，再公开每个人的 agent 任务让人看全上下文；AI 强了以后，瓶颈回到人的决策和注意力。
+- [S12 · Powering open source personal agents with Exa search](https://yousali.com/events/aie-shanghai-2026/s12-exa-personal-agent-search/): 用 mem0、browser-use、OpenRouter 和 Exa 搭一个可检查的开源个人 agent：先用搜索高亮拿最少 token，不够再开浏览器；记忆按人区分，主动提醒要条件全满足才打扰。
+- [S13 · Your Agent's Memory Is Next Quarter's Training Data](https://yousali.com/events/aie-shanghai-2026/s13-zilliz-memory-is-training-data/): AI 数据每年涨一个数量级，单机优化撑不住，要改成以对象存储为底、热温冷三层的 Lakebase，让成本接近对象存储、服务质量接近数据库，线上服务和离线挖掘共用一份数据。
+- [S14 · Nobody Planned AI Infra: How AI Builders Pushed a Database Beyond the Database](https://yousali.com/events/aie-shanghai-2026/s14-tidb-nobody-planned-ai-infra/): 顺着一个用户请求，agent 的进度、文件、应用数据库、trace 分析一步步压到数据层上；TiDB 没有事先计划做这些，是用户需求推着它超出了数据库的范围。
+- [S15 · Optimizing Organization-Wide LLM Inference Cost: Seat License, Pay-per-Token, or Provisioned, and Beyond](https://yousali.com/events/aie-shanghai-2026/s15-techcombank-inference-cost/): 按「每百万 token 有效成本」算出月用量临界点（他们的例子约 830 亿 token），超过就从按 token 付费转自租 GPU 部署，预计省 30–50%，但要留按 token 付费兜底。
+- [S16 · Reinforcement Learning at Scale on Agent Substrate: Orchestrating Millions of Sandboxes](https://yousali.com/events/aie-shanghai-2026/s16-google-rl-sandboxes-at-scale/): 前沿实验室的 RL 后训练被大规模沙箱调度卡住；Google 开源了一套 RL rollout 沙箱基础设施，能做到百万级并发、首条指令 1 秒内，下一代用快照省掉沙箱空等时间。
+- [S17 · Life of a Game Developer in AI era](https://yousali.com/events/aie-shanghai-2026/s17-kimi-game-dev-in-ai-era/): AI 能独立跑长程任务以后，做一个可玩游戏原型的时间和成本降到很低，开发者的角色从动手写变成定目标、验收和做决定。
+- [S18 · Taxonomy of World Models](https://yousali.com/events/aie-shanghai-2026/s18-world-labs-taxonomy-of-world-models/): 「世界模型」一词已被用滥，应按功能、领域、尺度与分辨率、覆盖度来归类；讲者认为世界模型会成为 agent 抽象推理与感知/行动之间的接口。
+- [S19 · HTML is all your agents need: Redefining Context Engineering](https://yousali.com/events/aie-shanghai-2026/s19-heygen-html-is-all-your-agents-need/): 上下文的「形状」比记忆、工具、RAG 更根本；HeyGen 把视频编辑器底下的私有 JSON 换成让 agent 直接写 HTML/CSS/JS，模型变强产品就跟着变强。
+- [S20 · AGI is decoding. Encoding is the moat.](https://yousali.com/events/aie-shanghai-2026/s20-chiling-encoding-is-the-moat/): AGI 是最强的解码器，编码清晰的领域终会被它吞没；垂直 AI 的壁垒在于把隐性知识多、交易成本高的实体行业数字化，讲者选了美妆，从消费者端切入。
+- [S21 · AI in Manufacturing: The Last Mile Is Half the Journey](https://yousali.com/events/aie-shanghai-2026/s21-hicap-ai-in-manufacturing/): 制造业 AI 落地难在模型之前：车间的事大多没变成数据、口径不统一、老设备接不上、工人怕被替代；先做见效快的项目，再梳理计划、语义和流程。
+- [S22 · Trusting Evals I Can't Read](https://yousali.com/events/aie-shanghai-2026/s22-daily-trusting-evals-i-cant-read/): 写东西变便宜后谁都读不过来，开发者要从检查产出改为检查「检查者」：英文写验收标准，LLM 写代码、当裁判、扮用户，人只审裁判。
+- [S23 · The Good, the Bad and the Ugly: What 3,000 live sessions taught us about streaming speech-to-text](https://yousali.com/events/aie-shanghai-2026/s23-nus-streaming-stt/): 流式语音 agent 转写出没人说过的字，主要不怪 STT 模型，而是 VAD 把音频切得太碎、又没告诉模型语言；指定语言、等更长停顿再切，能找回大部分准确率。
+- [S24 · 圆桌：AI startups: products, markets & what comes next](https://yousali.com/events/aie-shanghai-2026/s24-panel-ai-startups-vc/): 三位投资人都认为 AI 应用还没真正爆发，帮人省时间的 personal agent 天花板有限，情绪价值这类能扩张的需求更值得做；在选人上，三人对教授创业、年轻团队和 RSI 方向看法不一。
+- [S25 · Stronger Models, Leaner Harnesses: What to Control and What to Let Go](https://yousali.com/events/aie-shanghai-2026/s25-minimax-leaner-harnesses/): 模型变强以后，harness 里的提示词、subagent、todo/plan、压缩策略都该拿评测逐项检验，能删就删；不变的追求只有两条：更少的 token、更高的任务完成率。
+- [S26 · Beyond Vision-Language-Action: First Principles for Building Physical AI](https://yousali.com/events/aie-shanghai-2026/s26-aimoga-beyond-vla/): 工业现场用不上纯 VLA，也养不起传统视觉模型，所以要在 VLA 外面包一层感知动作结果、发现偏差、修正并沉淀经验的闭环，安全监督另走不依赖模型的硬件逻辑。
+- [S27 · From 3D Generation to World Models: Building Persistent Interactive Worlds for Physical AI](https://yousali.com/events/aie-shanghai-2026/s27-vast-3d-to-world-models/): coding agent 已能用代码搭 3D 场景，Tripo 的答案是分工：说得清的交给 agent 写代码，只能认出来的细节交给模型学；再用程序管状态、模型管画面，做出改动能留下来的可交互世界。
+- [S28 · How We're Building Open Decision Models for On-Device Agents](https://yousali.com/events/aie-shanghai-2026/s28-liquid-ai-decision-models/): agent 里很多 LLM 调用只是在做小决策，不必逐 token 生成；决策模型一次前向给出答案和置信度，用 LoRA 微调、双向注意力、温度缩放校准，就能做成跑在手机和笔记本上的小模型。
+- [S29 · Communication Among Sovereign Agents: The Foundation of Agent Economy](https://yousali.com/events/aie-shanghai-2026/s29-masons-sovereign-agents/): agent 的关键在行动，行动要改别人的环境；品牌不愿被降格成 API，所以 agent 经济需要一层让保有主权的 agent 互相通信、交换意图的基础层。
+- [S30 · Real2Real: A Quantum Embodied AI Paradigm for Optimal Behaviors Generation](https://yousali.com/events/aie-shanghai-2026/s30-quantsparkle-real2real/): 把动作分布建成玻尔兹曼能量地形，用光量子相干伊辛机在毫秒级采全局最低点，再串成只靠真实数据的自我改进循环；讲者称因此突破了 GPU 训练模型的成功率平台期。
+- [S31 · Noe-0: A World Action Model Built on Real-World Human Experience](https://yousali.com/events/aie-shanghai-2026/s31-noematrix-noe-0/): 具身智能落地的关键是获取新能力的成本；穹彻用无本体采集的大规模真实数据训练世界模型，加力觉和 agentic 系统，把新任务交付从大团队几个月压向一人两周。
+- [S32 · Building Robot Hardware for Rapidly Evolving Models](https://yousali.com/events/aie-shanghai-2026/s32-dyna-robot-hardware/): 通用机器人硬件跟不上模型每周一次的迭代，所以硬件不该追模型，而应做成可预测的稳定接口；DYNA 新机器人弃谐波、改用行星减速器就是按这条原则选的。
+- [S33 · Should This Agent Be Allowed to Do That?](https://yousali.com/events/aie-shanghai-2026/s33-1password-agent-intent-check/): agent 的意图落在每次工具调用上，应在执行前用本地、低延迟的意图裁判按用户任务判定；她的实验里约 4 亿参数的判别类小模型明显准于生成式小模型，拿不准时转人工。
+- [S34 · From Hardware to Intelligence: Home Service Robots](https://yousali.com/events/aie-shanghai-2026/s34-futuring-robot-home-service-robots/): 家庭服务机器人靠世界动作模型加真实执行数据自动回流训练来提升成功率，前提是软硬件时间对齐，燃料来自把机器人长期放进真实用户家里。
+- [S35 · Robot Data Needs a Build System](https://yousali.com/events/aie-shanghai-2026/s35-lancedb-robot-data-build-system/): 机器人数据采集一次却要反复重新加工，需要像代码构建系统那样按 cell 标脏、增量重算、按快照发布；LanceDB 从文件格式、表格式到计算层一路往上做这件事。
+- [S36 · Memory Engineering, RSI and Team Knowledge Layer](https://yousali.com/events/aie-shanghai-2026/s36-nowledge-memory-engineering/): agent memory 要管记什么、时间、脉络和遗忘；今年 4 月起半闭环的自我改进在团队日常里跑通，卡点在人的验证，所以团队知识宜做成 harness 能直接用的上下文层，而不是训进参数。
+- [S37 · Reading the Web at Trillion-Token Scale](https://yousali.com/events/aie-shanghai-2026/s37-jina-reading-the-web/): AI 读网页的 token 成本已和广告千次浏览收入相当，网页转 Markdown 后还要再压缩；讲者不看好 agent 按请求付费，更想让 agent 看广告或做可验证任务换免费访问。
+
+## Stories
+
+- [一千零一夜](https://yousali.com/stories/): 收一些真实发生过的小故事，不讲大道理，留着慢慢琢磨。
+- [照着权威公式造出的滑翔机，升力只有纸面值的三分之一](https://yousali.com/stories/wright-brothers-wind-tunnel/): 1901 年莱特兄弟试飞的滑翔机实测升力只有预期的约三分之一，此后他们依据风筝与滑翔数据推算系数、用自行车比较模型，又在可控气流里开发两套天平实测翼形数据，重写了风洞测值表。
+- [赵王执意换将赵括，赵军在长平断食四十六日](https://yousali.com/stories/zhao-kuo-changping-battle/): 长平之战期间，面对连败与廉颇筑壁固守的僵局，赵王听信秦国反间传话执意起用赵括，不顾蔺相如与赵括母亲的劝阻。赵括上任后更改军令、调换军吏，最终战死，赵军断食四十六日而败。
+- [召回3100万瓶后，强生为何仍停售泰诺胶囊](https://yousali.com/stories/tylenol-recall-1982-trust/): 1982年芝加哥地区7人服用遭污染的泰诺胶囊身亡后，强生在全美召回约3100万瓶并于11月以三重密封包装重返市场。1986年纽约州再现类似致死事件后，强生宣布停产停售其非处方胶囊，改以片剂替换。
+- [在网球场上用红粉笔画厨房，麦当劳兄弟把跑通的厨房搬进新店](https://yousali.com/stories/mcdonalds-speedee-system/): 1948年麦当劳兄弟在圣贝纳迪诺精简菜单并推行自助窗口与15美分汉堡。几年后为筹备更大的凤凰城加盟店，迪克·麦当劳在网球场用红粉笔排演新厨房。1955年克罗克开出自己体系首店，并于1961年以270万美元收购相关权利。
+- [在《报任少卿书》里，司马迁说起那部受刑前已开写的书](https://yousali.com/stories/sima-qian-shiji-focus/): 司马迁在《报任少卿书》中交代，自己在遭受极刑前便已动笔写史，因不舍书稿未成而忍辱活了下来。他受刑后任中书令并受重用，终成一百三十篇、五十二万六千五百字的《太史公书》，并在信中仍惦记书能否传给知音。
+- [于东来当众宣布新增 10 天不开心假，管理层不能不批](https://yousali.com/stories/pangdonglai-pay-and-margin/): 2024 年 3 月中国超市周论坛上，河南许昌胖东来创始人于东来宣布新增 10 天不开心假并称管理不批属于违规。公开来源记录了这项当场公布的规则及对管理审批权的限制，但未跟踪实际休假天数与长期结果。
+- [印出了四十二行圣经，古腾堡却惹上债务争诉](https://yousali.com/stories/gutenberg-printing-press/): 15世纪美因茨金匠古腾堡用金属活字与压印机印出四十二行圣经，却因前期大额垫款在1455年卷入债务官司，公证文书留下对他不利的裁断，书中也没有署印刷者名字。
+- [一周到货两次，Zara 怎样用卖过的数字决定下一批](https://yousali.com/stories/zara-small-batch-testing/): 2005 年起，Caro 等研究者与 Zara 合作改进门店配货流程，依托全球门店每周两次收货的节奏，改用门店库存与销售预测来分配同款不同尺码的补货数量。经实地对照试点，研究估算这套尺码分配流程带来了约 3% 到 4% 的销售增长。
+- [写长篇初稿按十页定额收工的村上春树](https://yousali.com/stories/murakami-daily-running-writing/): 1981 年卖掉酒吧转做全职写作者后，村上春树靠规律跑步调节体力，在进入长篇写作期时以凌晨四点起身、晚上九点入睡的节奏推进，并用长篇初稿每天十页就停笔的定额约束每日进度。
+- [先凑120万起步，扩大后累计借约2000万：褚时健夫妻熬过哀牢山挂果期](https://yousali.com/stories/chu-shijian-oranges-trust/): 保外就医后，褚时健与马静芬面对生活资金压力，2002年前后在哀牢山种起冰糖橙。他们先靠亲友凑出120万元起步，园子扩至2000多亩后累计借约2000万元，夫妻分工熬过挂果期，2006年产1700多吨并开始还钱，2008年借款基本还清。
+- [窝在家里三年零八个月，靠退休金磨出十六分钟短片](https://yousali.com/stories/jiaozi-three-years-animation/): 华西药学院毕业的杨宇辞职回家，靠母亲每月一千多元退休金维生，独自承担主要动画制作，按他后来回忆花了三年零八个月，磨出十六分钟短片《打，打个大西瓜》。
+- [问过继任者会怎么做后，英特尔仍用一年才退出 DRAM](https://yousali.com/stories/intel-1985-leaving-memory/): 1985 年英特尔面对 DRAM 价格下降、需求疲软与过剩供应，格鲁夫向摩尔发问继任者会怎么做。经历数月内部抵抗后，公司在 1986 年中完成退出，接上中层事前转出的产能与既有的微处理器方向，以及 1985 年 10 月 17 日发布的 386。
+- [同仁堂的慢规矩：蜂蜜召回与受托加工监管](https://yousali.com/stories/tongrentang-three-centuries/): 2019 年 2 月同仁堂蜂业因在受托加工方使用回收蜂蜜并虚标生产日期发布召回与道歉，随后企业受罚且 14 人被问责，这起风波也让这家始于 1669 年、至今仍在年报引用古训的老字号直面下属企业与受托加工环节的质量监管考验。
+- [唐山城市路桥停收时那句「我就会收费」](https://yousali.com/stories/toll-collector-36-years-old/): 2018 年唐山城市路桥项目停止收费现场的一段视频，让人们直面「岗亭撤掉之后，熟练度还剩什么」。
+- [顺丰快递员被掌掴后先赔 400 元，公司陪同报警且顺丰拒绝调解](https://yousali.com/stories/sf-express-courier-slap/): 2016 年北京富贵园发生剐蹭冲突，顺丰快递员因怕耽误派送先赔了 400 元，随后在公司人员陪同下报警，次日顺丰拒绝调解，东城警方依法对涉事司机处以行政拘留十日。
+- [首印只有 500 册精装，编辑曾回忆劝她找份日间工作](https://yousali.com/stories/jk-rowling-cafe-manuscript/): 成为单亲母亲后，J.K. 罗琳搬到爱丁堡写完《哈利·波特与魔法石》手稿，经历多次退稿后由布鲁姆斯伯里出版社签下。英国首印 500 册精装与 5150 册平装，美国学乐则在英版问世前买下版权，首印 5 万册。
+- [手写多年训练本的基普乔格，受访称常规训练按八成与五成用力](https://yousali.com/stories/kipchoge-training-notebook/): 在卡普塔加特训练营跟随帕特里克·桑训练的基普乔格，从2003年前后起用训练本记录早中晚训练，受访称常规训练按八成与五成用力。他在2022年柏林创下2小时01分09秒世界纪录，也在2019年维也纳由配速团队配合跑出1小时59分40秒的非正式成绩。
+- [圣母百花大教堂院里那块粗凿旧石，后来成了市政宫外的《大卫》](https://yousali.com/stories/michelangelo-david-marble/): 1501 年，佛罗伦萨圣母百花大教堂工程处决定试着把院中一块早先经过加工的粗凿旧石立起来，约六周后委托 26 岁的米开朗基罗续做，这尊原拟安放于穹顶扶壁的雕像，最终以《大卫》之名摆在市政宫外。
+- [商贩叫它们“下手物”，柳宗悦和同伴造出了“民艺”](https://yousali.com/stories/yanagi-soetsu-mingei-craft/): 1914 年因浅川伯教所赠的一只李朝青花壶起兴，柳宗悦在访朝与移居京都后开始收集早市上的日常器具“下手物”，以不受成见束缚的“直观”看待它们，并与同伴造出“民艺”一词，最终将这些器物送入日本民艺馆的陈列。
+- [三顾茅庐那次，刘备先把自己的底牌摊在了桌上](https://yousali.com/stories/liu-bei-asking-zhuge-liang/): 据《三国志·诸葛亮传》记载，刘备三次登门见到诸葛亮后，先屏退旁人，坦承能力短浅、屡受挫折却未放下目标，并请教对策，诸葛亮逐一分析曹操、孙权与荆益局势，两人此后日渐亲密。
+- [让销售在三十秒内讲清一本杂志：杰森·克莱因与《Field & Stream》](https://yousali.com/stories/mckinsey-elevator-pitch-alignment/): 《麦肯锡方法》记录了杰森·克莱因接手《Field & Stream》后，面对广告萎缩与团队表达不清的局面，训练全体销售在三十秒内讲清这本杂志的经历。
+- [气骂“会须杀此田舍翁”那天，长孙皇后为什么换上了朝服](https://yousali.com/stories/tang-taizong-listening-weizheng/): 贞观六年，唐太宗李世民退朝后气骂要杀大臣魏徵，长孙皇后没有当场劝阻，而是换上朝服立在庭中道贺，太宗听后转怒为喜。后来魏徵去世，太宗一度因他身后之事推倒墓碑，征辽归来后又命人重新立起。
+- [凭一张纸异地取银：日昇昌如何从纸印、密押走到大额担保](https://yousali.com/stories/rishengchang-credit-reputation/): 清代道光年间，李大全支持雷履泰把西裕成颜料庄改组为日昇昌票号。从一张道光二十六年汴城会券起，日昇昌依次靠笔迹纸印、同治年间引入的汉字密押以及大额兑付时的验人与担保，在层层核验中守住异地取银的边界。
+- [诺基亚出售手机业务前后：离职扶持能给新企业什么](https://yousali.com/stories/nokia-engineers-after-2013/): 2011 年诺基亚已启动 Bridge 离职扶持计划，同年成立的 Jolla 延续了原有项目传统，历经换芯重做并在 2013 年底首发排队后，2014 年手机销量仍未达预期，外在资助能为新企业提供的只是一个初始选择。
+- [那份唯一得优的协和产科病历，只多写了产妇额头的汗珠](https://yousali.com/stories/lin-qiaozhi-bedside-notes/): 林巧稚的学生郎景和回忆，当年北京协和医院一份由学生书写、林巧稚评阅的病历，因多写了产妇额头的汗珠而唯一得优，体现了临床观察与人文关切。
+- [隆中草庐里，先画掉了不该打的仗](https://yousali.com/stories/zhuge-liang-longzhong-plan/): 诸葛亮与刘备会谈时，先划定谁不能碰、谁可作外援、先取哪两地，也摆明了立足荆益与结好孙权的前提。后来江陵易手，荆州那一路也就走不通了。
+- [留住能用的旧件，王津手锉近一周让清代水法钟重转](https://yousali.com/stories/wang-jin-palace-clock-restoration/): 2015 年，故宫钟表修复师王津历时八个月修复清乾隆铜镀金乡村景色水法钟。面对散落零件、八十多齿全落与方轴折断，他保留能用的旧件，只换盘与通轴并逐个手锉新齿轮的齿近一周以适配旧件，让水车和小狗等动作重新运转起来。
+- [零薪酬接手日航重建，稻盛和夫如何抓一线沟通与每班核算](https://yousali.com/stories/inamori-jal-listening-frontline/): 2010 年日本航空申请更生后，稻盛和夫受邀以零薪酬参与重建，前往羽田和成田机场直接与一线员工说明工作原则、培训干部并推行航线与每班收支核算。日航在 2010 财年扭亏依托外部注资、债务减免及机队、航线和薪酬调整，JAL 哲学与部门盈利管理自 2011 财年起正式实施。
+- [临发汉中前，诸葛亮先给刘禅写了一份宫府交代](https://yousali.com/stories/zhuge-liang-chushibiao-alignment/): 建兴五年诸葛亮动身前往汉中前，借《出师表》向刘禅写明宫务与营务该询问何人、宫府赏罚同准以及各自如何问责，留府事务由蒋琬与张裔实际主持，在外所需的粮食与兵员则常由蒋琬补给。
+- [两端护士转院前那通电话](https://yousali.com/stories/hospital-sbar-handoff/): 凯撒医疗丰塔纳院区通过转出医师填完清单才放行、两端各填清单、下午 5 点前对齐差异与两端护士电话交接，在项目观察中改善了老年患者夜间转院抵达后的必要用药可得性。
+- [李宏龄倡议票号合并组银行，为何半途落空](https://yousali.com/stories/shanxi-piaohao-modern-banks/): 李宏龄事后在《山西票商成败记》中记述，他看到大清银行在官款、利息等方面的优势，曾倡议山西票号合并改组银行，却遭书中所称的“某公”归咎为谋个人发财，动议最终未能落实。
+- [离开国家队自己安排赛程与团队，李娜“单飞”后两夺大满贯](https://yousali.com/stories/li-na-flying-solo-tennis/): 2008 年底李娜离开国家队“单飞”，在国家队培养基础上自主决定赛程、聘请教练并承担订机票旅馆、办签证、自学英语面试教练等团队事务，之后在 2011 年和 2014 年两夺大满贯。
+- [柯达1975年做出数码相机原型，约三十年后消费摄影才转向](https://yousali.com/stories/kodak-first-digital-camera/): 1975年12月，柯达工程师史蒂文·萨森造出烤面包机大小的数码相机原型机，用磁带存图23秒并在电视上播放，当时性能远不及胶卷相机。柯达随后开展了大规模CCD研究，并参与设计制造了1994年的QuickTake 100，而消费摄影广泛转向数码大约经历了三十年。
+- [杭州遇大饥荒，范仲淹偏要赛龙舟修寺庙](https://yousali.com/stories/fan-zhongyan-exile-governance/): 1050年杭州遇大饥荒，范仲淹在发粮募饷之外，顺应民风赛龙舟并借寺庙与官府动工雇工，上奏回应监司弹劾，据沈括记载最终杭州百姓没有流亡外徙。
+- [还没等文件下来，小岗村 18 户先把地分了](https://yousali.com/stories/xiaogang-village-1978-experiment/): 1978年，安徽凤阳小岗村18户村民冒着风险立下秘密契约分田经营，1979年产粮约13.3万斤并首次归还国家贷款，此后中央文件在1980年与1982年的政策推进中逐步认可包干到户等生产责任制。
+- [还没到中午，他们掉头下珠峰](https://yousali.com/stories/mountaineering-turnaround-time/): 1996 年 5 月 10 日攀登珠峰时，卢·卡西施克、斯图尔特·哈钦森和约翰·塔斯克因等路绳和山脊排队担忧进度，上午约十一点半讨论后随两位夏尔巴掉头下撤，为返程留出了时间和氧气。
+- [过手七十二：宋应星笔下写不尽的制瓷工力](https://yousali.com/stories/jingdezhen-kiln-craft-legacy/): 宋应星在《天工开物》中以“过手七十二”形容景德镇制瓷工力，结合明代御窑遗址的考古发现，得以看见这句记录背后的真实分工。
+- [干满十八年离开央视：张泉灵转做创投后从熟悉领域起步](https://yousali.com/stories/zhang-quanling-leaving-cctv/): 2015 年张泉灵辞去央视主持人职务转行做创投，与互联网团队形成互补，从熟悉的内容行业起步寻找投资项目，并在转行初期面对收入下降与项目竞争。
+- [阜康倒闭之后：胡雪岩查款抵债与胡庆余堂易主](https://yousali.com/stories/hu-xueyan-silk-collapse/): 1883 年冬阜康银号闭歇，胡光墉被革职并追查二十余处典当与洋款抵偿。他病故后地方官查封时，家属供称人亡财尽，胡庆余堂则数次易主而店名保留。
+- [放弃咨询准备送客时，那位母亲在门口转过身来](https://yousali.com/stories/carl-rogers-active-listening/): 卡尔·罗杰斯在回忆一次陷入僵局的咨询时记下，直到他放弃让母亲接受自己的判断、坦承双方都已试过并同意停止接触，她才在门口转身讲出真正困住自己的婚姻难题。不过先把判断放一放也有边界，在紧急场合里并不适用。
+- [范蠡为何选陶做买卖](https://yousali.com/stories/fan-li-market-pricing/): 灭吴后范蠡想把计然之策用于治家，赴齐再到诸侯四通的陶地经营置货，十九年三致千金并两度散财，而这门生意也有赖于市场可转手与货物耐存的条件。
+- [渡过漳河那天，项羽沉船、砸锅](https://yousali.com/stories/xiang-yu-breaking-cauldrons/): 巨鹿之战前，宋义在安阳停留四十六日等待秦赵相争，项羽斩杀宋义后先派二万人渡河，再率主力渡过漳河并沉船破釜、仅携三日粮，主动压缩原路撤回与长期停留的余地，随后九战断甬道并大破秦军、俘获王离。
+- [第 20 胜的代打一棒：奥克兰运动家队寻找被低估的价值](https://yousali.com/stories/billy-beane-moneyball-obp/): 2002 年失去主力后的奥克兰运动家队以低薪资和数据分析寻找市场低估处，约一百万美元签下的哈特伯格轰出第 20 连胜关键一棒，球队常规赛拿到 103 胜却仍止步分区赛。
+- [从嫌不好看到亲身尝试，格罗弗回忆科比的一次训练调整](https://yousali.com/stories/kobe-daily-shooting-routine/): 训练师蒂姆·格罗弗在个人著作《Winning》中回忆，他曾提议科比在累时弯下腰喘气，科比起初因觉得动作不好看而拒绝，后来仍尝试了这项调整，格罗弗认为这一做法有用。
+- [从棉线与硬纸试到竹丝，门洛帕克的灯丝筛选笔记](https://yousali.com/stories/edison-bamboo-filament-tests/): 1879到1880年，爱迪生团队在门洛帕克实验室从炭化棉线和硬纸试起，查阅碳材料文献将候选收窄为麻、棕榈、竹等长纤维，7月又在专利中列明竹片制取工序。12月1日前一周实验室收到不同方式炭化的竹和韧皮两类样品，自12月1日起团队按规程转用竹纤维制作灯丝，并对新制灯顺序编号。
+- [从寒流刨冰到一元蛋筒，张红超早期打磨产品的起点](https://yousali.com/stories/mixue-street-stall-feedback/): 蜜雪冰城创始人张红超早年在郑州用自制刨冰机开店起步，后启用蜜雪冰城品牌，并在2005年反复试配日常食材推出一元蛋筒，取得市场反响。
+- [从供应商接头示范到小包装，宜家把一部分装配交给了顾客](https://yousali.com/stories/ikea-flat-pack-table-1956/): 宜家受供应商连接件示范启发，自 1953 年推出可自装桌子并逐步做成小包装，让配送更高效，也将部分装配连同缺螺丝和难懂说明的问题转到了顾客手上。
+- [从躲在店后到日卖十几头猪：陆步轩肉店里的电子秤与足斤足两](https://yousali.com/stories/lu-buxuan-pork-stall-value/): 陆步轩 1999 年在西安长安车站旁开起一家小肉店，从躲在店后请师傅到自己操刀，靠换上按五克计量的电子秤、进好货和足斤足两做起生意，后来还在巡视档口时根据当地消费习惯做技术指导。
+- [常逛菜市场帮摊主卖菜，张颂文把鱼档老板的动作放进《狂飙》](https://yousali.com/stories/zhang-songwen-market-notes/): 张颂文平时常逛菜市场，摊主忙时还会从容坐下帮熟识摊主卖菜，并留意来往的人。后来出演《狂飙》时，他把高启强在鱼缸洗手的动作归因于在菜市场见过鱼档老板这样做。
+- [曾国藩在1842年家书里，写明每日坚持的三件小事](https://yousali.com/stories/zeng-guofan-daily-diary/): 道光二十二年（1842年）十二月，曾国藩在给诸弟的家书中附带课程表，自称“懒惰如故”，却写明十月初一以来有两个月未断的三件小事，一面嘱咐弟弟行船时带着功课，一面决定暂缓撰写《曾氏家训》。
+- [不再守着水表玻璃：曹德旺买旧图纸试制汽车挡风玻璃](https://yousali.com/stories/cao-dewang-auto-glass/): 1984年因一次乘车提醒留意到进口汽车玻璃的价格差后，曹德旺没有停留在水表玻璃生意里，而是花2万元买下旧图纸，带着乡镇小厂试制出汽车挡风玻璃。
+- [波特兰上空盘旋一小时后，民航界推进了机组资源管理训练](https://yousali.com/stories/aviation-crm-speak-up/): 1978 年美联航 173 号班机在波特兰上空盘旋耗尽燃油坠毁，它与东方航空 401 号班机一同成为催化剂，促使民航界在 1979 年 NASA 研讨会后推行机组资源管理训练。
+- [毕昇另制活板：改用烧硬泥字排印](https://yousali.com/stories/bi-sheng-movable-type/): 北宋庆历年间，布衣毕昇另制活板，改用烧硬的泥字在铁板上排版印书，并以两块铁板交替提速。沈括也在书中记下，这套办法只印三二本不算简便，印数十百千本才会极为神速。
+- [背对着横杆起跳：迪克·福斯贝里和那块泡沫海绵垫](https://yousali.com/stories/dick-fosbury-flop-1968/): 俯卧式不适的福斯贝里在 1963 年比赛退回剪式，随泡沫落地区推广花两年摸出背越式，并于 1968 年墨西哥城奥运会以 2.24 米夺冠。
+- [把马毯铆钉用到裤兜后，戴维斯与李维如何靠专利护住工装裤](https://yousali.com/stories/levi-strauss-gold-rush-jeans/): 内华达州里诺裁缝雅各布·戴维斯受女子定制启发，把做马毯的铆钉用于加固工装裤兜缝边，1872 年邀布商李维·斯特劳斯共同申报专利，并在 1874 年以起诉侵权执行专利边界。
+- [安排长子赤坂学艺五年再叫回，小野二郎要求两兄弟看着学](https://yousali.com/stories/jiro-ono-apprentice-craft/): 日本寿司师傅小野二郎7岁在旅馆工作，25岁成为寿司厨师并于1965年在东京银座开店。面对长子 Yoshikazu Ono 入行，他先安排长子到东京赤坂的传统料理店训练五年再叫回，长子回忆父亲对两兄弟更严，不逐项解释做法，而是要求看着学。
+- [34 架 737 MAX 停飞，西南航空保住盈利却记下增长风险](https://yousali.com/stories/southwest-airlines-one-aircraft/): 2019 年，西南航空旗下 34 架波音 737 MAX 遭美国联邦航空局停飞，公司估计这令全年营业利润减少约 8.28 亿美元。不过停飞并未波及整个 737 家族，年末机队仍有 506 架 737-700 和 207 架 737-800，公司也实现了连续第 47 年盈利，但同时在年报中把波音单一供货与 MAX 持续无法投入服务列为增长风险。
+- [2013年郎平重掌女排：搭起三十余人大国家队，给新人留出时间](https://yousali.com/stories/lang-ping-big-national-team/): 2013年郎平重掌中国女排，上任时公开请求给队伍时间，并组建三十余人的大国家队、将朱婷招入首期名单。同年亚锦赛铜牌赛负于韩国列第四后，队伍坚持培养新人，最终在2016年里约奥运会拿到金牌。
+- [1985 年青岛冰箱厂，张瑞敏为何不肯便宜卖掉那 76 台次品](https://yousali.com/stories/zhang-ruimin-smashing-fridges/): 1985 年青岛电冰箱总厂发现 76 台问题冰箱，张瑞敏否决低价卖给员工的建议，开现场会带头砸毁，并以此前后推进引进设备与 1942 条标准转化，1988 年企业产品获国家优质产品实物金牌。
+- [1982年义乌放开摆摊：从当面反映摆摊难到持照经营](https://yousali.com/stories/yiwu-market-opening-1982/): 1982年义乌的冯爱倩拦住义乌县委书记谢高华反映摆摊难，谢高华带队调查数月后形成开放决策，当地于8月25日发布第一号通告并于9月5日开放湖清门等市场，随后又出台“四个允许”后续政策，冯爱倩也持有了营业许可证001号。
+- [1847 年维也纳产房：两个病房的悬殊与洗手规定](https://yousali.com/stories/semmelweis-handwashing-1847/): 塞麦尔维斯从维也纳总医院两个产科病房的死亡率悬殊，以及法医学者科莱奇卡被解剖刀刺伤后去世的病变中改变假说，在第一病房推行含氯洗手后，1848 年两个病房的死亡率降至相近水平。
+- [12 岁那年，乔布斯翻电话簿给惠普创始人要零件](https://yousali.com/stories/steve-jobs-hp-parts-call/): 12 岁的乔布斯自己组装频率计数器缺零件，直接翻电话簿打给比尔·休利特，开口讲清在做什么和缺什么，聊了二十分钟并拿到零件与暑期工作。
+- [11岁入场、65岁后成势：巴菲特的滚雪球账本](https://yousali.com/stories/buffett-compounding-after-fifty/): 巴菲特 11 岁买下第一只股票，但按豪泽尔写书时的统计，他约 99% 的财富在 50 岁后积累、约 96.4% 在 65 岁后增加，这既来自市场长期增长与持续投入，也有长寿与个人判断等边界条件。
+
+## Tools
+
+- [Tools · 常用小工具](https://yousali.com/tools/): 本地文本对比、Unix 时间戳转换等常用小工具。
+- [文本对比](https://yousali.com/tools/text-diff/): 本地比较与编辑文本、代码和数据，支持逐字高亮、合并、文件导入和报告导出。
+- [职场作战风格测试](https://yousali.com/tools/workstyle-quiz/): 12 道没有标准答案的互联网职场情境题，从业务阶段、风险偏好、协作方式和精力分配四个维度，测出你更适合守大盘还是闯新坑。
+
 ## Optional
+
 - [English site guide](https://yousali.com/en/llms.txt)
 - [Blog RSS](https://yousali.com/index.xml): Updates to blog posts
 - [Tags](https://yousali.com/tags/): Browse posts by topic
