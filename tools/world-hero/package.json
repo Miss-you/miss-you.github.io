@@ -8,7 +8,8 @@
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
     "typecheck": "tsc --noEmit",
-    "test": "vitest run"
+    "test": "vitest run",
+    "build:citadel": "tsc --noEmit && vite build --config vite.citadel.config.ts"
   },
   "dependencies": {
     "three": "^0.174.0"
