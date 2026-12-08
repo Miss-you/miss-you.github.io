@@ -41,9 +41,6 @@ function mountWorldHero(): void {
   const cardSub = card?.querySelector<HTMLElement>('[data-tooltip-subtitle]');
   const cardLink = card?.querySelector<HTMLAnchorElement>('[data-tooltip-link]');
 
-  const btnRotate = stage.querySelector<HTMLButtonElement>('[data-world-rotate]');
-  const btnPause = stage.querySelector<HTMLButtonElement>('[data-world-pause]');
-
   const reducedMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
 
   // Cache stage dimensions via ResizeObserver to avoid per-frame synchronous reflows
@@ -78,19 +75,12 @@ function mountWorldHero(): void {
         onLandmarkPosition: (pos) => {
           updateCardTransform(pos);
         },
-        onBridgeToggle: (spun) => {
-          if (btnRotate) {
-            btnRotate.setAttribute('aria-pressed', String(spun));
-          }
-        },
       },
     });
     stage.dataset.worldState = 'ready';
   } catch {
     dimObserver?.disconnect();
     showFallback(stage, config.ui.fallbackNotice);
-    if (btnRotate) btnRotate.hidden = true;
-    if (btnPause) btnPause.hidden = true;
     // Dock pills are native <a href="..."> links, so fallback navigation works natively!
     return;
   }
@@ -120,7 +110,7 @@ function mountWorldHero(): void {
     if (!card || !pos) return;
     const maxX = Math.max(stageWidth - 230, 14);
     const clampedX = Math.min(Math.max(pos.x + 22, 14), maxX);
-    const minY = stageWidth <= 768 ? 112 : 74;
+    const minY = 16;
     const maxY = Math.max(stageHeight - 130, minY);
     const clampedY = Math.min(Math.max(pos.y - 68, minY), maxY);
     card.style.transform = `translate3d(${clampedX}px, ${clampedY}px, 0)`;
@@ -151,25 +141,8 @@ function mountWorldHero(): void {
     });
   }
 
-  if (btnRotate) {
-    btnRotate.addEventListener('click', () => controller.toggleBridge());
-  }
-
-  if (btnPause) {
-    let paused = reducedMotion;
-    const syncPauseLabel = () => {
-      btnPause.textContent = paused ? config.ui.resumeMotion : config.ui.pauseMotion;
-      btnPause.setAttribute('aria-pressed', String(paused));
-    };
-    syncPauseLabel();
-    btnPause.addEventListener('click', () => {
-      paused = !paused;
-      controller.setUserPaused(paused);
-      syncPauseLabel();
-    });
-  }
-
-  // Keyboard game controls: Left/Right or A/D to step landmarks, R to spin wheel, Enter to open
+  // Keyboard game controls: Left/Right or A/D to step landmarks, R to spin wheel, P to pause/resume, Enter to open
+  let userPaused = reducedMotion;
   const handleKeyDown = (event: KeyboardEvent) => {
     if (event.metaKey || event.ctrlKey || event.altKey) return;
     const target = event.target as HTMLElement | null;
@@ -181,6 +154,9 @@ function mountWorldHero(): void {
       controller.stepLandmark(-1);
     } else if (event.key === 'r' || event.key === 'R') {
       controller.toggleBridge();
+    } else if (event.key === 'p' || event.key === 'P') {
+      userPaused = !userPaused;
+      controller.setUserPaused(userPaused);
     } else if (event.key === 'Enter' && document.activeElement === document.body) {
       const active = controller.getActiveLandmark();
       if (active) window.location.assign(active.href);

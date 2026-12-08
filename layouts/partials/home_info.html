@@ -27,14 +27,12 @@
   "lang" .Lang
   "landmarks" $landmarks
   "ui" (dict
-    "rotateBridge" (cond $en "Spin Wheel" "转动转盘")
-    "pauseMotion" (cond $en "Pause" "暂停")
-    "resumeMotion" (cond $en "Resume" "继续")
     "openLink" (cond $en "Enter ↗" "进入栏目 ↗")
     "fallbackNotice" (cond $en "WebGL unavailable — use the landmark bar below to explore." "当前设备不支持 WebGL，可直接点击下方地标导航。")
   )
 -}}
 <section class="world-game-hero" data-world-hero data-world-state="loading" aria-label="{{ cond $en "Yousa's World Interactive 3D Homepage" "Yousa's World 游戏化 3D 首页" }}">
+  <h1 class="world-sr-only">Yousa's World</h1>
   <div class="world-game-stage" data-world-canvas>
     <div class="world-game-backdrop" aria-hidden="true"></div>
 
@@ -45,24 +43,6 @@
     </div>
 
     <p class="world-fallback-note" data-world-fallback hidden></p>
-  </div>
-
-  <div class="world-hud-top">
-    <div class="world-hud-brand">
-      <h1 class="world-hud-title">Yousa's World</h1>
-    </div>
-
-    <div class="world-hud-actions">
-      <button type="button" class="world-hud-btn" data-world-rotate aria-pressed="false">
-        {{ cond $en "Spin Wheel ↻" "转动转盘 ↻" }}
-      </button>
-      <button type="button" class="world-hud-btn" data-world-pause aria-pressed="false">
-        {{ cond $en "Pause" "暂停" }}
-      </button>
-      <a class="world-hud-btn world-hud-btn--scroll" href="#home-articles">
-        {{ cond $en "Articles ↓" "文章列表 ↓" }}
-      </a>
-    </div>
   </div>
 
   <nav class="world-hud-dock" aria-label="{{ cond $en "World Landmarks" "世界地标导航" }}">
@@ -79,7 +59,6 @@
   </nav>
 </section>
 
-<div id="home-articles" class="world-articles-anchor" aria-hidden="true"></div>
 <script type="application/json" id="world-hero-config">{{ $worldConfig | jsonify | safeJS }}</script>
 {{- with resources.Get "js/world-hero/world-hero.js" }}
 {{- $script := . | fingerprint "sha384" -}}

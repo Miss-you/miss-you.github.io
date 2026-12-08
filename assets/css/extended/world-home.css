@@ -3,6 +3,18 @@ body:has(.world-game-hero) {
   overflow-x: clip;
 }
 
+.world-sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
 .world-game-hero {
   position: relative;
   width: 100vw;
@@ -63,76 +75,6 @@ body.dark .world-game-hero {
   touch-action: pan-y;
 }
 
-/* Minimal translucent game HUD */
-.world-hud-top {
-  position: absolute;
-  top: 20px;
-  left: 24px;
-  right: 24px;
-  z-index: 3;
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 16px;
-  pointer-events: none;
-}
-
-.world-hud-brand {
-  pointer-events: auto;
-  padding: 7px 14px;
-  border-radius: 999px;
-  background: var(--w-glass);
-  backdrop-filter: blur(10px);
-  -webkit-backdrop-filter: blur(10px);
-  border: 1px solid var(--w-border);
-}
-
-.world-hud-title {
-  margin: 0;
-  font-size: clamp(0.95rem, 1.4vw, 1.12rem);
-  line-height: 1.2;
-  letter-spacing: -0.01em;
-  color: var(--w-text);
-}
-
-.world-hud-actions {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: flex-end;
-  gap: 8px;
-  pointer-events: auto;
-}
-
-.world-game-hero:not([data-world-state="ready"]) [data-world-rotate],
-.world-game-hero:not([data-world-state="ready"]) [data-world-pause] {
-  display: none;
-}
-
-.world-hud-btn {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  padding: 7px 13px;
-  border-radius: 999px;
-  font-size: 0.8rem;
-  font-weight: 600;
-  color: var(--w-text);
-  background: var(--w-glass);
-  backdrop-filter: blur(10px);
-  -webkit-backdrop-filter: blur(10px);
-  border: 1px solid var(--w-border);
-  text-decoration: none;
-  cursor: pointer;
-  transition: transform 0.15s ease, background 0.15s ease, border-color 0.15s ease;
-}
-
-.world-hud-btn:hover {
-  transform: translateY(-1px);
-  background: var(--w-glass-strong);
-  border-color: var(--w-accent);
-}
-
-.world-hud-btn:focus-visible,
 .world-dock-pill:focus-visible,
 .world-arrival-link:focus-visible {
   outline: 2px solid var(--w-accent);
@@ -258,36 +200,10 @@ body.dark .world-game-hero {
   font-size: 0.85rem;
 }
 
-.world-articles-anchor {
-  scroll-margin-top: 84px;
-}
-
 @media (max-width: 768px) {
   .world-game-hero {
     height: calc(100dvh - 56px);
     min-height: 520px;
-  }
-
-  .world-hud-top {
-    top: 12px;
-    left: 12px;
-    right: 12px;
-    flex-direction: column;
-    gap: 8px;
-  }
-
-  .world-hud-brand {
-    max-width: 100%;
-    padding: 8px 12px;
-  }
-
-  .world-hud-actions {
-    justify-content: flex-start;
-  }
-
-  .world-hud-btn {
-    padding: 5px 10px;
-    font-size: 0.74rem;
   }
 
   .world-hud-dock {
