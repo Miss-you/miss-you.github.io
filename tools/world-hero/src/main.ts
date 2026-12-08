@@ -141,7 +141,8 @@ function mountWorldHero(): void {
     });
   }
 
-  // Keyboard game controls: Left/Right or A/D to step landmarks, R to spin wheel, Enter to open
+  // Keyboard game controls: Left/Right or A/D to step landmarks, R to spin wheel, P to pause/resume, Enter to open
+  let userPaused = reducedMotion;
   const handleKeyDown = (event: KeyboardEvent) => {
     if (event.metaKey || event.ctrlKey || event.altKey) return;
     const target = event.target as HTMLElement | null;
@@ -153,6 +154,9 @@ function mountWorldHero(): void {
       controller.stepLandmark(-1);
     } else if (event.key === 'r' || event.key === 'R') {
       controller.toggleBridge();
+    } else if (event.key === 'p' || event.key === 'P') {
+      userPaused = !userPaused;
+      controller.setUserPaused(userPaused);
     } else if (event.key === 'Enter' && document.activeElement === document.body) {
       const active = controller.getActiveLandmark();
       if (active) window.location.assign(active.href);
