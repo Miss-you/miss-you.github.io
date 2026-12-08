@@ -15,7 +15,7 @@
 ## Knowledge Base
 {{ "" }}
 {{- with $kbSection }}
-- [{{ .Title }}]({{ .Permalink }}){{ with (or .Description .Params.summary) }}: {{ strings.TrimSpace (replaceRE "\\s+" " " .) }}{{ end }}
+{{ partial "llms-item.txt" (dict "page" .) }}
 {{- with .OutputFormats.Get "RSS" }}
 - [Knowledge Base RSS]({{ .Permalink }}): Updates to knowledge base notes
 {{- end }}
@@ -23,7 +23,7 @@
 {{- range $kbPages }}
 {{- $url := .Permalink }}
 {{- with .OutputFormats.Get "Markdown" }}{{- $url = .Permalink }}{{- end }}
-- [{{ .Title }}]({{ $url }}){{ with (or .Description .Params.summary) }}: {{ strings.TrimSpace (replaceRE "\\s+" " " .) }}{{ end }}
+{{ partial "llms-item.txt" (dict "page" . "url" $url) }}
 {{- end }}
 {{- end }}
 {{- $postPages := (where .Site.RegularPages "Section" "posts").ByDate.Reverse -}}
@@ -32,7 +32,7 @@
 ## Blog Posts
 {{ "" }}
 {{- range $postPages }}
-- [{{ .Title }}]({{ .Permalink }}){{ with (or .Description .Params.summary) }}: {{ strings.TrimSpace (replaceRE "\\s+" " " .) }}{{ end }}
+{{ partial "llms-item.txt" (dict "page" .) }}
 {{- end }}
 {{- end }}
 {{- $eventsSection := .Site.GetPage "/events" -}}
@@ -42,19 +42,19 @@
 ## Events
 {{ "" }}
 {{- with $eventsSection }}
-- [{{ .Title }}]({{ .Permalink }}){{ with (or .Description .Params.summary) }}: {{ strings.TrimSpace (replaceRE "\\s+" " " .) }}{{ end }}
+{{ partial "llms-item.txt" (dict "page" .) }}
 {{- range .Sections.ByWeight }}
-- [{{ .Title }}]({{ .Permalink }}){{ with (or .Description .Params.summary) }}: {{ strings.TrimSpace (replaceRE "\\s+" " " .) }}{{ end }}
+{{ partial "llms-item.txt" (dict "page" .) }}
 {{- range (sort .RegularPagesRecursive "RelPermalink") }}
-- [{{ with .Params.session }}{{ . }} · {{ end }}{{ .Title }}]({{ .Permalink }}){{ with (or .Description .Params.summary) }}: {{ strings.TrimSpace (replaceRE "\\s+" " " .) }}{{ end }}
+{{ partial "llms-item.txt" (dict "page" . "prefix" .Params.session) }}
 {{- end }}
 {{- end }}
 {{- range (sort .RegularPages "RelPermalink") }}
-- [{{ with .Params.session }}{{ . }} · {{ end }}{{ .Title }}]({{ .Permalink }}){{ with (or .Description .Params.summary) }}: {{ strings.TrimSpace (replaceRE "\\s+" " " .) }}{{ end }}
+{{ partial "llms-item.txt" (dict "page" . "prefix" .Params.session) }}
 {{- end }}
 {{- else }}
 {{- range (sort $eventPages "RelPermalink") }}
-- [{{ with .Params.session }}{{ . }} · {{ end }}{{ .Title }}]({{ .Permalink }}){{ with (or .Description .Params.summary) }}: {{ strings.TrimSpace (replaceRE "\\s+" " " .) }}{{ end }}
+{{ partial "llms-item.txt" (dict "page" . "prefix" .Params.session) }}
 {{- end }}
 {{- end }}
 {{- end }}
@@ -65,10 +65,10 @@
 ## Stories
 {{ "" }}
 {{- with $storiesSection }}
-- [{{ .Title }}]({{ .Permalink }}){{ with (or .Description .Params.summary) }}: {{ strings.TrimSpace (replaceRE "\\s+" " " .) }}{{ end }}
+{{ partial "llms-item.txt" (dict "page" .) }}
 {{- end }}
 {{- range $storyPages }}
-- [{{ .Title }}]({{ .Permalink }}){{ with (or .Description .Params.summary) }}: {{ strings.TrimSpace (replaceRE "\\s+" " " .) }}{{ end }}
+{{ partial "llms-item.txt" (dict "page" .) }}
 {{- end }}
 {{- end }}
 {{- $toolsSection := .Site.GetPage "/tools" -}}
@@ -78,10 +78,10 @@
 ## Tools
 {{ "" }}
 {{- with $toolsSection }}
-- [{{ .Title }}]({{ .Permalink }}){{ with (or .Description .Params.summary) }}: {{ strings.TrimSpace (replaceRE "\\s+" " " .) }}{{ end }}
+{{ partial "llms-item.txt" (dict "page" .) }}
 {{- end }}
 {{- range $toolPages }}
-- [{{ .Title }}]({{ .Permalink }}){{ with (or .Description .Params.summary) }}: {{ strings.TrimSpace (replaceRE "\\s+" " " .) }}{{ end }}
+{{ partial "llms-item.txt" (dict "page" .) }}
 {{- end }}
 {{- end }}
 
