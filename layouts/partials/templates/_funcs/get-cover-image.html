@@ -1,0 +1,18 @@
+{{- /* Resolve .Params.cover.image into an absolute URL (or empty string) for OpenGraph, Twitter Cards, and JSON-LD. */ -}}
+{{- $image := "" -}}
+{{- $cover := trim (.Params.cover.image | default "") " " -}}
+{{- if $cover -}}
+  {{- $coverLower := lower $cover -}}
+  {{- if or (hasPrefix $coverLower "http://") (hasPrefix $coverLower "https://") -}}
+    {{- $image = $cover -}}
+  {{- else if eq .Params.cover.relative true -}}
+    {{- with (.Resources.ByType "image").GetMatch $cover -}}
+      {{- $image = .Permalink -}}
+    {{- else -}}
+      {{- $image = (strings.TrimPrefix "/" (path.Join .RelPermalink $cover)) | absURL -}}
+    {{- end -}}
+  {{- else -}}
+    {{- $image = (strings.TrimPrefix "/" $cover) | absURL -}}
+  {{- end -}}
+{{- end -}}
+{{- return $image -}}

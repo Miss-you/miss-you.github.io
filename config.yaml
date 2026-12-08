@@ -93,6 +93,7 @@ params:
   description: "面向 AI 协作编程的实践手记"
   keywords: [Blog, Portfolio, PaperMod]
   author: Miss-you
+  images: ["/images/og-default.png"]
   
   # Home page settings
   homeInfoParams:

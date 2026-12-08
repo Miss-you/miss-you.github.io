@@ -10,6 +10,10 @@
   <meta name="description" content="{{ .Description }}">
   <title>{{ .Title }} | {{ site.Title }}</title>
   <link rel="canonical" href="{{ .Permalink }}">
+  {{- if hugo.IsProduction | or (eq site.Params.env "production") }}
+  {{- partial "templates/opengraph.html" . }}
+  {{- partial "templates/twitter_cards.html" . }}
+  {{- end }}
   <link rel="stylesheet" href="{{ $css.RelPermalink }}" integrity="{{ $css.Data.Integrity }}" crossorigin="anonymous">
   {{ partial "site-header-assets.html" (dict "page" . "isolated" true) }}
   <script type="module" src="{{ $script.RelPermalink }}" integrity="{{ $script.Data.Integrity }}" crossorigin="anonymous"></script>
