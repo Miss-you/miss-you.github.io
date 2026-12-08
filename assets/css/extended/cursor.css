@@ -837,6 +837,11 @@ a:hover {
     color: var(--accent);
 }
 
+/* Preserve aspect ratio when render-image emits explicit width/height attributes */
+.post-content img {
+    height: auto;
+}
+
 /* --------------------------------------------------------------------------
    16. Responsive breakpoints
    -------------------------------------------------------------------------- */

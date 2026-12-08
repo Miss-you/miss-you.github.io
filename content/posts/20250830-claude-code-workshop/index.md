@@ -176,7 +176,7 @@ cover:
 
 试图用同一种协作模式应对所有编程任务，是新手最常犯的错误，也是挫败感的来源。修复一个万分紧急的线上bug，与设计一个关乎未来的核心系统，这两者的协作方式必然截然不同。
 
-![](https://raw.githubusercontent.com/Miss-you/img/master/painting-tutorials/紧急重要.png)
+![任务重要性与紧急性四象限协作模式图](https://raw.githubusercontent.com/Miss-you/img/master/painting-tutorials/紧急重要.png)
 
 #### 第一象限：重要 × 紧急 → 你是“外科医生”
 

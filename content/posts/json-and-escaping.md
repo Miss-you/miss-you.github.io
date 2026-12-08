@@ -42,7 +42,7 @@ print "Cloud Navite \"Hello World!\".";
 
 JSON 转义机制如下图：
 
-![](https://cdn.jsdelivr.net/gh/Miss-you/img/picgo/20201228022357.png)
+![JSON 转义机制示意图](https://cdn.jsdelivr.net/gh/Miss-you/img/picgo/20201228022357.png)
 
 1. JSON 中字符串针对于特殊字符需要 JSON 转义，它使用反斜杠`\`进行转义
 2. JSON 序列包括`“\\、\"、\/、\b、\f、\n、\r、\t`，或者 Unicode16 进制转义字符（比如`\uD83D\uDE02`)

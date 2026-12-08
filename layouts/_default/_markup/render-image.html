@@ -1,0 +1,77 @@
+{{- $u := urls.Parse .Destination -}}
+{{- $isExternal := or $u.IsAbs (hasPrefix .Destination "//") (hasPrefix .Destination "data:") -}}
+{{- $src := .Destination -}}
+{{- $webpSrc := "" -}}
+{{- $width := 0 -}}
+{{- $height := 0 -}}
+{{- $res := "" -}}
+
+{{- if not $isExternal -}}
+  {{- $cleanPath := strings.TrimPrefix "/" (strings.TrimPrefix "./" $u.Path) -}}
+  {{- $res = .PageInner.Resources.Get $cleanPath -}}
+  {{- $pagePath := (urls.Parse .PageInner.RelPermalink).Path -}}
+  {{- if and (not $res) (hasPrefix $u.Path $pagePath) -}}
+    {{- $res = .PageInner.Resources.Get (strings.TrimPrefix $pagePath $u.Path) -}}
+  {{- end -}}
+  {{- if not $res -}}
+    {{- $res = resources.Get $cleanPath -}}
+  {{- end -}}
+{{- end -}}
+
+{{- if and $res (eq $res.ResourceType "image") -}}
+  {{- $subType := lower $res.MediaType.SubType -}}
+  {{- $rasterFormats := slice "jpeg" "jpg" "png" "webp" -}}
+  {{- $dimensionFormats := slice "jpeg" "jpg" "png" "webp" "gif" "tiff" "bmp" -}}
+  {{- $finalImg := $res -}}
+
+  {{- if and hugo.IsExtended (in $rasterFormats $subType) -}}
+    {{- $maxWidth := 1600 -}}
+    {{- $processed := "" -}}
+    {{- if gt $res.Width $maxWidth -}}
+      {{- $processed = $res.Resize (printf "%dx webp q82" $maxWidth) -}}
+    {{- else -}}
+      {{- $processed = $res.Process "webp q82" -}}
+    {{- end -}}
+    {{- if and $processed (or (gt $res.Width $maxWidth) (lt (len $processed.Content) (len $res.Content))) -}}
+      {{- if eq $subType "webp" -}}
+        {{- $finalImg = $processed -}}
+      {{- else -}}
+        {{- $webpSrc = $processed.RelPermalink -}}
+        {{- $width = $processed.Width -}}
+        {{- $height = $processed.Height -}}
+      {{- end -}}
+    {{- end -}}
+  {{- end -}}
+
+  {{- $src = $finalImg.RelPermalink -}}
+  {{- with $u.RawQuery -}}
+    {{- $src = printf "%s?%s" $src . -}}
+  {{- end -}}
+  {{- with $u.Fragment -}}
+    {{- $src = printf "%s#%s" $src . -}}
+  {{- end -}}
+  {{- if and (eq $width 0) (in $dimensionFormats $subType) -}}
+    {{- $width = $finalImg.Width -}}
+    {{- $height = $finalImg.Height -}}
+  {{- end -}}
+{{- end -}}
+
+{{- if $webpSrc }}<picture><source srcset="{{ $webpSrc | safeURL }}" type="image/webp">{{ end -}}
+<img src="{{ $src | safeURL }}" alt="{{ .PlainText }}"
+  {{- with .Title }} title="{{ . }}"{{ end -}}
+  {{- if and (gt $width 0) (gt $height 0) }} width="{{ $width }}" height="{{ $height }}"{{ end -}}
+  {{- $hasLoading := false -}}
+  {{- $hasDecoding := false -}}
+  {{- $reserved := slice "src" "alt" "title" "width" "height" -}}
+  {{- range $k, $v := .Attributes -}}
+    {{- $lk := lower $k -}}
+    {{- if and (not (in $reserved $lk)) (findRE "^[a-zA-Z_:][a-zA-Z0-9_.:-]*$" $k) -}}
+      {{- if eq $lk "loading" }}{{- $hasLoading = true -}}{{- end -}}
+      {{- if eq $lk "decoding" }}{{- $hasDecoding = true -}}{{- end -}}
+      {{- printf " %s=\"%s\"" $k (htmlEscape (printf "%v" $v)) | safeHTMLAttr -}}
+    {{- end -}}
+  {{- end -}}
+  {{- if not $hasLoading }} loading="lazy"{{ end -}}
+  {{- if not $hasDecoding }} decoding="async"{{ end -}}
+>
+{{- if $webpSrc }}</picture>{{ end -}}
