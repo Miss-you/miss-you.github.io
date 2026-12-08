@@ -61,11 +61,10 @@
     <ul class="world-dock-list">
       {{- range $landmarks }}
       <li>
-        <button type="button" class="world-dock-pill" data-landmark-pill="{{ .id }}">
+        <a class="world-dock-pill" href="{{ .href }}" data-landmark-pill="{{ .id }}">
           <span class="world-dock-dot" aria-hidden="true"></span>
           <span>{{ .label }}</span>
-        </button>
-        <noscript><a href="{{ .href }}">{{ .label }}</a></noscript>
+        </a>
       </li>
       {{- end }}
     </ul>

@@ -46,6 +46,22 @@ function mountWorldHero(): void {
 
   const reducedMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
 
+  // Cache stage dimensions via ResizeObserver to avoid per-frame synchronous reflows
+  let stageWidth = Math.max(canvasMount.clientWidth, 300);
+  let stageHeight = Math.max(canvasMount.clientHeight, 300);
+  const dimObserver =
+    typeof ResizeObserver !== 'undefined'
+      ? new ResizeObserver((entries) => {
+          const rect = entries[0]?.contentRect;
+          if (rect && rect.width > 0 && rect.height > 0) {
+            stageWidth = rect.width;
+            stageHeight = rect.height;
+          }
+        })
+      : null;
+  dimObserver?.observe(canvasMount);
+
+  let activeLandmarkId: string | null = null;
   let controller: WorldHeroController;
   try {
     controller = new WorldHeroController({
@@ -54,9 +70,13 @@ function mountWorldHero(): void {
       initialTheme: readCurrentTheme(),
       reducedMotion,
       callbacks: {
-        onLandmarkActive: (landmark, pos, arrived) => {
-          updateArrivalCard(landmark, pos, arrived);
-          highlightPill(landmark?.id ?? null);
+        onLandmarkChange: (landmark) => {
+          activeLandmarkId = landmark?.id ?? null;
+          updateCardContent(landmark);
+          highlightPill(activeLandmarkId);
+        },
+        onLandmarkPosition: (pos) => {
+          updateCardTransform(pos);
         },
         onBridgeToggle: (spun) => {
           if (btnRotate) {
@@ -67,32 +87,17 @@ function mountWorldHero(): void {
     });
     stage.dataset.worldState = 'ready';
   } catch {
+    dimObserver?.disconnect();
     showFallback(stage, config.ui.fallbackNotice);
     if (btnRotate) btnRotate.hidden = true;
     if (btnPause) btnPause.hidden = true;
-    const landmarkById = new Map(config.landmarks.map((item) => [item.id, item]));
-    const fallbackPills = stage.querySelectorAll<HTMLButtonElement>('[data-landmark-pill]');
-    for (const pill of fallbackPills) {
-      const target = pill.dataset.landmarkPill ? landmarkById.get(pill.dataset.landmarkPill) : null;
-      if (!target) continue;
-      pill.addEventListener('click', () => {
-        if (target.external) {
-          window.open(target.href, '_blank', 'noopener,noreferrer');
-        } else {
-          window.location.assign(target.href);
-        }
-      });
-    }
+    // Dock pills are native <a href="..."> links, so fallback navigation works natively!
     return;
   }
 
-  function updateArrivalCard(
-    landmark: LandmarkConfig | null,
-    pos: { x: number; y: number } | null,
-    arrived: boolean
-  ): void {
+  function updateCardContent(landmark: LandmarkConfig | null): void {
     if (!card || !cardTitle || !cardSub || !cardLink) return;
-    if (!landmark || !pos) {
+    if (!landmark) {
       card.hidden = true;
       return;
     }
@@ -107,14 +112,16 @@ function mountWorldHero(): void {
       cardLink.removeAttribute('target');
       cardLink.removeAttribute('rel');
     }
-    card.dataset.arrived = String(arrived);
+    card.hidden = false;
+  }
 
-    const maxX = Math.max(canvasMount!.clientWidth - 230, 14);
+  function updateCardTransform(pos: { x: number; y: number } | null): void {
+    if (!card || !pos) return;
+    const maxX = Math.max(stageWidth - 230, 14);
     const clampedX = Math.min(Math.max(pos.x + 22, 14), maxX);
-    const maxY = Math.max(canvasMount!.clientHeight - 130, 74);
+    const maxY = Math.max(stageHeight - 130, 74);
     const clampedY = Math.min(Math.max(pos.y - 68, 74), maxY);
     card.style.transform = `translate3d(${clampedX}px, ${clampedY}px, 0)`;
-    card.hidden = false;
   }
 
   function highlightPill(activeId: string | null): void {
@@ -124,12 +131,20 @@ function mountWorldHero(): void {
     }
   }
 
-  // Clicking a dock pill walks the traveler to that landmark in 3D (double-click or Enter card navigates)
-  const pills = stage.querySelectorAll<HTMLButtonElement>('[data-landmark-pill]');
+  // Progressively enhanced <a> dock pills:
+  // First click previews the landmark in 3D & opens the arrival card; clicking the active pill again (or Cmd/Ctrl-click) navigates natively.
+  const pills = stage.querySelectorAll<HTMLAnchorElement>('[data-landmark-pill]');
   for (const pill of pills) {
     const id = pill.dataset.landmarkPill;
     if (!id) continue;
-    pill.addEventListener('click', () => {
+    pill.addEventListener('click', (event) => {
+      if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0) {
+        return;
+      }
+      if (activeLandmarkId === id) {
+        return;
+      }
+      event.preventDefault();
       controller.walkToLandmark(id);
     });
   }
@@ -179,9 +194,12 @@ function mountWorldHero(): void {
     observer.observe(document.body, { attributes: true, attributeFilter: ['class'] });
   }
 
-  window.addEventListener('pagehide', () => {
+  // Preserve bfcache when event.persisted is true; only dispose on real unload
+  window.addEventListener('pagehide', (event) => {
+    if (event.persisted) return;
     window.removeEventListener('keydown', handleKeyDown);
     observer.disconnect();
+    dimObserver?.disconnect();
     controller.dispose();
   });
 }

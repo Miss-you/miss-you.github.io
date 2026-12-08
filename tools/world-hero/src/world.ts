@@ -11,11 +11,8 @@ import {
 import type { LandmarkConfig, ThemeMode, Vec3 } from './types';
 
 export interface WorldHeroCallbacks {
-  onLandmarkActive?: (
-    landmark: LandmarkConfig | null,
-    screenPos: { x: number; y: number } | null,
-    arrived: boolean
-  ) => void;
+  onLandmarkChange?: (landmark: LandmarkConfig | null) => void;
+  onLandmarkPosition?: (screenPos: { x: number; y: number } | null) => void;
   onBridgeToggle?: (spun: boolean) => void;
 }
 
@@ -377,6 +374,7 @@ export class WorldHeroController {
     }
 
     const config = this.landmarkMap.get(landmarkId) ?? null;
+    this.callbacks.onLandmarkChange?.(config);
     if (bestFloor) {
       this.activeLandmarkFloor = bestFloor.floorIndex;
       this.triggerRipple({
@@ -384,21 +382,25 @@ export class WorldHeroController {
         y: bestFloor.landmarkAnchor.y - 0.5,
         z: bestFloor.landmarkAnchor.z,
       });
-      this.callbacks.onLandmarkActive?.(config, this.projectAnchor(bestFloor.landmarkAnchor), true);
+      this.callbacks.onLandmarkPosition?.(this.projectAnchor(bestFloor.landmarkAnchor));
     } else if (config) {
       this.activeLandmarkFloor = null;
-      this.callbacks.onLandmarkActive?.(
-        config,
-        { x: this.container.clientWidth * 0.52, y: this.container.clientHeight * 0.42 },
-        true
-      );
+      this.callbacks.onLandmarkPosition?.({
+        x: this.container.clientWidth * 0.52,
+        y: this.container.clientHeight * 0.42,
+      });
     }
   }
 
   public stepLandmark(delta: number): void {
     if (this.landmarkOrder.length === 0) return;
-    const currentIdx = this.activeLandmarkId ? this.landmarkOrder.indexOf(this.activeLandmarkId) : 0;
-    const nextIdx = (currentIdx + delta + this.landmarkOrder.length) % this.landmarkOrder.length;
+    const len = this.landmarkOrder.length;
+    const nextIdx =
+      this.activeLandmarkId === null
+        ? delta >= 0
+          ? 0
+          : len - 1
+        : (this.landmarkOrder.indexOf(this.activeLandmarkId) + delta + len) % len;
     this.walkToLandmark(this.landmarkOrder[nextIdx]);
   }
 
@@ -731,11 +733,11 @@ export class WorldHeroController {
     this.panY += (this.panTargetY - this.panY) * Math.min(dt * 3.0, 1);
     this.updateCameraTransform(this.panX, this.panY + Math.sin(this.elapsed * 0.45) * 0.1);
 
-    // Recycle clouds vertically around cameraFocusY (period 16 stays outside portrait frustum 13.8)
+    // Recycle clouds vertically around cameraFocusY (period 26 stays outside tilted portrait frustum + sprite radius)
     for (const cloud of this.clouds) {
       const drift = Math.sin(this.elapsed * cloud.speed + cloud.phase) * cloud.driftRange;
       cloud.sprite.position.x = cloud.baseX + drift;
-      const parallaxY = ((cloud.relY - this.cameraFocusY * 0.35) % 16 + 16) % 16 - 7.5;
+      const parallaxY = ((cloud.relY - this.cameraFocusY * 0.35) % 26 + 26) % 26 - 12.5;
       cloud.sprite.position.y = this.cameraFocusY + parallaxY;
     }
 
@@ -748,19 +750,17 @@ export class WorldHeroController {
       if (this.rippleLife === 0) this.rippleMesh.visible = false;
     }
 
-    // Keep floating landmark card anchored to its 3D platform as the tower climbs, then auto-dismiss
+    // Update only card transform while anchored floor is live; dismiss cleanly if floor is recycled or timer expires
     if (this.cardHoldTimer > 0) {
       this.cardHoldTimer = Math.max(0, this.cardHoldTimer - dt);
-      if (this.cardHoldTimer === 0) {
+      const floor = this.activeLandmarkFloor !== null ? this.floors.get(this.activeLandmarkFloor) : null;
+      if (this.cardHoldTimer === 0 || (this.activeLandmarkFloor !== null && !floor)) {
+        this.cardHoldTimer = 0;
         this.activeLandmarkId = null;
         this.activeLandmarkFloor = null;
-        this.callbacks.onLandmarkActive?.(null, null, false);
-      } else if (this.activeLandmarkId && this.activeLandmarkFloor !== null) {
-        const floor = this.floors.get(this.activeLandmarkFloor);
-        const config = this.landmarkMap.get(this.activeLandmarkId) ?? null;
-        if (floor && config) {
-          this.callbacks.onLandmarkActive?.(config, this.projectAnchor(floor.landmarkAnchor), true);
-        }
+        this.callbacks.onLandmarkChange?.(null);
+      } else if (floor) {
+        this.callbacks.onLandmarkPosition?.(this.projectAnchor(floor.landmarkAnchor));
       }
     }
 

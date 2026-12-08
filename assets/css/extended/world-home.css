@@ -127,6 +127,13 @@ body.dark .world-game-hero {
   border-color: var(--w-accent);
 }
 
+.world-hud-btn:focus-visible,
+.world-dock-pill:focus-visible,
+.world-arrival-link:focus-visible {
+  outline: 2px solid var(--w-accent);
+  outline-offset: 2px;
+}
+
 /* Bottom floating landmark game dock */
 .world-hud-dock {
   position: absolute;
@@ -171,6 +178,7 @@ body.dark .world-game-hero {
   color: var(--w-text);
   font-size: 0.8rem;
   font-weight: 600;
+  text-decoration: none;
   cursor: pointer;
   transition: background 0.16s ease, border-color 0.16s ease, transform 0.16s ease;
 }
