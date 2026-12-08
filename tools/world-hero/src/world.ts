@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { createCloudTexture, createTriToneMaterial } from './materials';
-import { DAY_PALETTE, NIGHT_PALETTE, getPalette } from './palette';
+import { getPalette, sampleChapterPalette } from './palette';
 import { FLOOR_TEMPLATES, type AABB } from './templates';
 import {
   pickNextFloorPlacement,
@@ -54,16 +54,29 @@ interface CloudItem {
   phase: number;
 }
 
-function lerpColorUniform(
+function lerpChapterColorUniform(
   target: THREE.Color,
-  dayHex: string,
-  nightHex: string,
+  dayFromHex: string,
+  dayToHex: string,
+  dayMix: number,
+  nightFromHex: string,
+  nightToHex: string,
+  nightChapterMix: number,
   nightMix: number,
   scratchDay: THREE.Color,
-  scratchNight: THREE.Color
+  scratchNight: THREE.Color,
+  scratchAux: THREE.Color
 ): void {
-  scratchDay.set(dayHex);
-  scratchNight.set(nightHex);
+  scratchDay.set(dayFromHex);
+  if (dayMix > 0.001) {
+    scratchAux.set(dayToHex);
+    scratchDay.lerp(scratchAux, dayMix);
+  }
+  scratchNight.set(nightFromHex);
+  if (nightChapterMix > 0.001) {
+    scratchAux.set(nightToHex);
+    scratchNight.lerp(scratchAux, nightChapterMix);
+  }
   target.copy(scratchDay).lerp(scratchNight, nightMix);
 }
 
@@ -100,7 +113,11 @@ export class WorldHeroController {
   private readonly pointer = new THREE.Vector2(-99, -99);
   private readonly scratchDay = new THREE.Color();
   private readonly scratchNight = new THREE.Color();
+  private readonly scratchAux = new THREE.Color();
   private readonly scratchProj = new THREE.Vector3();
+  private readonly heroHost: HTMLElement | null;
+  private lastPaletteSyncAlt = -999;
+  private lastPaletteSyncNight = -1;
 
   private rafId = 0;
   private lastTimestamp = 0;
@@ -148,6 +165,7 @@ export class WorldHeroController {
 
   constructor(options: WorldHeroOptions) {
     this.container = options.container;
+    this.heroHost = options.container.closest('.world-game-hero') as HTMLElement | null;
     this.callbacks = options.callbacks ?? {};
     this.userPaused = options.reducedMotion;
     this.targetNightMix = options.initialTheme === 'dark' ? 1 : 0;
@@ -427,6 +445,11 @@ export class WorldHeroController {
     }
     this.renderer.dispose();
     canvas.remove();
+    if (this.heroHost) {
+      this.heroHost.style.removeProperty('--w-sky-top');
+      this.heroHost.style.removeProperty('--w-sky-mid');
+      this.heroHost.style.removeProperty('--w-sky-bottom');
+    }
   }
 
   private spawnFloor(floorIndex: number): void {
@@ -748,9 +771,16 @@ export class WorldHeroController {
     this.lastTimestamp = now;
     this.elapsed += dt;
 
-    // Smooth day/night transition
-    if (Math.abs(this.targetNightMix - this.currentNightMix) > 0.001) {
+    // Smooth day/night & altitude chapter palette transition
+    const themeChanging = Math.abs(this.targetNightMix - this.currentNightMix) > 0.001;
+    if (themeChanging) {
       this.currentNightMix += (this.targetNightMix - this.currentNightMix) * Math.min(dt * 4.5, 1);
+    }
+    if (
+      themeChanging ||
+      Math.abs(this.cameraFocusY - this.lastPaletteSyncAlt) > 0.18 ||
+      Math.abs(this.currentNightMix - this.lastPaletteSyncNight) > 0.002
+    ) {
       this.applyThemeMix(this.currentNightMix);
     }
 
@@ -912,26 +942,76 @@ export class WorldHeroController {
   }
 
   private applyThemeMix(nightMix: number): void {
+    this.lastPaletteSyncAlt = this.cameraFocusY;
+    this.lastPaletteSyncNight = nightMix;
+
+    const dayCh = sampleChapterPalette('light', this.cameraFocusY);
+    const nightCh = sampleChapterPalette('dark', this.cameraFocusY);
+
+    const blend = (
+      target: THREE.Color,
+      key:
+        | 'skyTop'
+        | 'skyBottom'
+        | 'skyMist'
+        | 'stoneTop'
+        | 'stoneLight'
+        | 'stoneShadow'
+        | 'stoneDeep'
+        | 'accentTop'
+        | 'accentLight'
+        | 'accentShadow'
+        | 'windowColor'
+        | 'cloud'
+    ): void => {
+      lerpChapterColorUniform(
+        target,
+        dayCh.from[key],
+        dayCh.to[key],
+        dayCh.mix,
+        nightCh.from[key],
+        nightCh.to[key],
+        nightCh.mix,
+        nightMix,
+        this.scratchDay,
+        this.scratchNight,
+        this.scratchAux
+      );
+    };
+
     const stoneU = this.stoneMat.uniforms;
-    lerpColorUniform(stoneU.uTopColor.value, DAY_PALETTE.stoneTop, NIGHT_PALETTE.stoneTop, nightMix, this.scratchDay, this.scratchNight);
-    lerpColorUniform(stoneU.uLightColor.value, DAY_PALETTE.stoneLight, NIGHT_PALETTE.stoneLight, nightMix, this.scratchDay, this.scratchNight);
-    lerpColorUniform(stoneU.uShadowColor.value, DAY_PALETTE.stoneShadow, NIGHT_PALETTE.stoneShadow, nightMix, this.scratchDay, this.scratchNight);
-    lerpColorUniform(stoneU.uDeepColor.value, DAY_PALETTE.stoneDeep, NIGHT_PALETTE.stoneDeep, nightMix, this.scratchDay, this.scratchNight);
-    lerpColorUniform(stoneU.uMistTopColor.value, DAY_PALETTE.skyTop, NIGHT_PALETTE.skyTop, nightMix, this.scratchDay, this.scratchNight);
-    lerpColorUniform(stoneU.uMistBottomColor.value, DAY_PALETTE.skyBottom, NIGHT_PALETTE.skyBottom, nightMix, this.scratchDay, this.scratchNight);
+    blend(stoneU.uTopColor.value, 'stoneTop');
+    blend(stoneU.uLightColor.value, 'stoneLight');
+    blend(stoneU.uShadowColor.value, 'stoneShadow');
+    blend(stoneU.uDeepColor.value, 'stoneDeep');
+    blend(stoneU.uMistTopColor.value, 'skyTop');
+    blend(stoneU.uMistBottomColor.value, 'skyBottom');
 
     const accentU = this.accentMat.uniforms;
-    lerpColorUniform(accentU.uTopColor.value, DAY_PALETTE.accentTop, NIGHT_PALETTE.accentTop, nightMix, this.scratchDay, this.scratchNight);
-    lerpColorUniform(accentU.uLightColor.value, DAY_PALETTE.accentLight, NIGHT_PALETTE.accentLight, nightMix, this.scratchDay, this.scratchNight);
-    lerpColorUniform(accentU.uShadowColor.value, DAY_PALETTE.accentShadow, NIGHT_PALETTE.accentShadow, nightMix, this.scratchDay, this.scratchNight);
-    lerpColorUniform(accentU.uDeepColor.value, DAY_PALETTE.stoneDeep, NIGHT_PALETTE.stoneDeep, nightMix, this.scratchDay, this.scratchNight);
-    lerpColorUniform(accentU.uMistTopColor.value, DAY_PALETTE.skyTop, NIGHT_PALETTE.skyTop, nightMix, this.scratchDay, this.scratchNight);
-    lerpColorUniform(accentU.uMistBottomColor.value, DAY_PALETTE.skyBottom, NIGHT_PALETTE.skyBottom, nightMix, this.scratchDay, this.scratchNight);
+    blend(accentU.uTopColor.value, 'accentTop');
+    blend(accentU.uLightColor.value, 'accentLight');
+    blend(accentU.uShadowColor.value, 'accentShadow');
+    blend(accentU.uDeepColor.value, 'stoneDeep');
+    blend(accentU.uMistTopColor.value, 'skyTop');
+    blend(accentU.uMistBottomColor.value, 'skyBottom');
 
-    lerpColorUniform(this.windowMat.color, DAY_PALETTE.windowColor, NIGHT_PALETTE.windowColor, nightMix, this.scratchDay, this.scratchNight);
-    lerpColorUniform(this.cloudMat.color, DAY_PALETTE.cloud, NIGHT_PALETTE.cloud, nightMix, this.scratchDay, this.scratchNight);
-    this.cloudMat.opacity =
-      DAY_PALETTE.cloudOpacity + (NIGHT_PALETTE.cloudOpacity - DAY_PALETTE.cloudOpacity) * nightMix;
+    blend(this.windowMat.color, 'windowColor');
+    blend(this.cloudMat.color, 'cloud');
+    const dayCloudOp = dayCh.from.cloudOpacity + (dayCh.to.cloudOpacity - dayCh.from.cloudOpacity) * dayCh.mix;
+    const nightCloudOp =
+      nightCh.from.cloudOpacity + (nightCh.to.cloudOpacity - nightCh.from.cloudOpacity) * nightCh.mix;
+    this.cloudMat.opacity = dayCloudOp + (nightCloudOp - dayCloudOp) * nightMix;
+
+    // Sync backdrop CSS sky gradient with the active chapter palette
+    if (this.heroHost) {
+      const topHex = `#${stoneU.uMistTopColor.value.getHexString()}`;
+      const bottomHex = `#${stoneU.uMistBottomColor.value.getHexString()}`;
+      this.scratchAux.copy(stoneU.uMistTopColor.value).lerp(stoneU.uMistBottomColor.value, 0.52);
+      const midHex = `#${this.scratchAux.getHexString()}`;
+      this.heroHost.style.setProperty('--w-sky-top', topHex);
+      this.heroHost.style.setProperty('--w-sky-mid', midHex);
+      this.heroHost.style.setProperty('--w-sky-bottom', bottomHex);
+    }
   }
 
   private renderFrame(): void {
