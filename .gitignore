@@ -15,6 +15,9 @@ node_modules/
 tools/text-compare-lite/dist*/
 static/assets/text-compare/
 layouts/partials/generated/text-compare/
+tools/world-hero/dist/
+assets/js/world-hero/
+output/
 playwright-report/
 test-results/
 # Private mapping to the author's separate knowledge repository
