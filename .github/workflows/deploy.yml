@@ -49,6 +49,9 @@ jobs:
       - name: Build
         run: hugo --minify --buildFuture
 
+      - name: Run SEO static checks
+        run: python3 scripts/check-seo.py --dir public
+
       - name: Validate Hugo integration
         run: python3 -m unittest discover -s tests -p 'test_*.py'
 
