@@ -4,11 +4,19 @@ export interface WalkNode {
   id: string;
   pos: Vec3;
   landmarkId?: string;
+  /**
+   * Seamless optical-illusion portal: arriving at this node warps instantaneously
+   * to `seamTargetId` (which projects to the exact same 2D pixel in isometric view),
+   * creating an endless Escher/Penrose ascending staircase loop.
+   */
+  seamTargetId?: string;
 }
 
 export interface WalkEdge {
   from: string;
   to: string;
+  /** Directed climbing edge for autonomous endless ascent (still traversable both ways on user click if bidirectional). */
+  oneWayAscent?: boolean;
   requiresBridge?: boolean;
 }
 
@@ -17,44 +25,73 @@ export interface WorldGraph {
   edges: WalkEdge[];
 }
 
+/**
+ * Penrose / Escher endless ascending staircase geometry in isometric (1, 1, 1) projection:
+ *   A  = (-2.2, 0.00,  2.2)
+ *   A' = (-0.2, 2.00,  4.2) = A + (2.0, 2.0, 2.0)  -> exact same screen pixel as A!
+ *
+ * Every flight climbs upward (+Y):
+ *   A (0.00) -> B (0.55) -> C (1.10) -> D (1.65) -> A' (2.00) ==seam==> A (0.00)
+ */
 export function createWorldGraph(): WorldGraph {
   const nodes: Record<string, WalkNode> = {
-    archives: { id: 'archives', pos: { x: 0.25, y: 3.14, z: 0.25 }, landmarkId: 'archives' },
-    stair_top_n: { id: 'stair_top_n', pos: { x: 0.75, y: 3.14, z: -0.95 } },
-    kb: { id: 'kb', pos: { x: -0.95, y: 4.75, z: -0.95 }, landmarkId: 'kb' },
-    courtyard_sw: { id: 'courtyard_sw', pos: { x: -0.85, y: 3.14, z: 0.95 } },
-    side_stair_top: { id: 'side_stair_top', pos: { x: -1.65, y: 3.05, z: -0.15 } },
-    side_stair_bot: { id: 'side_stair_bot', pos: { x: -1.65, y: 1.48, z: 1.45 } },
-    front_balcony: { id: 'front_balcony', pos: { x: -0.65, y: 1.42, z: 2.05 } },
-    sky_bridge_mid: { id: 'sky_bridge_mid', pos: { x: -2.4, y: 1.12, z: 2.1 } },
-    stories: { id: 'stories', pos: { x: -4.15, y: 0.79, z: 2.15 }, landmarkId: 'stories' },
-    bridge_entry: { id: 'bridge_entry', pos: { x: 1.32, y: 3.14, z: -0.2 } },
-    lab: { id: 'lab', pos: { x: 2.25, y: 3.16, z: -0.2 }, landmarkId: 'lab' },
-    fortress_entry: { id: 'fortress_entry', pos: { x: 3.35, y: 3.53, z: -0.5 } },
-    tools: { id: 'tools', pos: { x: 4.55, y: 3.53, z: -0.75 }, landmarkId: 'tools' },
+    archives: { id: 'archives', pos: { x: -2.2, y: 0.0, z: 2.2 }, landmarkId: 'archives' },
+    kb: { id: 'kb', pos: { x: -2.2, y: 0.55, z: -2.2 }, landmarkId: 'kb' },
+    kb_overlook: { id: 'kb_overlook', pos: { x: -3.9, y: 1.25, z: -2.2 } },
+    tools: { id: 'tools', pos: { x: 2.2, y: 1.1, z: -2.2 }, landmarkId: 'tools' },
+    lab: { id: 'lab', pos: { x: 2.2, y: 1.65, z: 4.2 }, landmarkId: 'lab' },
+    seam_top: { id: 'seam_top', pos: { x: -0.2, y: 2.0, z: 4.2 }, seamTargetId: 'archives' },
+    stories_bridge: { id: 'stories_bridge', pos: { x: -1.5, y: 2.05, z: 4.2 } },
+    stories: { id: 'stories', pos: { x: -3.1, y: 2.2, z: 4.2 }, landmarkId: 'stories' },
   };
 
   const edges: WalkEdge[] = [
-    { from: 'archives', to: 'stair_top_n' },
-    { from: 'stair_top_n', to: 'kb' },
-    { from: 'archives', to: 'courtyard_sw' },
-    { from: 'courtyard_sw', to: 'side_stair_top' },
-    { from: 'side_stair_top', to: 'side_stair_bot' },
-    { from: 'side_stair_bot', to: 'front_balcony' },
-    { from: 'front_balcony', to: 'sky_bridge_mid' },
-    { from: 'sky_bridge_mid', to: 'stories' },
-    { from: 'archives', to: 'bridge_entry' },
-    { from: 'bridge_entry', to: 'lab', requiresBridge: true },
-    { from: 'lab', to: 'fortress_entry', requiresBridge: true },
-    { from: 'fortress_entry', to: 'tools', requiresBridge: true },
+    // Main Penrose endless ascending loop (all 4 flights climb upward)
+    { from: 'archives', to: 'kb', oneWayAscent: true },
+    { from: 'kb', to: 'tools', oneWayAscent: true },
+    { from: 'tools', to: 'lab', oneWayAscent: true },
+    { from: 'lab', to: 'seam_top', oneWayAscent: true },
+
+    // Scenic upper overlook branch off Knowledge Spire
+    { from: 'kb', to: 'kb_overlook' },
+
+    // Rotatable sky-bridge branch off top seam terrace -> Floating Sky Pavilion (stories)
+    { from: 'seam_top', to: 'stories_bridge', requiresBridge: true },
+    { from: 'stories_bridge', to: 'stories', requiresBridge: true },
   ];
 
   return { nodes, edges };
 }
 
 /**
- * Shortest path search over the floating monument graph.
- * Respects whether the rotatable bridge is currently aligned (`bridgeConnected`).
+ * Returns valid outgoing neighbors for autonomous continuous climbing.
+ * Prefers upward Penrose edges and occasionally includes scenic branches.
+ */
+export function getAutonomousNextNodes(
+  graph: WorldGraph,
+  currentId: string,
+  prevId: string | null,
+  bridgeConnected: boolean
+): string[] {
+  const results: string[] = [];
+  for (const edge of graph.edges) {
+    if (edge.requiresBridge && !bridgeConnected) continue;
+    if (edge.from === currentId) {
+      results.push(edge.to);
+    } else if (!edge.oneWayAscent && edge.to === currentId) {
+      results.push(edge.from);
+    }
+  }
+  // Avoid immediately bouncing back unless it's a dead-end overlook
+  if (results.length > 1 && prevId) {
+    const filtered = results.filter((id) => id !== prevId);
+    if (filtered.length > 0) return filtered;
+  }
+  return results;
+}
+
+/**
+ * Shortest directed path over the Penrose climbing graph (including zero-cost seam wrap).
  */
 export function findNodePath(
   graph: WorldGraph,
@@ -66,13 +103,17 @@ export function findNodePath(
   if (startId === goalId) return [startId];
 
   const adjacency = new Map<string, string[]>();
-  for (const id of Object.keys(graph.nodes)) {
-    adjacency.set(id, []);
+  for (const [id, node] of Object.entries(graph.nodes)) {
+    const list: string[] = [];
+    if (node.seamTargetId) list.push(node.seamTargetId);
+    adjacency.set(id, list);
   }
   for (const edge of graph.edges) {
     if (edge.requiresBridge && !bridgeConnected) continue;
     adjacency.get(edge.from)?.push(edge.to);
-    adjacency.get(edge.to)?.push(edge.from);
+    if (!edge.oneWayAscent) {
+      adjacency.get(edge.to)?.push(edge.from);
+    }
   }
 
   const queue: string[] = [startId];

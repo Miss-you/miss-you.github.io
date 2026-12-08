@@ -1,6 +1,11 @@
 import * as THREE from 'three';
 import { buildMonumentScene, type MonumentSceneRefs } from './geometry';
-import { createWorldGraph, findNodePath, type WorldGraph } from './graph';
+import {
+  createWorldGraph,
+  findNodePath,
+  getAutonomousNextNodes,
+  type WorldGraph,
+} from './graph';
 import { DAY_PALETTE, NIGHT_PALETTE, getPalette } from './palette';
 import type { LandmarkConfig, ThemeMode, Vec3 } from './types';
 
@@ -67,32 +72,35 @@ export class WorldHeroController {
   private targetNightMix: number;
   private currentNightMix: number;
 
-  // Bridge starts connected (0 rad) or rotated away (PI/2 rad); start connected so user can walk everywhere or toggle it
   private bridgeConnected = true;
   private targetBridgeAngle = 0;
   private currentBridgeAngle = 0;
   private wheelAngle = 0;
 
-  // Traveler graph navigation state
+  // Traveler continuous climbing & user-steered state
   private currentNodeId = 'archives';
+  private prevNodeId: string | null = null;
   private walkQueue: string[] = [];
-  private segmentFrom: Vec3 = { x: 0.25, y: 3.14, z: 0.25 };
-  private segmentTo: Vec3 = { x: 0.25, y: 3.14, z: 0.25 };
+  private segmentFrom: Vec3 = { x: -2.2, y: 0.0, z: 2.2 };
+  private segmentTo: Vec3 = { x: -2.2, y: 0.0, z: 2.2 };
   private segmentProgress = 1;
   private segmentDuration = 0.001;
   private travelerYaw = 0;
   private walkStepPhase = 0;
+
   private pendingLandmarkAfterBridge: string | null = null;
-  private activeLandmarkId: string | null = 'archives';
+  private activeLandmarkId: string | null = null;
   private hoveredLandmarkId: string | null = null;
   private pointerHoveringWheel = false;
-  private idleTimer = 0;
-  private userInteracted = false;
 
-  private cameraSwayTargetX = 0;
-  private cameraSwayTargetY = 0;
-  private cameraSwayX = 0;
-  private cameraSwayY = 0;
+  // When user clicks a landmark, show card on arrival and pause briefly before resuming attract climb
+  private userTargeted = false;
+  private arrivalHoldTimer = 0;
+
+  private panTargetX = 0;
+  private panTargetY = 0;
+  private panX = 0;
+  private panY = 0;
 
   private resizeObserver: ResizeObserver | null = null;
   private intersectionObserver: IntersectionObserver | null = null;
@@ -111,6 +119,7 @@ export class WorldHeroController {
     const compact = window.innerWidth < 768;
     const width = Math.max(this.container.clientWidth, 300);
     const height = Math.max(this.container.clientHeight, 300);
+    const portrait = height > width;
 
     this.renderer = new THREE.WebGLRenderer({
       antialias: true,
@@ -129,8 +138,8 @@ export class WorldHeroController {
 
     this.scene = new THREE.Scene();
 
-    const portrait = height > width;
-    const frustum = portrait ? 16.4 : compact ? 13.0 : 11.4;
+    // Strict isometric (1, 1, 1) orthographic view so Penrose seam A' === A aligns pixel-for-pixel
+    const frustum = portrait ? 15.6 : compact ? 12.2 : 10.6;
     const aspect = width / height;
     this.camera = new THREE.OrthographicCamera(
       (-frustum * aspect) / 2,
@@ -140,13 +149,12 @@ export class WorldHeroController {
       0.1,
       80
     );
-    this.camera.position.set(14.5, 11.4, 14.5);
-    this.camera.lookAt(0.35, portrait ? 3.2 : 2.7, 0.15);
+    this.updateCameraTransform(0, 0);
 
     this.refs = buildMonumentScene(getPalette(options.initialTheme), compact);
     this.scene.add(this.refs.root);
 
-    // Tap ripple ring (Monument Valley click feedback)
+    // Tap ripple ring
     const rippleGeo = new THREE.RingGeometry(0.18, 0.28, 24);
     const rippleMat = new THREE.MeshBasicMaterial({
       color: '#ffffff',
@@ -164,6 +172,9 @@ export class WorldHeroController {
     this.segmentFrom = { ...startPos };
     this.segmentTo = { ...startPos };
     this.refs.traveler.root.position.set(startPos.x, startPos.y, startPos.z);
+
+    // Start continuous endless climbing immediately on frame 1 (classic title-screen attract mode)
+    this.enqueueAutonomousStep();
 
     this.applyThemeMix(this.currentNightMix);
     this.bindEvents();
@@ -186,16 +197,16 @@ export class WorldHeroController {
   }
 
   public toggleBridge(): void {
-    this.userInteracted = true;
     this.bridgeConnected = !this.bridgeConnected;
     this.targetBridgeAngle = this.bridgeConnected ? 0 : Math.PI / 2;
     this.callbacks.onBridgeToggle?.(this.bridgeConnected);
 
-    // If traveler was standing on the bridge and user turns it, keep it safe on courtyard
-    if (!this.bridgeConnected && this.currentNodeId === 'lab') {
+    if (!this.bridgeConnected && (this.currentNodeId === 'stories_bridge' || this.currentNodeId === 'stories')) {
       this.currentNodeId = 'archives';
+      this.walkQueue = [];
       const safe = this.graph.nodes.archives.pos;
       this.refs.traveler.root.position.set(safe.x, safe.y, safe.z);
+      this.enqueueAutonomousStep();
     }
 
     if (this.isPaused()) {
@@ -206,23 +217,16 @@ export class WorldHeroController {
     }
   }
 
-  public isBridgeConnected(): boolean {
-    return this.bridgeConnected;
-  }
-
   public walkToLandmark(landmarkId: string, fromUser = true): void {
     if (!this.graph.nodes[landmarkId]) return;
     if (fromUser) {
-      this.userInteracted = true;
-      this.idleTimer = 0;
+      this.userTargeted = true;
+      this.arrivalHoldTimer = 0;
       const targetPos = this.graph.nodes[landmarkId].pos;
       this.triggerRipple(targetPos);
     }
 
-    // Try finding a path with current bridge state
-    let path = findNodePath(this.graph, this.currentNodeId, landmarkId, this.bridgeConnected);
-
-    // If blocked only because the rotatable bridge is turned away, auto-rotate bridge first!
+    const path = findNodePath(this.graph, this.currentNodeId, landmarkId, this.bridgeConnected);
     if (!path && !this.bridgeConnected) {
       this.bridgeConnected = true;
       this.targetBridgeAngle = 0;
@@ -235,17 +239,17 @@ export class WorldHeroController {
 
     this.activeLandmarkId = landmarkId;
     if (path.length === 1) {
+      this.walkQueue = [];
+      this.arrivalHoldTimer = 4.5;
       this.emitLandmarkCard(landmarkId, true);
       return;
     }
 
-    // Queue nodes after current node
     this.walkQueue = path.slice(1);
     this.advanceNextSegment();
     this.emitLandmarkCard(landmarkId, false);
 
     if (this.isPaused()) {
-      // Reduced motion: snap directly to destination
       const dest = this.graph.nodes[landmarkId].pos;
       this.currentNodeId = landmarkId;
       this.walkQueue = [];
@@ -289,6 +293,61 @@ export class WorldHeroController {
     canvas.remove();
   }
 
+  /**
+   * Translates camera position and lookAt target together so the exact (1, 1, 1)
+   * isometric projection vector is preserved (keeping the Penrose seam locked).
+   */
+  private updateCameraTransform(offsetX: number, offsetY: number): void {
+    const baseTargetX = -0.15;
+    const baseTargetY = 1.35;
+    const baseTargetZ = 1.05;
+    // Screen-right in (1,1,1) view is (+1, 0, -1); screen-up is (-0.5, 1, -0.5)
+    const tx = baseTargetX + offsetX * 0.7 - offsetY * 0.35;
+    const ty = baseTargetY + offsetY * 0.75;
+    const tz = baseTargetZ - offsetX * 0.7 - offsetY * 0.35;
+    const dist = 16;
+    this.camera.position.set(tx + dist, ty + dist, tz + dist);
+    this.camera.lookAt(tx, ty, tz);
+  }
+
+  private enqueueAutonomousStep(): void {
+    // Seamless Penrose wrap at seam_top -> archives (unless randomly branching to Sky Pavilion)
+    const currentNode = this.graph.nodes[this.currentNodeId];
+    if (currentNode?.seamTargetId) {
+      const canVisitStories = this.bridgeConnected && this.prevNodeId !== 'stories_bridge';
+      if (canVisitStories && Math.random() < 0.28) {
+        this.walkQueue = ['stories_bridge', 'stories', 'stories_bridge', 'seam_top'];
+        this.advanceNextSegment();
+        return;
+      }
+      // Instant optical-illusion seam wrap at identical 2D pixel -> continue upward Flight 1!
+      const targetId = currentNode.seamTargetId;
+      const targetPos = this.graph.nodes[targetId].pos;
+      this.prevNodeId = this.currentNodeId;
+      this.currentNodeId = targetId;
+      this.refs.traveler.root.position.set(targetPos.x, targetPos.y, targetPos.z);
+    }
+
+    const candidates = getAutonomousNextNodes(
+      this.graph,
+      this.currentNodeId,
+      this.prevNodeId,
+      this.bridgeConnected
+    );
+    if (candidates.length === 0) return;
+
+    // Randomly choose between continuing the main Penrose climb or taking a scenic branch
+    const nextId =
+      candidates.length === 1
+        ? candidates[0]
+        : Math.random() < 0.7
+          ? candidates[0]
+          : candidates[Math.floor(Math.random() * candidates.length)];
+
+    this.walkQueue = [nextId];
+    this.advanceNextSegment();
+  }
+
   private triggerRipple(pos: Vec3): void {
     this.rippleMesh.position.set(pos.x, pos.y + 0.1, pos.z);
     this.rippleMesh.scale.setScalar(0.5);
@@ -297,20 +356,34 @@ export class WorldHeroController {
   }
 
   private advanceNextSegment(): void {
-    const nextId = this.walkQueue[0];
-    if (!nextId) return;
-    const curPos = this.refs.traveler.root.position;
-    const targetPos = this.graph.nodes[nextId].pos;
-    this.segmentFrom = { x: curPos.x, y: curPos.y, z: curPos.z };
-    this.segmentTo = { ...targetPos };
-    const dist = Math.hypot(
-      targetPos.x - curPos.x,
-      targetPos.y - curPos.y,
-      targetPos.z - curPos.z
-    );
-    this.segmentDuration = Math.max(dist / 2.35, 0.18);
-    this.segmentProgress = 0;
-    this.travelerYaw = Math.atan2(targetPos.x - curPos.x, targetPos.z - curPos.z);
+    while (this.walkQueue.length > 0) {
+      const nextId = this.walkQueue[0];
+      const currentNode = this.graph.nodes[this.currentNodeId];
+
+      // Zero-duration optical seam wrap when path crosses seam_top -> archives
+      if (currentNode?.seamTargetId === nextId) {
+        this.walkQueue.shift();
+        this.prevNodeId = this.currentNodeId;
+        this.currentNodeId = nextId;
+        const seamPos = this.graph.nodes[nextId].pos;
+        this.refs.traveler.root.position.set(seamPos.x, seamPos.y, seamPos.z);
+        continue;
+      }
+
+      const curPos = this.refs.traveler.root.position;
+      const targetPos = this.graph.nodes[nextId].pos;
+      this.segmentFrom = { x: curPos.x, y: curPos.y, z: curPos.z };
+      this.segmentTo = { ...targetPos };
+      const dist = Math.hypot(
+        targetPos.x - curPos.x,
+        targetPos.y - curPos.y,
+        targetPos.z - curPos.z
+      );
+      this.segmentDuration = Math.max(dist / 1.95, 0.18);
+      this.segmentProgress = 0;
+      this.travelerYaw = Math.atan2(targetPos.x - curPos.x, targetPos.z - curPos.z);
+      return;
+    }
   }
 
   private emitLandmarkCard(id: string | null, arrived: boolean): void {
@@ -377,7 +450,7 @@ export class WorldHeroController {
     const height = Math.max(this.container.clientHeight, 300);
     const compact = window.innerWidth < 768;
     const portrait = height > width;
-    const frustum = portrait ? 16.4 : compact ? 13.0 : 11.4;
+    const frustum = portrait ? 15.6 : compact ? 12.2 : 10.6;
     const aspect = width / height;
 
     this.camera.left = (-frustum * aspect) / 2;
@@ -398,15 +471,15 @@ export class WorldHeroController {
     const nx = ((event.clientX - rect.left) / rect.width) * 2 - 1;
     const ny = -((event.clientY - rect.top) / rect.height) * 2 + 1;
     this.pointer.set(nx, ny);
-    this.cameraSwayTargetX = nx * 0.42;
-    this.cameraSwayTargetY = ny * 0.25;
+    this.panTargetX = nx * 0.25;
+    this.panTargetY = ny * 0.16;
     this.updateHoverState();
   };
 
   private readonly handlePointerLeave = (): void => {
     this.pointer.set(-99, -99);
-    this.cameraSwayTargetX = 0;
-    this.cameraSwayTargetY = 0;
+    this.panTargetX = 0;
+    this.panTargetY = 0;
     this.pointerHoveringWheel = false;
     this.hoveredLandmarkId = null;
     this.renderer.domElement.style.cursor = 'default';
@@ -461,7 +534,7 @@ export class WorldHeroController {
 
   private readonly tick = (now: number): void => {
     if (this.disposed) return;
-    const dt = Math.min((now - this.lastTimestamp) / 1000, 0.05);
+    const dt = Math.min(Math.max((now - this.lastTimestamp) / 1000, 0), 0.05);
     this.lastTimestamp = now;
     this.elapsed += dt;
 
@@ -482,22 +555,16 @@ export class WorldHeroController {
     } else if (this.pendingLandmarkAfterBridge) {
       const next = this.pendingLandmarkAfterBridge;
       this.pendingLandmarkAfterBridge = null;
-      this.walkToLandmark(next, false);
+      this.walkToLandmark(next, true);
     }
 
-    // Subtle isometric camera breathing + pointer parallax
-    this.cameraSwayX += (this.cameraSwayTargetX - this.cameraSwayX) * Math.min(dt * 3.5, 1);
-    this.cameraSwayY += (this.cameraSwayTargetY - this.cameraSwayY) * Math.min(dt * 3.5, 1);
-    const breath = Math.sin(this.elapsed * 0.45) * 0.2;
-    const portrait = this.container.clientHeight > this.container.clientWidth;
-    this.camera.position.set(
-      14.5 + this.cameraSwayX + breath,
-      11.4 + this.cameraSwayY,
-      14.5 - this.cameraSwayX - breath * 0.5
-    );
-    this.camera.lookAt(0.35, portrait ? 3.2 : 2.7, 0.15);
+    // Gentle screen-plane breathing & pointer pan (preserves strict (1,1,1) Penrose angle!)
+    this.panX += (this.panTargetX - this.panX) * Math.min(dt * 3.2, 1);
+    this.panY += (this.panTargetY - this.panY) * Math.min(dt * 3.2, 1);
+    const breathY = Math.sin(this.elapsed * 0.5) * 0.12;
+    this.updateCameraTransform(this.panX, this.panY + breathY);
 
-    // Update playable traveler movement along graph
+    // Update continuous climbing traveler
     this.updateTraveler(dt);
 
     // Ripple animation
@@ -536,6 +603,23 @@ export class WorldHeroController {
   private updateTraveler(dt: number): void {
     const { root, body, leftLeg, rightLeg } = this.refs.traveler;
 
+    // Brief hold only after user-clicked arrival so they can click the popped-up card
+    if (this.arrivalHoldTimer > 0) {
+      this.arrivalHoldTimer = Math.max(0, this.arrivalHoldTimer - dt);
+      leftLeg.rotation.x *= 0.82;
+      rightLeg.rotation.x *= 0.82;
+      body.position.y = Math.sin(this.elapsed * 2.3) * 0.014;
+      if (this.arrivalHoldTimer === 0) {
+        this.userTargeted = false;
+        this.enqueueAutonomousStep();
+      }
+      return;
+    }
+
+    if (this.walkQueue.length === 0) {
+      this.enqueueAutonomousStep();
+    }
+
     if (this.walkQueue.length > 0) {
       this.segmentProgress = Math.min(1, this.segmentProgress + dt / this.segmentDuration);
       const t = this.segmentProgress;
@@ -554,34 +638,19 @@ export class WorldHeroController {
 
       if (this.segmentProgress >= 1) {
         const arrivedNode = this.walkQueue.shift()!;
+        this.prevNodeId = this.currentNodeId;
         this.currentNodeId = arrivedNode;
+
         if (this.walkQueue.length > 0) {
           this.advanceNextSegment();
-        } else if (this.graph.nodes[arrivedNode]?.landmarkId) {
+        } else if (this.userTargeted && this.graph.nodes[arrivedNode]?.landmarkId) {
+          // User explicitly clicked this landmark -> show arrival card briefly, then resume endless climb
+          this.arrivalHoldTimer = 4.5;
           this.emitLandmarkCard(arrivedNode, true);
+        } else {
+          // Continuous title-screen endless climb — never stops!
+          this.enqueueAutonomousStep();
         }
-      }
-      return;
-    }
-
-    // Idle gentle breathing
-    leftLeg.rotation.x *= 0.82;
-    rightLeg.rotation.x *= 0.82;
-    body.position.y = Math.sin(this.elapsed * 2.3) * 0.014;
-
-    // Autonomous ambient wandering when user hasn't clicked recently
-    this.idleTimer += dt;
-    const waitLimit = this.userInteracted ? 7.5 : 3.2;
-    if (this.idleTimer >= waitLimit) {
-      this.idleTimer = 0;
-      const candidates = this.landmarkOrder.filter((id) => {
-        if (id === this.currentNodeId) return false;
-        if (!this.bridgeConnected && (id === 'lab' || id === 'tools')) return false;
-        return true;
-      });
-      if (candidates.length > 0) {
-        const pick = candidates[Math.floor(Math.random() * candidates.length)];
-        this.walkToLandmark(pick, false);
       }
     }
   }
