@@ -115,6 +115,9 @@ export function pickNextFloorPlacement(
   recentWorldBoxes: AABB[],
   rng: () => number = Math.random
 ): FloorPlacement {
+  if (templates.length === 0) {
+    throw new Error('templates must not be empty');
+  }
   if (!prevPlacement) {
     // Starter Floor 0 anchored in the south-west quadrant heading -Z across the 5x5 canvas
     const templateIndex = Math.floor(rng() * templates.length) % templates.length;
@@ -168,9 +171,14 @@ export function pickNextFloorPlacement(
       if (clips) continue;
 
       let maxAbsCoord = 0;
-      for (const n of tpl.nodes) {
-        const wp = transformPoint(n.pos, prevPlacement.exitPos, q);
-        maxAbsCoord = Math.max(maxAbsCoord, Math.abs(wp.x), Math.abs(wp.z));
+      for (const wb of worldBoxes) {
+        maxAbsCoord = Math.max(
+          maxAbsCoord,
+          Math.abs(wb.minX),
+          Math.abs(wb.maxX),
+          Math.abs(wb.minZ),
+          Math.abs(wb.maxZ)
+        );
       }
 
       const exitPos = transformPoint(exitNode.pos, prevPlacement.exitPos, q);
@@ -193,11 +201,11 @@ export function pickNextFloorPlacement(
     }
   }
 
-  // Prefer fresh templates that keep the entire module cleanly inside the 5x5 desktop envelope
+  // Prefer fresh templates whose full world geometry stays inside the ~9x9 horizontal viewport envelope
   const insideFresh = allValid.filter(
-    (c) => c.isFresh && c.maxAbsCoord <= 4.0 && c.exitRadius <= 3.1
+    (c) => c.isFresh && c.maxAbsCoord <= 4.6 && c.exitRadius <= 3.1
   );
-  const insideAny = allValid.filter((c) => c.maxAbsCoord <= 4.4 && c.exitRadius <= 3.5);
+  const insideAny = allValid.filter((c) => c.maxAbsCoord <= 5.0 && c.exitRadius <= 3.5);
   const pool =
     insideFresh.length > 0
       ? insideFresh

@@ -2,7 +2,9 @@ import { describe, expect, it } from 'vitest';
 import { DAY_PALETTE, NIGHT_PALETTE, getPalette } from '../src/palette';
 import { FLOOR_TEMPLATES } from '../src/templates';
 import {
+  boxesOverlap3D,
   getTemplateLocalBoxes,
+  oppositeDir,
   pickNextFloorPlacement,
   planFloorClimbRoute,
   rotateDir,
@@ -107,6 +109,96 @@ describe('endless Möbius ribbon Monument Valley tower (Socket + Rotation & R1-R
     expect(totalModules).toBe(160);
     // Confirm all 5 archetypes (O, S, L, U, Z) are actively exercised
     expect(seenTemplates.size).toBe(FLOOR_TEMPLATES.length);
+  });
+
+  it('verifies ALL 300 legal 2-floor Socket+Rotation transitions and a 60-floor endless climb stress test', () => {
+    const turns: Array<0 | 1 | 2 | 3> = [0, 1, 2, 3];
+    let legalPairs = 0;
+    let nonClippingPairs = 0;
+
+    for (let a = 0; a < FLOOR_TEMPLATES.length; a += 1) {
+      const tplA = FLOOR_TEMPLATES[a];
+      const exitA = tplA.nodes.find((n) => n.isExit)!;
+      const boxesALocal = getTemplateLocalBoxes(tplA);
+
+      for (const qA of turns) {
+        const anchorA = { x: 0, y: 0, z: 0 };
+        const placeA: FloorPlacement = {
+          floorIndex: 0,
+          templateIndex: a,
+          anchorPos: anchorA,
+          quarterTurns: qA,
+          exitPos: transformPoint(exitA.pos, anchorA, qA),
+          exitDir: rotateDir(tplA.exitDir, qA),
+        };
+        const boxesAWorld = boxesALocal.map((b) => transformBox(b, anchorA, qA));
+
+        for (let b = 0; b < FLOOR_TEMPLATES.length; b += 1) {
+          const tplB = FLOOR_TEMPLATES[b];
+          const exitB = tplB.nodes.find((n) => n.isExit)!;
+          const boxesBLocal = getTemplateLocalBoxes(tplB);
+
+          for (const qB of turns) {
+            if (rotateDir(tplB.entryDir, qB) === oppositeDir(placeA.exitDir)) continue;
+            legalPairs += 1;
+
+            const boxesBWorld = boxesBLocal.map((box) => transformBox(box, placeA.exitPos, qB));
+            const clips = boxesBWorld.some((wb) =>
+              boxesAWorld.some((ra) => boxesOverlap3D(wb, ra, 0.025))
+            );
+            if (clips) continue;
+            nonClippingPairs += 1;
+
+            const placeB: FloorPlacement = {
+              floorIndex: 1,
+              templateIndex: b,
+              anchorPos: { ...placeA.exitPos },
+              quarterTurns: qB,
+              exitPos: transformPoint(exitB.pos, placeA.exitPos, qB),
+              exitDir: rotateDir(tplB.exitDir, qB),
+            };
+            const violations = verifyPlacedTowerPhysics(FLOOR_TEMPLATES, [placeA, placeB]);
+            if (violations.length > 0) {
+              throw new Error(
+                `2-floor transition [${tplA.id}@${qA * 90}° -> ${tplB.id}@${qB * 90}°] failed: ${violations
+                  .map((v) => `${v.rule}: ${v.message}`)
+                  .join('; ')}`
+              );
+            }
+          }
+        }
+      }
+    }
+
+    expect(legalPairs).toBe(300);
+    expect(nonClippingPairs).toBeGreaterThan(200);
+
+    // 60-floor endless climb stress test: never dead-ends and stays inside horizontal envelope
+    const rng = createSeededRng(20261208);
+    const placements: FloorPlacement[] = [];
+    const recentIds: number[] = [];
+    const worldBoxesByFloor: Array<ReturnType<typeof getTemplateLocalBoxes>> = [];
+    for (let f = 0; f < 60; f += 1) {
+      const prev = placements[placements.length - 1] ?? null;
+      const recentBoxes = worldBoxesByFloor.slice(-2).flat();
+      const placement = pickNextFloorPlacement(
+        FLOOR_TEMPLATES,
+        f,
+        prev,
+        recentIds,
+        recentBoxes,
+        rng
+      );
+      placements.push(placement);
+      recentIds.push(placement.templateIndex);
+      if (recentIds.length > 2) recentIds.shift();
+      const localBoxes = getTemplateLocalBoxes(FLOOR_TEMPLATES[placement.templateIndex]);
+      worldBoxesByFloor.push(
+        localBoxes.map((box) => transformBox(box, placement.anchorPos, placement.quarterTurns))
+      );
+      expect(Math.hypot(placement.exitPos.x, placement.exitPos.z)).toBeLessThanOrEqual(4.5);
+    }
+    expect(verifyPlacedTowerPhysics(FLOOR_TEMPLATES, placements)).toEqual([]);
   });
 
   it('explores curious dead-end branches randomly and always finishes at floor exit', () => {

@@ -117,8 +117,8 @@ export class WorldHeroController {
   // Endless climbing state
   private climbQueue: ClimbWaypoint[] = [];
   private plannedUpToFloor = -1;
-  private segmentFrom: Vec3 = { x: -2.0, y: 0, z: 2.0 };
-  private segmentTo: Vec3 = { x: -2.0, y: 0, z: 2.0 };
+  private segmentFrom: Vec3 = { x: -1.25, y: 0, z: 1.75 };
+  private segmentTo: Vec3 = { x: -1.25, y: 0, z: 1.75 };
   private segmentProgress = 1;
   private segmentDuration = 0.001;
   private travelerYaw = 0;

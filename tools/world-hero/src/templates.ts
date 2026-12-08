@@ -172,7 +172,7 @@ function addColonnadePier(
   const slabH = 0.34;
   addBox(parent, boxes, 1.0, slabH, 1.0, x, topY - slabH / 2, z, mats.stoneMat, disposables, 'pier-slab', true);
   if (withAccentBand) {
-    addBox(parent, boxes, 1.06, 0.14, 1.06, x, topY - slabH + 0.07, z, mats.accentMat, disposables, 'pier-band', false);
+    addBox(parent, boxes, 1.06, 0.14, 1.06, x, topY - slabH + 0.08, z, mats.accentMat, disposables, 'pier-band', false);
   }
   const pillarH = Math.max(height - slabH - 0.16, 0.3);
   const baseY = topY - slabH - pillarH;
@@ -203,14 +203,17 @@ function addColonnadePier(
 
 function addWheelOnWall(
   parent: THREE.Object3D,
+  boxes: AABB[],
   x: number,
   y: number,
   z: number,
   accentMat: THREE.Material,
-  disposables: Array<{ dispose(): void }>
+  disposables: Array<{ dispose(): void }>,
+  facingYRot = 0
 ): { wheelPivot: THREE.Group; wheelHitbox: THREE.Mesh } {
   const wheelPivot = new THREE.Group();
   wheelPivot.position.set(x, y, z);
+  wheelPivot.rotation.y = facingYRot;
   parent.add(wheelPivot);
 
   const hubGeo = new THREE.CylinderGeometry(0.14, 0.14, 0.24, 12);
@@ -248,6 +251,21 @@ function addWheelOnWall(
   wheelHitbox.userData = { isWheel: true };
   disposables.push(wheelHitbox.material as THREE.Material);
   wheelPivot.add(wheelHitbox);
+
+  // Register crank wheel AABB so R1/R5 physics verification covers it
+  const alongXFace = Math.abs(Math.sin(facingYRot)) > 0.5;
+  const halfX = alongXFace ? 0.16 : 0.48;
+  const halfZ = alongXFace ? 0.48 : 0.16;
+  boxes.push({
+    minX: x - halfX,
+    maxX: x + halfX,
+    minY: y - 0.48,
+    maxY: y + 0.48,
+    minZ: z - halfZ,
+    maxZ: z + halfZ,
+    tag: 'crank-wheel',
+    walkable: false,
+  });
 
   return { wheelPivot, wheelHitbox };
 }
@@ -348,11 +366,11 @@ export const FLOOR_TEMPLATES: FloorTemplateDef[] = [
       // 5 steps (1.25 run, 1.0 rise) -> golden ratio 5:8 with second flight!
       addRibbonStairs(parent, boxes, stairs, [0.0, 0.0, -0.5], [0.0, 1.0, -1.75], 5, 0.92, mats.stoneMat, disposables);
       addBox(parent, boxes, 1.0, 0.36, 1.0, 0.0, 0.82, -2.25, mats.stoneMat, disposables, 'turn1-slab');
-      // Slender golden-ratio bridge (2.0 span vs 1.25 flight = 1.60 ≈ φ)
-      addBox(parent, boxes, 1.04, 0.34, 0.92, 1.0, 0.83, -2.25, mats.stoneMat, disposables, 's-bridge');
+      // Slender golden-ratio bridge flush between turn1 (maxX=0.50) and mid (minX=1.50)
+      addBox(parent, boxes, 1.0, 0.34, 0.92, 1.0, 0.83, -2.25, mats.stoneMat, disposables, 's-bridge');
       addColonnadePier(parent, boxes, 2.0, 1.0, -2.25, 1.15, mats, disposables, true);
-      // Side cantilevered viewing deck
-      addBox(parent, boxes, 1.25, 0.32, 0.88, 3.12, 0.84, -2.25, mats.stoneMat, disposables, 's-wing');
+      // Side cantilevered viewing deck flush with mid (maxX=2.50)
+      addBox(parent, boxes, 1.25, 0.32, 0.88, 3.125, 0.84, -2.25, mats.stoneMat, disposables, 's-wing');
       // 8 steps (2.0 run, 1.6 rise) continuing -Z to form graceful S-inflection
       addRibbonStairs(parent, boxes, stairs, [2.0, 1.0, -2.75], [2.0, 2.6, -4.75], 8, 0.92, mats.stoneMat, disposables);
       addBox(parent, boxes, 1.0, 0.36, 1.0, 2.0, 2.42, -5.25, mats.stoneMat, disposables, 'exit-slab');
@@ -394,11 +412,11 @@ export const FLOOR_TEMPLATES: FloorTemplateDef[] = [
         addBox(parent, boxes, 1.0, 0.36, 1.0, 0.0, -0.18, 0.0, mats.stoneMat, disposables, 'entry-slab');
       }
       addRibbonStairs(parent, boxes, stairs, [0.0, 0.0, -0.5], [0.0, 1.0, -1.75], 5, 0.92, mats.stoneMat, disposables);
-      // Upper skywalk connecting flight 1 to golden corner colonnade
-      addBox(parent, boxes, 0.94, 0.34, 0.8, 0.0, 0.83, -2.15, mats.stoneMat, disposables, 'l-skywalk');
+      // Upper skywalk flush between flight 1 (-1.75) and golden corner colonnade (-2.50)
+      addBox(parent, boxes, 0.94, 0.34, 0.75, 0.0, 0.83, -2.125, mats.stoneMat, disposables, 'l-skywalk');
       addColonnadePier(parent, boxes, 0.0, 1.0, -3.0, 1.35, mats, disposables, true);
-      // Crenellated west loggia dead-end
-      addBox(parent, boxes, 1.35, 0.32, 0.9, -1.18, 0.84, -3.0, mats.stoneMat, disposables, 'west-loggia');
+      // Crenellated west loggia dead-end flush with mid (minX=-0.50)
+      addBox(parent, boxes, 1.35, 0.32, 0.9, -1.175, 0.84, -3.0, mats.stoneMat, disposables, 'west-loggia');
       for (const bz of [-3.3, -3.0, -2.7]) {
         addBox(parent, boxes, 0.14, 0.16, 0.16, -1.78, 1.08, bz, mats.stoneMat, disposables, 'crenel', false);
       }
@@ -452,8 +470,8 @@ export const FLOOR_TEMPLATES: FloorTemplateDef[] = [
       addBox(parent, boxes, 0.18, 0.52, 0.04, 0.0, 0.65, -2.62, mats.windowMat, disposables, 'window', false);
       addBox(parent, boxes, 0.72, 1.15, 0.72, 1.5, 0.62, -3.0, mats.stoneMat, disposables, 'u-pier-r', false);
       addBox(parent, boxes, 0.18, 0.52, 0.04, 1.5, 0.65, -2.62, mats.windowMat, disposables, 'window', false);
-      // Cantilevered north prow lookout
-      addBox(parent, boxes, 1.5, 0.32, 1.15, 0.75, 1.44, -4.08, mats.stoneMat, disposables, 'north-prow');
+      // Cantilevered north prow lookout flush with grand-u-slab (minZ=-3.50)
+      addBox(parent, boxes, 1.5, 0.32, 1.15, 0.75, 1.44, -4.075, mats.stoneMat, disposables, 'north-prow');
       addRibbonStairs(parent, boxes, stairs, [1.5, 1.6, -2.5], [1.5, 3.2, -0.5], 8, 0.92, mats.stoneMat, disposables);
       addBox(parent, boxes, 1.0, 0.36, 1.0, 1.5, 3.02, 0.0, mats.stoneMat, disposables, 'exit-slab');
       return { boxes, stairs };
@@ -495,15 +513,15 @@ export const FLOOR_TEMPLATES: FloorTemplateDef[] = [
       }
       // 8 steps (2.0 run, 1.6 rise) -> golden ratio 8:5 with second flight!
       addRibbonStairs(parent, boxes, stairs, [0.0, 0.0, -0.5], [0.0, 1.6, -2.5], 8, 0.92, mats.stoneMat, disposables);
-      // Structural wheel tower at corner (0, 1.6, -3.0) with integrated pink 4-spoke crank wheel
+      // Structural wheel tower at corner (0, 1.6, -3.0) with pink 4-spoke crank wheel on open +X outer face
       addBox(parent, boxes, 1.0, 1.45, 1.0, 0.0, 0.875, -3.0, mats.stoneMat, disposables, 'wheel-tower');
       addBox(parent, boxes, 1.08, 0.16, 1.08, 0.0, 1.44, -3.0, mats.accentMat, disposables, 'wheel-cornice', false);
-      const wheel = addWheelOnWall(parent, 0.0, 0.82, -2.46, mats.accentMat, disposables);
-      // North dead-end sky deck with coral end trim
-      addBox(parent, boxes, 0.88, 0.32, 1.25, 0.0, 1.44, -4.12, mats.stoneMat, disposables, 'north-deck');
+      const wheel = addWheelOnWall(parent, boxes, 0.56, 0.82, -3.0, mats.accentMat, disposables, Math.PI / 2);
+      // North dead-end sky deck flush with wheel-tower (minZ=-3.50)
+      addBox(parent, boxes, 0.88, 0.32, 1.25, 0.0, 1.44, -4.125, mats.stoneMat, disposables, 'north-deck');
       addBox(parent, boxes, 0.92, 0.34, 0.12, 0.0, 1.44, -4.74, mats.accentMat, disposables, 'deck-trim', false);
-      // Slender golden bridge heading -X to 5-step upper flight
-      addBox(parent, boxes, 1.04, 0.34, 0.92, -1.0, 1.43, -3.0, mats.stoneMat, disposables, 'z-bridge');
+      // Slender golden bridge flush between wheel-tower (minX=-0.50) and s2_bot (-1.50)
+      addBox(parent, boxes, 1.0, 0.34, 0.92, -1.0, 1.43, -3.0, mats.stoneMat, disposables, 'z-bridge');
       addRibbonStairs(parent, boxes, stairs, [-1.5, 1.6, -3.0], [-2.75, 2.6, -3.0], 5, 0.92, mats.stoneMat, disposables);
       addBox(parent, boxes, 1.0, 0.36, 1.0, -3.25, 2.42, -3.0, mats.stoneMat, disposables, 'exit-slab');
       return { ...wheel, boxes, stairs };
