@@ -28,6 +28,10 @@ export interface LocalNode {
   isExit?: boolean;
   isLandmark?: boolean;
   isDeadEnd?: boolean;
+  /** Marks a dead-end tip where the traveler pauses, looks around, and turns back */
+  isCliffTip?: boolean;
+  /** Marks a node right before a drawbridge that triggers auto-healing when reached */
+  triggersBridge?: boolean;
 }
 
 export interface LocalEdge {
@@ -44,6 +48,8 @@ export interface TemplateMaterials {
 export interface FloorBuildResult {
   wheelPivot?: THREE.Group;
   wheelHitbox?: THREE.Mesh;
+  bridgePivot?: THREE.Group;
+  bridgeAnchor?: Vec3;
   boxes: AABB[];
   stairs: StairSpec[];
 }
@@ -345,7 +351,9 @@ export const FLOOR_TEMPLATES: FloorTemplateDef[] = [
       { key: 's2_bot', pos: { x: 2.0, y: 1.0, z: -2.75 } },
       { key: 's2_top', pos: { x: 2.0, y: 2.6, z: -4.75 } },
       { key: 'exit', pos: { x: 2.0, y: 2.6, z: -5.25 }, isExit: true },
-      { key: 's_wing', pos: { x: 3.25, y: 1.0, z: -2.25 }, isDeadEnd: true },
+      { key: 's_wing', pos: { x: 3.25, y: 1.0, z: -2.25 }, isDeadEnd: true, isCliffTip: true },
+      { key: 'wrong_turn', pos: { x: -1.5, y: 1.0, z: -2.25 }, isDeadEnd: true },
+      { key: 'wrong_cliff', pos: { x: -1.5, y: 1.0, z: -3.5 }, isDeadEnd: true, isCliffTip: true },
     ],
     edges: [
       { from: 'entry', to: 's1_bot' },
@@ -356,6 +364,8 @@ export const FLOOR_TEMPLATES: FloorTemplateDef[] = [
       { from: 's2_bot', to: 's2_top' },
       { from: 's2_top', to: 'exit' },
       { from: 'mid', to: 's_wing' },
+      { from: 'turn1', to: 'wrong_turn' },
+      { from: 'wrong_turn', to: 'wrong_cliff' },
     ],
     buildGeometry(parent, mats, disposables, includeEntrySlab = false) {
       const boxes: AABB[] = [];
@@ -366,6 +376,10 @@ export const FLOOR_TEMPLATES: FloorTemplateDef[] = [
       // 5 steps (1.25 run, 1.0 rise) -> golden ratio 5:8 with second flight!
       addRibbonStairs(parent, boxes, stairs, [0.0, 0.0, -0.5], [0.0, 1.0, -1.75], 5, 0.92, mats.stoneMat, disposables);
       addBox(parent, boxes, 1.0, 0.36, 1.0, 0.0, 0.82, -2.25, mats.stoneMat, disposables, 'turn1-slab');
+      // 2-segment L-shaped wrong-turn corridor off turn1 (-X then -Z to a floating cliff edge)
+      addBox(parent, boxes, 1.5, 0.34, 0.9, -1.25, 0.83, -2.25, mats.stoneMat, disposables, 'wrong-bridge');
+      addBox(parent, boxes, 0.9, 0.34, 1.35, -1.5, 0.83, -3.375, mats.stoneMat, disposables, 'wrong-spur');
+      addBox(parent, boxes, 0.94, 0.36, 0.12, -1.5, 0.83, -4.06, mats.accentMat, disposables, 'wrong-trim', false);
       // Slender golden-ratio bridge flush between turn1 (maxX=0.50) and mid (minX=1.50)
       addBox(parent, boxes, 1.0, 0.34, 0.92, 1.0, 0.83, -2.25, mats.stoneMat, disposables, 's-bridge');
       addColonnadePier(parent, boxes, 2.0, 1.0, -2.25, 1.15, mats, disposables, true);
@@ -394,7 +408,9 @@ export const FLOOR_TEMPLATES: FloorTemplateDef[] = [
       { key: 's2_bot', pos: { x: 0.5, y: 1.0, z: -3.0 } },
       { key: 's2_top', pos: { x: 2.5, y: 2.6, z: -3.0 } },
       { key: 'exit', pos: { x: 3.0, y: 2.6, z: -3.0 }, isExit: true },
-      { key: 'west_loggia', pos: { x: -1.35, y: 1.0, z: -3.0 }, isDeadEnd: true },
+      { key: 'false_bot', pos: { x: -0.5, y: 1.0, z: -3.0 }, isDeadEnd: true },
+      { key: 'false_top', pos: { x: -1.5, y: 1.8, z: -3.0 }, isDeadEnd: true },
+      { key: 'cliff_tip', pos: { x: -2.0, y: 1.8, z: -3.0 }, isDeadEnd: true, isCliffTip: true },
     ],
     edges: [
       { from: 'entry', to: 's1_bot' },
@@ -403,7 +419,9 @@ export const FLOOR_TEMPLATES: FloorTemplateDef[] = [
       { from: 'mid', to: 's2_bot' },
       { from: 's2_bot', to: 's2_top' },
       { from: 's2_top', to: 'exit' },
-      { from: 'mid', to: 'west_loggia' },
+      { from: 'mid', to: 'false_bot' },
+      { from: 'false_bot', to: 'false_top' },
+      { from: 'false_top', to: 'cliff_tip' },
     ],
     buildGeometry(parent, mats, disposables, includeEntrySlab = false) {
       const boxes: AABB[] = [];
@@ -415,11 +433,10 @@ export const FLOOR_TEMPLATES: FloorTemplateDef[] = [
       // Upper skywalk flush between flight 1 (-1.75) and golden corner colonnade (-2.50)
       addBox(parent, boxes, 0.94, 0.34, 0.75, 0.0, 0.83, -2.125, mats.stoneMat, disposables, 'l-skywalk');
       addColonnadePier(parent, boxes, 0.0, 1.0, -3.0, 1.35, mats, disposables, true);
-      // Crenellated west loggia dead-end flush with mid (minX=-0.50)
-      addBox(parent, boxes, 1.35, 0.32, 0.9, -1.175, 0.84, -3.0, mats.stoneMat, disposables, 'west-loggia');
-      for (const bz of [-3.3, -3.0, -2.7]) {
-        addBox(parent, boxes, 0.14, 0.16, 0.16, -1.78, 1.08, bz, mats.stoneMat, disposables, 'crenel', false);
-      }
+      // Ascending 4-step false staircase leading to a dead-end sky cliff precipice!
+      addRibbonStairs(parent, boxes, stairs, [-0.5, 1.0, -3.0], [-1.5, 1.8, -3.0], 4, 0.9, mats.stoneMat, disposables);
+      addBox(parent, boxes, 1.0, 0.34, 0.92, -2.0, 1.63, -3.0, mats.stoneMat, disposables, 'cliff-tip');
+      addBox(parent, boxes, 0.12, 0.36, 0.96, -2.52, 1.63, -3.0, mats.accentMat, disposables, 'cliff-trim', false);
       addRibbonStairs(parent, boxes, stairs, [0.5, 1.0, -3.0], [2.5, 2.6, -3.0], 8, 0.92, mats.stoneMat, disposables);
       addBox(parent, boxes, 1.0, 0.36, 1.0, 3.0, 2.42, -3.0, mats.stoneMat, disposables, 'exit-slab');
       return { boxes, stairs };
@@ -490,11 +507,11 @@ export const FLOOR_TEMPLATES: FloorTemplateDef[] = [
       { key: 'entry', pos: { x: 0.0, y: 0.0, z: 0.0 }, isEntry: true },
       { key: 's1_bot', pos: { x: 0.0, y: 0.0, z: -0.5 } },
       { key: 's1_top', pos: { x: 0.0, y: 1.6, z: -2.5 } },
-      { key: 'mid', pos: { x: 0.0, y: 1.6, z: -3.0 }, isLandmark: true },
+      { key: 'mid', pos: { x: 0.0, y: 1.6, z: -3.0 }, isLandmark: true, triggersBridge: true },
       { key: 's2_bot', pos: { x: -1.5, y: 1.6, z: -3.0 } },
       { key: 's2_top', pos: { x: -2.75, y: 2.6, z: -3.0 } },
       { key: 'exit', pos: { x: -3.25, y: 2.6, z: -3.0 }, isExit: true },
-      { key: 'north_deck', pos: { x: 0.0, y: 1.6, z: -4.25 }, isDeadEnd: true },
+      { key: 'north_deck', pos: { x: 0.0, y: 1.6, z: -4.25 }, isDeadEnd: true, isCliffTip: true },
     ],
     edges: [
       { from: 'entry', to: 's1_bot' },
@@ -520,11 +537,35 @@ export const FLOOR_TEMPLATES: FloorTemplateDef[] = [
       // North dead-end sky deck flush with wheel-tower (minZ=-3.50)
       addBox(parent, boxes, 0.88, 0.32, 1.25, 0.0, 1.44, -4.125, mats.stoneMat, disposables, 'north-deck');
       addBox(parent, boxes, 0.92, 0.34, 0.12, 0.0, 1.44, -4.74, mats.accentMat, disposables, 'deck-trim', false);
-      // Slender golden bridge flush between wheel-tower (minX=-0.50) and s2_bot (-1.50)
-      addBox(parent, boxes, 1.0, 0.34, 0.92, -1.0, 1.43, -3.0, mats.stoneMat, disposables, 'z-bridge');
+      // Animated hinged drawbridge spanning x ∈ [-1.50, -0.50]; starts raised and lowers smoothly when triggered
+      const bridgePivot = new THREE.Group();
+      bridgePivot.position.set(-0.5, 1.43, -3.0);
+      parent.add(bridgePivot);
+      const bridgeDeckGeo = new THREE.BoxGeometry(1.0, 0.34, 0.92);
+      const bridgeEdgeGeo = new THREE.BoxGeometry(0.1, 0.36, 0.96);
+      disposables.push(bridgeDeckGeo, bridgeEdgeGeo);
+      const bridgeDeck = new THREE.Mesh(bridgeDeckGeo, mats.stoneMat);
+      bridgeDeck.position.set(-0.5, 0, 0);
+      bridgeDeck.userData = { isDrawbridge: true };
+      bridgePivot.add(bridgeDeck);
+      const bridgeEdge = new THREE.Mesh(bridgeEdgeGeo, mats.accentMat);
+      bridgeEdge.position.set(-0.96, 0, 0);
+      bridgeEdge.userData = { isDrawbridge: true };
+      bridgePivot.add(bridgeEdge);
+      // Register connected drawbridge AABB so R1/R2/R5 verify full walkable continuity
+      boxes.push({
+        minX: -1.5,
+        maxX: -0.5,
+        minY: 1.26,
+        maxY: 1.6,
+        minZ: -3.46,
+        maxZ: -2.54,
+        tag: 'z-bridge',
+        walkable: true,
+      });
       addRibbonStairs(parent, boxes, stairs, [-1.5, 1.6, -3.0], [-2.75, 2.6, -3.0], 5, 0.92, mats.stoneMat, disposables);
       addBox(parent, boxes, 1.0, 0.36, 1.0, -3.25, 2.42, -3.0, mats.stoneMat, disposables, 'exit-slab');
-      return { ...wheel, boxes, stairs };
+      return { ...wheel, bridgePivot, bridgeAnchor: { x: -1.0, y: 1.6, z: -3.0 }, boxes, stairs };
     },
   },
 ];
