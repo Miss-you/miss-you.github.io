@@ -80,9 +80,8 @@ body.dark .world-game-hero {
 
 .world-hud-brand {
   pointer-events: auto;
-  max-width: 440px;
-  padding: 10px 16px;
-  border-radius: 14px;
+  padding: 7px 14px;
+  border-radius: 999px;
   background: var(--w-glass);
   backdrop-filter: blur(10px);
   -webkit-backdrop-filter: blur(10px);
@@ -91,17 +90,10 @@ body.dark .world-game-hero {
 
 .world-hud-title {
   margin: 0;
-  font-size: clamp(1.15rem, 1.8vw, 1.45rem);
+  font-size: clamp(0.95rem, 1.4vw, 1.12rem);
   line-height: 1.2;
-  letter-spacing: -0.02em;
+  letter-spacing: -0.01em;
   color: var(--w-text);
-}
-
-.world-hud-whisper {
-  margin: 3px 0 0;
-  font-size: 0.78rem;
-  color: var(--w-muted);
-  line-height: 1.4;
 }
 
 .world-hud-actions {
