@@ -242,7 +242,7 @@ describe('endless Möbius ribbon Monument Valley tower (Socket + Rotation & R1-R
     expect(directRoute.some((wp) => wp.nodeKey === 'atrium_balcony')).toBe(false);
     expect(directRoute[directRoute.length - 1].nodeKey).toBe('exit');
 
-    // Multi-hop ascending false stair cliff detour on golden-l-colonnade
+    // Multi-hop ascending false stair cliff detour & exact backtrack sequence on golden-l-colonnade
     const lColonnade = FLOOR_TEMPLATES.find((t) => t.id === 'golden-l-colonnade')!;
     const lExit = lColonnade.nodes.find((n) => n.isExit)!;
     const lRoute = planFloorClimbRoute(
@@ -257,25 +257,54 @@ describe('endless Möbius ribbon Monument Valley tower (Socket + Rotation & R1-R
       },
       () => 0.1
     );
+    const lKeys = lRoute.map((wp) => wp.nodeKey);
+    expect(lKeys.join('->')).toContain('mid->false_bot->false_top->cliff_tip->false_top->false_bot->mid');
     expect(lRoute.some((wp) => wp.nodeKey === 'cliff_tip' && wp.pauseKind === 'cliff')).toBe(true);
     expect(lRoute[lRoute.length - 1].nodeKey).toBe('exit');
 
-    // Drawbridge trigger waypoint on wheel-z-bridge
-    const wheelZ = FLOOR_TEMPLATES.find((t) => t.id === 'wheel-z-bridge')!;
-    const zExit = wheelZ.nodes.find((n) => n.isExit)!;
-    const zRoute = planFloorClimbRoute(
-      wheelZ,
+    // 2-segment wrong-turn corridor on golden-s-ribbon
+    const sRibbon = FLOOR_TEMPLATES.find((t) => t.id === 'golden-s-ribbon')!;
+    const sExit = sRibbon.nodes.find((n) => n.isExit)!;
+    const sRoute = planFloorClimbRoute(
+      sRibbon,
       {
         floorIndex: 0,
-        templateIndex: 4,
+        templateIndex: 1,
         anchorPos: { x: 0, y: 0, z: 0 },
         quarterTurns: 0,
-        exitPos: zExit.pos,
-        exitDir: wheelZ.exitDir,
+        exitPos: sExit.pos,
+        exitDir: sRibbon.exitDir,
       },
-      () => 0.9
+      () => 0.1
     );
-    expect(zRoute.some((wp) => wp.triggersBridge && wp.pauseKind === 'bridge')).toBe(true);
+    expect(sRoute.map((wp) => wp.nodeKey).join('->')).toContain(
+      'turn1->wrong_turn->wrong_cliff->wrong_turn->turn1'
+    );
+
+    // Drawbridge trigger waypoint on wheel-z-bridge (both with detour and without detour, zero consecutive duplicates)
+    const wheelZ = FLOOR_TEMPLATES.find((t) => t.id === 'wheel-z-bridge')!;
+    const zExit = wheelZ.nodes.find((n) => n.isExit)!;
+    for (const r of [0.1, 0.9]) {
+      const zRoute = planFloorClimbRoute(
+        wheelZ,
+        {
+          floorIndex: 0,
+          templateIndex: 4,
+          anchorPos: { x: 0, y: 0, z: 0 },
+          quarterTurns: 0,
+          exitPos: zExit.pos,
+          exitDir: wheelZ.exitDir,
+        },
+        () => r
+      );
+      expect(zRoute.some((wp) => wp.triggersBridge && wp.pauseKind === 'bridge')).toBe(true);
+      for (let i = 1; i < zRoute.length; i += 1) {
+        expect(
+          zRoute[i].floorIndex === zRoute[i - 1].floorIndex &&
+            zRoute[i].nodeKey === zRoute[i - 1].nodeKey
+        ).toBe(false);
+      }
+    }
   });
 });
 

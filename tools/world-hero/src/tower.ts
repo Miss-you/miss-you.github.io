@@ -282,15 +282,15 @@ export function planFloorClimbRoute(
   /** Collects the full linear dead-end chain starting from a branch neighbor off a spine node. */
   const collectBranchChain = (spineKey: string, firstBranchKey: string): string[] => {
     const chain: string[] = [firstBranchKey];
-    let prev = spineKey;
+    const visited = new Set<string>([spineKey, firstBranchKey]);
     let cur = firstBranchKey;
     while (true) {
       const next = (adj.get(cur) ?? []).find(
-        (nKey) => nKey !== prev && !spineSet.has(nKey) && nodeMap.get(nKey)?.isDeadEnd
+        (nKey) => !visited.has(nKey) && !spineSet.has(nKey) && nodeMap.get(nKey)?.isDeadEnd
       );
       if (!next) break;
+      visited.add(next);
       chain.push(next);
-      prev = cur;
       cur = next;
     }
     return chain;
@@ -361,17 +361,24 @@ export function planFloorClimbRoute(
       pushBranchDetour(key, sideKey);
     }
 
-    // If this spine junction sits in front of a drawbridge, pause here and trigger bridge self-healing
+    // Annotate the trailing junction waypoint in place (no duplicate consecutive waypoint!)
     if (node.triggersBridge) {
-      route.push({
-        floorIndex: placement.floorIndex,
-        nodeKey: key,
-        pos: transformPoint(node.pos, placement.anchorPos, placement.quarterTurns),
-        pauseSeconds: 0.9,
-        pauseKind: 'bridge',
-        triggersBridge: true,
-        isLandmark: Boolean(node.isLandmark),
-      });
+      const last = route[route.length - 1];
+      if (last && last.floorIndex === placement.floorIndex && last.nodeKey === key) {
+        last.pauseSeconds = 0.9;
+        last.pauseKind = 'bridge';
+        last.triggersBridge = true;
+      } else {
+        route.push({
+          floorIndex: placement.floorIndex,
+          nodeKey: key,
+          pos: transformPoint(node.pos, placement.anchorPos, placement.quarterTurns),
+          pauseSeconds: 0.9,
+          pauseKind: 'bridge',
+          triggersBridge: true,
+          isLandmark: Boolean(node.isLandmark),
+        });
+      }
     }
   }
 
