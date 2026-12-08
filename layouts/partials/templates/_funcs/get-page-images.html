@@ -1,0 +1,53 @@
+{{- /* Override PaperMod get-page-images.html to also match page-bundle illustrations (e.g. stories/<slug>/images/illustration.webp). */ -}}
+{{- $imgs := slice }}
+{{- $imgParams := .Params.images }}
+{{- $resources := .Resources.ByType "image" -}}
+{{/* Find featured image resources if the images parameter is empty. */}}
+{{- if not $imgParams }}
+  {{- $featured := $resources.GetMatch "**feature*" -}}
+  {{- if not $featured }}{{ $featured = $resources.GetMatch "**cover*" }}{{ end -}}
+  {{- if not $featured }}{{ $featured = $resources.GetMatch "**thumbnail*" }}{{ end -}}
+  {{- if not $featured }}{{ $featured = $resources.GetMatch "**illustration*" }}{{ end -}}
+  {{- with $featured }}
+    {{- $imgs = $imgs | append (dict
+      "Image" .
+      "RelPermalink" .RelPermalink
+      "Permalink" .Permalink) }}
+  {{- end }}
+{{- end }}
+{{/* Use the first one of site images as the fallback. */}}
+{{- if and (not $imgParams) (not $imgs) }}
+  {{- with site.Params.images }}
+    {{- $imgParams = first 1 . }}
+  {{- end }}
+{{- end }}
+{{/* Parse page's images parameter. */}}
+{{- range $imgParams }}
+  {{- $img := trim . " " }}
+  {{- if $img }}
+    {{- $url := urls.Parse $img }}
+    {{- if eq $url.Scheme "" }}
+      {{/* Internal image. */}}
+      {{- with $resources.GetMatch $img -}}
+        {{/* Image resource. */}}
+        {{- $imgs = $imgs | append (dict
+          "Image" .
+          "RelPermalink" .RelPermalink
+          "Permalink" .Permalink) }}
+      {{- else }}
+        {{- $cleanPath := strings.TrimPrefix "/" $img }}
+        {{- $imgs = $imgs | append (dict
+          "RelPermalink" (relURL $cleanPath)
+          "Permalink" (absURL $cleanPath)
+        ) }}
+      {{- end }}
+    {{- else }}
+      {{/* External image */}}
+      {{- $imgs = $imgs | append (dict
+        "RelPermalink" $img
+        "Permalink" $img
+      ) }}
+    {{- end }}
+  {{- end }}
+{{- end }}
+{{- return $imgs }}

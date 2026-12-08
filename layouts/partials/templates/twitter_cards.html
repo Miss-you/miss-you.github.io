@@ -1,0 +1,40 @@
+{{- /* Override PaperMod twitter_cards.html (5a465178) to resolve relative page-bundle cover.image via Resources.GetMatch. */ -}}
+{{- $cover := trim (.Params.cover.image | default "") " " -}}
+{{- if $cover -}}
+<meta name="twitter:card" content="summary_large_image">
+{{- $coverLower := lower $cover -}}
+{{- if or (hasPrefix $coverLower "http://") (hasPrefix $coverLower "https://") }}
+<meta name="twitter:image" content="{{ $cover }}">
+{{- else if eq .Params.cover.relative true }}
+  {{- with .Resources.GetMatch $cover }}
+<meta name="twitter:image" content="{{ .Permalink }}">
+  {{- else }}
+<meta name="twitter:image" content="{{ (strings.TrimPrefix "/" (path.Join .RelPermalink $cover)) | absURL }}">
+  {{- end }}
+{{- else }}
+<meta name="twitter:image" content="{{ (strings.TrimPrefix "/" $cover) | absURL }}">
+{{- end }}
+{{- else }}
+{{- $images := partial "templates/_funcs/get-page-images" . -}}
+{{- with index $images 0 -}}
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="{{ .Permalink }}">
+{{- else -}}
+<meta name="twitter:card" content="summary">
+{{- end -}}
+{{- end }}
+<meta name="twitter:title" content="{{ .Title }}">
+<meta name="twitter:description" content="{{ with .Description }}{{ . }}{{ else }}{{if .IsPage}}{{ .Summary }}{{ else }}{{ with site.Params.description }}{{ . }}{{ end }}{{ end }}{{ end -}}">
+
+{{- $twitterSite := "" }}
+{{- with site.Params.social }}
+  {{- if reflect.IsMap . }}
+    {{- with .twitter }}
+      {{- $content := . }}
+      {{- if not (strings.HasPrefix . "@") }}
+        {{- $content = printf "@%v" . }}
+      {{- end }}
+      <meta name="twitter:site" content="{{ $content }}">
+    {{- end }}
+  {{- end }}
+{{- end }}
