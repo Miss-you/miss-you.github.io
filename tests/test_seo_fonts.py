@@ -100,18 +100,19 @@ class SeoFontsTest(unittest.TestCase):
                 elif "preload" in rels and attrs.get("as", "").lower() == "style":
                     preload_hrefs.add(href)
 
-            if async_hrefs:
-                pages_with_async_fonts += 1
-                noscript_hrefs = {
-                    attrs.get("href", "")
-                    for attrs in parser.noscript_google_font_links
-                    if "stylesheet" in rel_tokens(attrs)
-                }
+            noscript_hrefs = {
+                attrs.get("href", "")
+                for attrs in parser.noscript_google_font_links
+                if "stylesheet" in rel_tokens(attrs)
+            }
+            if async_hrefs or noscript_hrefs:
                 self.assertEqual(
                     async_hrefs,
                     noscript_hrefs,
                     f"{rel_path}: async Google Fonts <link> must match <noscript> fallback",
                 )
+            if async_hrefs:
+                pages_with_async_fonts += 1
                 self.assertTrue(
                     async_hrefs.issubset(preload_hrefs),
                     f"{rel_path}: async Google Fonts <link> should have matching preload as=style",
@@ -164,17 +165,22 @@ class SeoFontsTest(unittest.TestCase):
 
     def test_isolated_csp_tool_pages_do_not_load_google_fonts(self):
         for rel_path in [
-            "tools/text-compare/index.html",
+            "tools/text-diff/index.html",
+            "en/tools/text-diff/index.html",
             "tools/workstyle-quiz/index.html",
         ]:
             page = self.output / rel_path
-            if not page.exists():
-                continue
+            self.assertTrue(page.exists(), f"missing isolated CSP page: {rel_path}")
             html = page.read_text(encoding="utf-8")
             self.assertNotIn(
                 GOOGLE_FONTS_HOST,
                 html,
                 f"isolated CSP page {rel_path} must not reference {GOOGLE_FONTS_HOST}",
+            )
+            self.assertNotIn(
+                "fonts.gstatic.com",
+                html,
+                f"isolated CSP page {rel_path} must not reference fonts.gstatic.com",
             )
 
     def test_css_font_stacks_have_system_cjk_and_mono_fallbacks(self):
