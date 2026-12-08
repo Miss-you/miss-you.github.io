@@ -1,12 +1,13 @@
 import * as THREE from 'three';
-import { buildMonumentScene, type MonumentSceneRefs } from './geometry';
-import {
-  createWorldGraph,
-  findNodePath,
-  getAutonomousNextNodes,
-  type WorldGraph,
-} from './graph';
+import { createCloudTexture, createTriToneMaterial } from './materials';
 import { DAY_PALETTE, NIGHT_PALETTE, getPalette } from './palette';
+import { FLOOR_HEIGHT, FLOOR_TEMPLATES } from './templates';
+import {
+  pickNextTemplateIndex,
+  planFloorClimbRoute,
+  transformLocalPos,
+  type ClimbWaypoint,
+} from './tower';
 import type { LandmarkConfig, ThemeMode, Vec3 } from './types';
 
 export interface WorldHeroCallbacks {
@@ -15,7 +16,7 @@ export interface WorldHeroCallbacks {
     screenPos: { x: number; y: number } | null,
     arrived: boolean
   ) => void;
-  onBridgeToggle?: (connected: boolean) => void;
+  onBridgeToggle?: (spun: boolean) => void;
 }
 
 export interface WorldHeroOptions {
@@ -24,6 +25,43 @@ export interface WorldHeroOptions {
   initialTheme: ThemeMode;
   reducedMotion: boolean;
   callbacks?: WorldHeroCallbacks;
+}
+
+interface FloorInstance {
+  floorIndex: number;
+  templateIndex: number;
+  landmarkId: string;
+  group: THREE.Group;
+  landmarkMesh: THREE.Mesh;
+  landmarkRing: THREE.Mesh;
+  landmarkAnchor: THREE.Vector3;
+  wheelPivot?: THREE.Group;
+  wheelHitbox?: THREE.Mesh;
+  disposables: Array<{ dispose(): void }>;
+}
+
+interface CloudItem {
+  sprite: THREE.Sprite;
+  baseX: number;
+  relY: number;
+  baseZ: number;
+  speed: number;
+  driftRange: number;
+  phase: number;
+}
+
+function createOnionDomeGeometry(): THREE.LatheGeometry {
+  const pts: THREE.Vector2[] = [
+    new THREE.Vector2(0.0, 0.0),
+    new THREE.Vector2(0.56, 0.0),
+    new THREE.Vector2(0.62, 0.16),
+    new THREE.Vector2(0.56, 0.38),
+    new THREE.Vector2(0.36, 0.62),
+    new THREE.Vector2(0.14, 0.84),
+    new THREE.Vector2(0.03, 1.02),
+    new THREE.Vector2(0.0, 1.14),
+  ];
+  return new THREE.LatheGeometry(pts, 20);
 }
 
 function lerpColorUniform(
@@ -44,20 +82,36 @@ export class WorldHeroController {
   private readonly renderer: THREE.WebGLRenderer;
   private readonly scene: THREE.Scene;
   private readonly camera: THREE.OrthographicCamera;
-  private readonly refs: MonumentSceneRefs;
-  private readonly graph: WorldGraph;
   private readonly landmarkMap: Map<string, LandmarkConfig>;
   private readonly landmarkOrder: string[];
   private readonly callbacks: WorldHeroCallbacks;
+
+  private readonly stoneMat: THREE.ShaderMaterial;
+  private readonly accentMat: THREE.ShaderMaterial;
+  private readonly windowMat: THREE.MeshBasicMaterial;
+  private readonly cloudMat: THREE.SpriteMaterial;
+  private readonly plateMat: THREE.MeshBasicMaterial;
+  private readonly plateRingMat: THREE.MeshBasicMaterial;
+  private readonly domeGeo: THREE.LatheGeometry;
+  private readonly sharedDisposables: Array<{ dispose(): void }> = [];
+
+  private readonly travelerRoot = new THREE.Group();
+  private readonly travelerBody = new THREE.Group();
+  private readonly leftLeg: THREE.Mesh;
+  private readonly rightLeg: THREE.Mesh;
+  private readonly rippleMesh: THREE.Mesh;
+  private rippleLife = 0;
+
+  private readonly floors = new Map<number, FloorInstance>();
+  private readonly clouds: CloudItem[] = [];
+  private lastTemplateIndex = -1;
+  private highestFloorSpawned = -1;
 
   private readonly raycaster = new THREE.Raycaster();
   private readonly pointer = new THREE.Vector2(-99, -99);
   private readonly scratchDay = new THREE.Color();
   private readonly scratchNight = new THREE.Color();
   private readonly scratchProj = new THREE.Vector3();
-
-  private readonly rippleMesh: THREE.Mesh;
-  private rippleLife = 0;
 
   private rafId = 0;
   private lastTimestamp = 0;
@@ -72,30 +126,24 @@ export class WorldHeroController {
   private targetNightMix: number;
   private currentNightMix: number;
 
-  private bridgeConnected = true;
-  private targetBridgeAngle = 0;
-  private currentBridgeAngle = 0;
-  private wheelAngle = 0;
-
-  // Traveler continuous climbing & user-steered state
-  private currentNodeId = 'archives';
-  private prevNodeId: string | null = null;
-  private walkQueue: string[] = [];
-  private segmentFrom: Vec3 = { x: -2.2, y: 0.0, z: 2.2 };
-  private segmentTo: Vec3 = { x: -2.2, y: 0.0, z: 2.2 };
+  // Endless climbing state
+  private climbQueue: ClimbWaypoint[] = [];
+  private plannedUpToFloor = -1;
+  private segmentFrom: Vec3 = { x: -1.6, y: 0, z: 1.6 };
+  private segmentTo: Vec3 = { x: -1.6, y: 0, z: 1.6 };
   private segmentProgress = 1;
   private segmentDuration = 0.001;
   private travelerYaw = 0;
   private walkStepPhase = 0;
+  private pauseTimer = 0;
+  private cameraFocusY = 1.4;
 
-  private pendingLandmarkAfterBridge: string | null = null;
+  private wheelSpinVelocity = 0;
+  private wheelToggleState = false;
   private activeLandmarkId: string | null = null;
   private hoveredLandmarkId: string | null = null;
   private pointerHoveringWheel = false;
-
-  // When user clicks a landmark, show card on arrival and pause briefly before resuming attract climb
-  private userTargeted = false;
-  private arrivalHoldTimer = 0;
+  private cardHoldTimer = 0;
 
   private panTargetX = 0;
   private panTargetY = 0;
@@ -114,7 +162,6 @@ export class WorldHeroController {
 
     this.landmarkMap = new Map(options.landmarks.map((item) => [item.id, item]));
     this.landmarkOrder = options.landmarks.map((item) => item.id);
-    this.graph = createWorldGraph();
 
     const compact = window.innerWidth < 768;
     const width = Math.max(this.container.clientWidth, 300);
@@ -138,8 +185,7 @@ export class WorldHeroController {
 
     this.scene = new THREE.Scene();
 
-    // Strict isometric (1, 1, 1) orthographic view so Penrose seam A' === A aligns pixel-for-pixel
-    const frustum = portrait ? 15.6 : compact ? 12.2 : 10.6;
+    const frustum = portrait ? 13.8 : compact ? 11.2 : 9.8;
     const aspect = width / height;
     this.camera = new THREE.OrthographicCamera(
       (-frustum * aspect) / 2,
@@ -147,12 +193,83 @@ export class WorldHeroController {
       frustum / 2,
       -frustum / 2,
       0.1,
-      80
+      90
     );
-    this.updateCameraTransform(0, 0);
 
-    this.refs = buildMonumentScene(getPalette(options.initialTheme), compact);
-    this.scene.add(this.refs.root);
+    const palette = getPalette(options.initialTheme);
+    this.stoneMat = createTriToneMaterial(
+      palette.stoneTop,
+      palette.stoneLight,
+      palette.stoneShadow,
+      palette.stoneDeep,
+      palette.skyMist
+    );
+    this.accentMat = createTriToneMaterial(
+      palette.accentTop,
+      palette.accentLight,
+      palette.accentShadow,
+      palette.stoneDeep,
+      palette.skyMist
+    );
+    this.windowMat = new THREE.MeshBasicMaterial({ color: palette.windowColor });
+    this.plateMat = new THREE.MeshBasicMaterial({ color: palette.plateBase });
+    this.plateRingMat = new THREE.MeshBasicMaterial({
+      color: palette.plateGlow,
+      transparent: true,
+      opacity: 0.72,
+    });
+    const cloudTex = createCloudTexture();
+    this.cloudMat = new THREE.SpriteMaterial({
+      map: cloudTex ?? undefined,
+      color: palette.cloud,
+      transparent: true,
+      opacity: palette.cloudOpacity,
+      depthWrite: false,
+    });
+    this.domeGeo = createOnionDomeGeometry();
+    this.sharedDisposables.push(
+      this.stoneMat,
+      this.accentMat,
+      this.windowMat,
+      this.plateMat,
+      this.plateRingMat,
+      this.cloudMat,
+      this.domeGeo
+    );
+    if (cloudTex) this.sharedDisposables.push(cloudTex);
+
+    // Build minimalist white traveler
+    const bodyMat = new THREE.MeshBasicMaterial({ color: palette.travelerBody });
+    const headMat = new THREE.MeshBasicMaterial({ color: palette.travelerHead });
+    const dressGeo = new THREE.ConeGeometry(0.18, 0.44, 12);
+    const headGeo = new THREE.SphereGeometry(0.09, 12, 10);
+    const hatGeo = new THREE.ConeGeometry(0.11, 0.34, 12);
+    const legGeo = new THREE.CylinderGeometry(0.022, 0.018, 0.22, 6);
+    this.sharedDisposables.push(bodyMat, headMat, dressGeo, headGeo, hatGeo, legGeo);
+
+    const dress = new THREE.Mesh(dressGeo, bodyMat);
+    dress.position.y = 0.38;
+    this.travelerBody.add(dress);
+
+    const head = new THREE.Mesh(headGeo, headMat);
+    head.position.y = 0.62;
+    this.travelerBody.add(head);
+
+    const hat = new THREE.Mesh(hatGeo, bodyMat);
+    hat.position.set(0, 0.78, -0.02);
+    hat.rotation.x = -0.18;
+    this.travelerBody.add(hat);
+
+    this.leftLeg = new THREE.Mesh(legGeo, bodyMat);
+    this.leftLeg.position.set(-0.055, 0.11, 0);
+    this.travelerBody.add(this.leftLeg);
+
+    this.rightLeg = new THREE.Mesh(legGeo, bodyMat);
+    this.rightLeg.position.set(0.055, 0.11, 0);
+    this.travelerBody.add(this.rightLeg);
+
+    this.travelerRoot.add(this.travelerBody);
+    this.scene.add(this.travelerRoot);
 
     // Tap ripple ring
     const rippleGeo = new THREE.RingGeometry(0.18, 0.28, 24);
@@ -162,20 +279,53 @@ export class WorldHeroController {
       opacity: 0,
       side: THREE.DoubleSide,
     });
-    this.refs.disposables.push(rippleGeo, rippleMat);
+    this.sharedDisposables.push(rippleGeo, rippleMat);
     this.rippleMesh = new THREE.Mesh(rippleGeo, rippleMat);
     this.rippleMesh.rotation.x = -Math.PI / 2;
     this.rippleMesh.visible = false;
-    this.refs.root.add(this.rippleMesh);
+    this.scene.add(this.rippleMesh);
 
-    const startPos = this.graph.nodes[this.currentNodeId].pos;
-    this.segmentFrom = { ...startPos };
-    this.segmentTo = { ...startPos };
-    this.refs.traveler.root.position.set(startPos.x, startPos.y, startPos.z);
+    // Layered sky clouds that recycle vertically as the camera ascends
+    const cloudSpecs: Array<[number, number, number, number, number]> = [
+      [-6.0, 3.8, -5.2, 5.8, 0.13],
+      [2.0, 5.2, -6.5, 6.8, 0.1],
+      [6.4, 1.8, -4.4, 5.4, 0.12],
+      [-4.6, -1.0, -4.8, 5.2, 0.09],
+      [5.0, -2.5, -3.8, 4.8, 0.11],
+      [-2.2, -4.2, 2.5, 6.2, 0.08],
+      [2.8, -4.6, 3.0, 6.5, 0.08],
+    ];
+    const cloudCount = compact ? 4 : cloudSpecs.length;
+    for (let i = 0; i < cloudCount; i += 1) {
+      const [cx, relY, cz, scale, speed] = cloudSpecs[i];
+      const sprite = new THREE.Sprite(this.cloudMat);
+      sprite.position.set(cx, relY, cz);
+      sprite.scale.set(scale * 1.55, scale * 0.85, 1);
+      this.scene.add(sprite);
+      this.clouds.push({
+        sprite,
+        baseX: cx,
+        relY,
+        baseZ: cz,
+        speed,
+        driftRange: 1.4,
+        phase: i * 1.35,
+      });
+    }
 
-    // Start continuous endless climbing immediately on frame 1 (classic title-screen attract mode)
-    this.enqueueAutonomousStep();
+    // Spawn initial vertical stack of Monument Valley floors (Floor 0, 1, 2, 3)
+    this.ensureFloorsAround(0);
+    this.planNextFloorRoute();
+    this.planNextFloorRoute();
 
+    const firstWp = this.climbQueue.shift()!;
+    this.segmentFrom = { ...firstWp.pos };
+    this.segmentTo = { ...firstWp.pos };
+    this.travelerRoot.position.set(firstWp.pos.x, firstWp.pos.y, firstWp.pos.z);
+    this.cameraFocusY = firstWp.pos.y + 1.5;
+    this.advanceNextSegment();
+
+    this.updateCameraTransform(0, 0);
     this.applyThemeMix(this.currentNightMix);
     this.bindEvents();
     this.renderFrame();
@@ -197,66 +347,49 @@ export class WorldHeroController {
   }
 
   public toggleBridge(): void {
-    this.bridgeConnected = !this.bridgeConnected;
-    this.targetBridgeAngle = this.bridgeConnected ? 0 : Math.PI / 2;
-    this.callbacks.onBridgeToggle?.(this.bridgeConnected);
-
-    if (!this.bridgeConnected && (this.currentNodeId === 'stories_bridge' || this.currentNodeId === 'stories')) {
-      this.currentNodeId = 'archives';
-      this.walkQueue = [];
-      const safe = this.graph.nodes.archives.pos;
-      this.refs.traveler.root.position.set(safe.x, safe.y, safe.z);
-      this.enqueueAutonomousStep();
+    this.wheelToggleState = !this.wheelToggleState;
+    this.wheelSpinVelocity = 8.5;
+    this.callbacks.onBridgeToggle?.(this.wheelToggleState);
+    // Spin any visible mechanism wheels immediately
+    for (const floor of this.floors.values()) {
+      if (floor.wheelPivot) {
+        floor.wheelPivot.rotation.z += Math.PI / 2;
+      }
     }
-
-    if (this.isPaused()) {
-      this.currentBridgeAngle = this.targetBridgeAngle;
-      this.refs.bridgePivot.rotation.y = this.currentBridgeAngle;
-      this.refs.wheelPivot.rotation.z += Math.PI / 2;
-      this.renderFrame();
-    }
+    if (this.isPaused()) this.renderFrame();
   }
 
-  public walkToLandmark(landmarkId: string, fromUser = true): void {
-    if (!this.graph.nodes[landmarkId]) return;
-    if (fromUser) {
-      this.userTargeted = true;
-      this.arrivalHoldTimer = 0;
-      const targetPos = this.graph.nodes[landmarkId].pos;
-      this.triggerRipple(targetPos);
-    }
-
-    const path = findNodePath(this.graph, this.currentNodeId, landmarkId, this.bridgeConnected);
-    if (!path && !this.bridgeConnected) {
-      this.bridgeConnected = true;
-      this.targetBridgeAngle = 0;
-      this.callbacks.onBridgeToggle?.(true);
-      this.pendingLandmarkAfterBridge = landmarkId;
-      return;
-    }
-
-    if (!path || path.length === 0) return;
-
+  public walkToLandmark(landmarkId: string): void {
     this.activeLandmarkId = landmarkId;
-    if (path.length === 1) {
-      this.walkQueue = [];
-      this.arrivalHoldTimer = 4.5;
-      this.emitLandmarkCard(landmarkId, true);
-      return;
+    this.cardHoldTimer = 5.0;
+    // Find the closest currently spawned floor that carries this landmark
+    let bestFloor: FloorInstance | null = null;
+    let bestDist = Infinity;
+    const ty = this.travelerRoot.position.y;
+    for (const floor of this.floors.values()) {
+      if (floor.landmarkId === landmarkId) {
+        const d = Math.abs(floor.landmarkAnchor.y - ty);
+        if (d < bestDist) {
+          bestDist = d;
+          bestFloor = floor;
+        }
+      }
     }
 
-    this.walkQueue = path.slice(1);
-    this.advanceNextSegment();
-    this.emitLandmarkCard(landmarkId, false);
-
-    if (this.isPaused()) {
-      const dest = this.graph.nodes[landmarkId].pos;
-      this.currentNodeId = landmarkId;
-      this.walkQueue = [];
-      this.segmentProgress = 1;
-      this.refs.traveler.root.position.set(dest.x, dest.y, dest.z);
-      this.emitLandmarkCard(landmarkId, true);
-      this.renderFrame();
+    const config = this.landmarkMap.get(landmarkId) ?? null;
+    if (bestFloor) {
+      this.triggerRipple({
+        x: bestFloor.landmarkAnchor.x,
+        y: bestFloor.landmarkAnchor.y - 0.5,
+        z: bestFloor.landmarkAnchor.z,
+      });
+      this.callbacks.onLandmarkActive?.(config, this.projectAnchor(bestFloor.landmarkAnchor), true);
+    } else if (config) {
+      this.callbacks.onLandmarkActive?.(
+        config,
+        { x: this.container.clientWidth * 0.52, y: this.container.clientHeight * 0.42 },
+        true
+      );
     }
   }
 
@@ -264,7 +397,7 @@ export class WorldHeroController {
     if (this.landmarkOrder.length === 0) return;
     const currentIdx = this.activeLandmarkId ? this.landmarkOrder.indexOf(this.activeLandmarkId) : 0;
     const nextIdx = (currentIdx + delta + this.landmarkOrder.length) % this.landmarkOrder.length;
-    this.walkToLandmark(this.landmarkOrder[nextIdx], true);
+    this.walkToLandmark(this.landmarkOrder[nextIdx]);
   }
 
   public getActiveLandmark(): LandmarkConfig | null {
@@ -282,70 +415,130 @@ export class WorldHeroController {
     canvas.removeEventListener('pointermove', this.handlePointerMove);
     canvas.removeEventListener('pointerleave', this.handlePointerLeave);
     canvas.removeEventListener('click', this.handleClick);
-    for (const item of this.refs.disposables) {
-      item.dispose();
+    for (const floor of this.floors.values()) {
+      this.disposeFloor(floor);
     }
-    for (const lm of this.refs.landmarks) {
-      (lm.mesh.material as THREE.Material).dispose();
-      (lm.ring.material as THREE.Material).dispose();
+    this.floors.clear();
+    for (const item of this.sharedDisposables) {
+      item.dispose();
     }
     this.renderer.dispose();
     canvas.remove();
   }
 
-  /**
-   * Translates camera position and lookAt target together so the exact (1, 1, 1)
-   * isometric projection vector is preserved (keeping the Penrose seam locked).
-   */
-  private updateCameraTransform(offsetX: number, offsetY: number): void {
-    const baseTargetX = -0.15;
-    const baseTargetY = 1.35;
-    const baseTargetZ = 1.05;
-    // Screen-right in (1,1,1) view is (+1, 0, -1); screen-up is (-0.5, 1, -0.5)
-    const tx = baseTargetX + offsetX * 0.7 - offsetY * 0.35;
-    const ty = baseTargetY + offsetY * 0.75;
-    const tz = baseTargetZ - offsetX * 0.7 - offsetY * 0.35;
-    const dist = 16;
-    this.camera.position.set(tx + dist, ty + dist, tz + dist);
-    this.camera.lookAt(tx, ty, tz);
-  }
+  private spawnFloor(floorIndex: number): void {
+    if (this.floors.has(floorIndex)) return;
+    const templateIndex = pickNextTemplateIndex(this.lastTemplateIndex, FLOOR_TEMPLATES.length);
+    this.lastTemplateIndex = templateIndex;
+    const template = FLOOR_TEMPLATES[templateIndex];
+    const landmarkId =
+      this.landmarkOrder[floorIndex % Math.max(this.landmarkOrder.length, 1)] ?? 'archives';
 
-  private enqueueAutonomousStep(): void {
-    // Seamless Penrose wrap at seam_top -> archives (unless randomly branching to Sky Pavilion)
-    const currentNode = this.graph.nodes[this.currentNodeId];
-    if (currentNode?.seamTargetId) {
-      const canVisitStories = this.bridgeConnected && this.prevNodeId !== 'stories_bridge';
-      if (canVisitStories && Math.random() < 0.28) {
-        this.walkQueue = ['stories_bridge', 'stories', 'stories_bridge', 'seam_top'];
-        this.advanceNextSegment();
-        return;
-      }
-      // Instant optical-illusion seam wrap at identical 2D pixel -> continue upward Flight 1!
-      const targetId = currentNode.seamTargetId;
-      const targetPos = this.graph.nodes[targetId].pos;
-      this.prevNodeId = this.currentNodeId;
-      this.currentNodeId = targetId;
-      this.refs.traveler.root.position.set(targetPos.x, targetPos.y, targetPos.z);
+    const group = new THREE.Group();
+    group.position.set(0, floorIndex * FLOOR_HEIGHT, 0);
+    if (floorIndex % 2 === 1) {
+      group.rotation.y = Math.PI;
     }
 
-    const candidates = getAutonomousNextNodes(
-      this.graph,
-      this.currentNodeId,
-      this.prevNodeId,
-      this.bridgeConnected
+    const floorDisposables: Array<{ dispose(): void }> = [];
+    const built = template.buildGeometry(
+      group,
+      { stoneMat: this.stoneMat, accentMat: this.accentMat, windowMat: this.windowMat },
+      this.domeGeo,
+      floorDisposables
     );
-    if (candidates.length === 0) return;
 
-    // Randomly choose between continuing the main Penrose climb or taking a scenic branch
-    const nextId =
-      candidates.length === 1
-        ? candidates[0]
-        : Math.random() < 0.7
-          ? candidates[0]
-          : candidates[Math.floor(Math.random() * candidates.length)];
+    // Place glowing landmark plate on this floor's landmark node
+    const lmNode = template.nodes.find((n) => n.isLandmark) ?? template.nodes[0];
+    const baseGeo = new THREE.BoxGeometry(0.62, 0.07, 0.62);
+    const ringGeo = new THREE.RingGeometry(0.36, 0.48, 4);
+    floorDisposables.push(baseGeo, ringGeo);
 
-    this.walkQueue = [nextId];
-    this.advanceNextSegment();
+    const landmarkMesh = new THREE.Mesh(baseGeo, this.plateMat);
+    landmarkMesh.position.set(lmNode.pos.x, lmNode.pos.y + 0.035, lmNode.pos.z);
+    landmarkMesh.userData = { landmarkId };
+    group.add(landmarkMesh);
+
+    const landmarkRing = new THREE.Mesh(ringGeo, this.plateRingMat);
+    landmarkRing.rotation.x = -Math.PI / 2;
+    landmarkRing.rotation.z = Math.PI / 4;
+    landmarkRing.position.set(lmNode.pos.x, lmNode.pos.y + 0.08, lmNode.pos.z);
+    landmarkRing.userData = { landmarkId };
+    group.add(landmarkRing);
+
+    const worldLm = transformLocalPos(lmNode.pos, floorIndex);
+    const landmarkAnchor = new THREE.Vector3(worldLm.x, worldLm.y + 0.55, worldLm.z);
+
+    this.scene.add(group);
+    this.floors.set(floorIndex, {
+      floorIndex,
+      templateIndex,
+      landmarkId,
+      group,
+      landmarkMesh,
+      landmarkRing,
+      landmarkAnchor,
+      wheelPivot: built.wheelPivot,
+      wheelHitbox: built.wheelHitbox,
+      disposables: floorDisposables,
+    });
+    this.highestFloorSpawned = Math.max(this.highestFloorSpawned, floorIndex);
+  }
+
+  private disposeFloor(floor: FloorInstance): void {
+    this.scene.remove(floor.group);
+    for (const item of floor.disposables) {
+      item.dispose();
+    }
+  }
+
+  private ensureFloorsAround(currentFloor: number): void {
+    // Always keep 2 floors ahead and 2 floors below visible
+    const minFloor = Math.max(0, currentFloor - 2);
+    const maxFloor = currentFloor + 3;
+    for (let f = Math.max(0, this.highestFloorSpawned + 1); f <= maxFloor; f += 1) {
+      this.spawnFloor(f);
+    }
+    // Recycle old floors far below so memory stays flat forever
+    for (const [idx, floor] of this.floors.entries()) {
+      if (idx < minFloor) {
+        this.disposeFloor(floor);
+        this.floors.delete(idx);
+      }
+    }
+  }
+
+  private planNextFloorRoute(): void {
+    const nextFloor = this.plannedUpToFloor + 1;
+    this.ensureFloorsAround(nextFloor);
+    const floor = this.floors.get(nextFloor);
+    if (!floor) return;
+    const template = FLOOR_TEMPLATES[floor.templateIndex];
+    const waypoints = planFloorClimbRoute(template, nextFloor);
+    this.climbQueue.push(...waypoints);
+    this.plannedUpToFloor = nextFloor;
+  }
+
+  private advanceNextSegment(): void {
+    if (this.climbQueue.length < 3) {
+      this.planNextFloorRoute();
+    }
+    const nextWp = this.climbQueue[0];
+    if (!nextWp) return;
+
+    const curPos = this.travelerRoot.position;
+    this.segmentFrom = { x: curPos.x, y: curPos.y, z: curPos.z };
+    this.segmentTo = { ...nextWp.pos };
+    const dist = Math.hypot(
+      nextWp.pos.x - curPos.x,
+      nextWp.pos.y - curPos.y,
+      nextWp.pos.z - curPos.z
+    );
+    this.segmentDuration = Math.max(dist / 1.85, 0.16);
+    this.segmentProgress = 0;
+    if (dist > 0.01) {
+      this.travelerYaw = Math.atan2(nextWp.pos.x - curPos.x, nextWp.pos.z - curPos.z);
+    }
   }
 
   private triggerRipple(pos: Vec3): void {
@@ -355,45 +548,15 @@ export class WorldHeroController {
     this.rippleLife = 1.0;
   }
 
-  private advanceNextSegment(): void {
-    while (this.walkQueue.length > 0) {
-      const nextId = this.walkQueue[0];
-      const currentNode = this.graph.nodes[this.currentNodeId];
-
-      // Zero-duration optical seam wrap when path crosses seam_top -> archives
-      if (currentNode?.seamTargetId === nextId) {
-        this.walkQueue.shift();
-        this.prevNodeId = this.currentNodeId;
-        this.currentNodeId = nextId;
-        const seamPos = this.graph.nodes[nextId].pos;
-        this.refs.traveler.root.position.set(seamPos.x, seamPos.y, seamPos.z);
-        continue;
-      }
-
-      const curPos = this.refs.traveler.root.position;
-      const targetPos = this.graph.nodes[nextId].pos;
-      this.segmentFrom = { x: curPos.x, y: curPos.y, z: curPos.z };
-      this.segmentTo = { ...targetPos };
-      const dist = Math.hypot(
-        targetPos.x - curPos.x,
-        targetPos.y - curPos.y,
-        targetPos.z - curPos.z
-      );
-      this.segmentDuration = Math.max(dist / 1.95, 0.18);
-      this.segmentProgress = 0;
-      this.travelerYaw = Math.atan2(targetPos.x - curPos.x, targetPos.z - curPos.z);
-      return;
-    }
-  }
-
-  private emitLandmarkCard(id: string | null, arrived: boolean): void {
-    if (!id) {
-      this.callbacks.onLandmarkActive?.(null, null, false);
-      return;
-    }
-    const config = this.landmarkMap.get(id) ?? null;
-    const ref = this.refs.landmarks.find((lm) => lm.id === id);
-    this.callbacks.onLandmarkActive?.(config, ref ? this.projectAnchor(ref.worldAnchor) : null, arrived);
+  private updateCameraTransform(offsetX: number, offsetY: number): void {
+    const tx = offsetX * 0.65;
+    const ty = this.cameraFocusY + offsetY * 0.65;
+    const tz = -offsetX * 0.65;
+    const dist = 16;
+    this.camera.position.set(tx + dist, ty + dist * 0.82, tz + dist);
+    this.camera.lookAt(tx, ty, tz);
+    this.stoneMat.uniforms.uCameraFocusY.value = ty;
+    this.accentMat.uniforms.uCameraFocusY.value = ty;
   }
 
   private isPaused(): boolean {
@@ -450,7 +613,7 @@ export class WorldHeroController {
     const height = Math.max(this.container.clientHeight, 300);
     const compact = window.innerWidth < 768;
     const portrait = height > width;
-    const frustum = portrait ? 15.6 : compact ? 12.2 : 10.6;
+    const frustum = portrait ? 13.8 : compact ? 11.2 : 9.8;
     const aspect = width / height;
 
     this.camera.left = (-frustum * aspect) / 2;
@@ -471,8 +634,8 @@ export class WorldHeroController {
     const nx = ((event.clientX - rect.left) / rect.width) * 2 - 1;
     const ny = -((event.clientY - rect.top) / rect.height) * 2 + 1;
     this.pointer.set(nx, ny);
-    this.panTargetX = nx * 0.25;
-    this.panTargetY = ny * 0.16;
+    this.panTargetX = nx * 0.32;
+    this.panTargetY = ny * 0.22;
     this.updateHoverState();
   };
 
@@ -492,16 +655,17 @@ export class WorldHeroController {
       return;
     }
     if (this.hoveredLandmarkId) {
-      this.walkToLandmark(this.hoveredLandmarkId, true);
+      this.walkToLandmark(this.hoveredLandmarkId);
     }
   };
 
   private updateHoverState(): void {
     this.raycaster.setFromCamera(this.pointer, this.camera);
-    const targets: THREE.Object3D[] = [
-      this.refs.wheelHitbox,
-      ...this.refs.landmarks.flatMap((lm) => [lm.mesh, lm.ring]),
-    ];
+    const targets: THREE.Object3D[] = [];
+    for (const floor of this.floors.values()) {
+      targets.push(floor.landmarkMesh, floor.landmarkRing);
+      if (floor.wheelHitbox) targets.push(floor.wheelHitbox);
+    }
     const hits = this.raycaster.intersectObjects(targets, false);
 
     let nextWheel = false;
@@ -544,28 +708,35 @@ export class WorldHeroController {
       this.applyThemeMix(this.currentNightMix);
     }
 
-    // Smooth rotatable bridge + pink wheel spin
-    const bridgeDelta = this.targetBridgeAngle - this.currentBridgeAngle;
-    if (Math.abs(bridgeDelta) > 0.002) {
-      const step = bridgeDelta * Math.min(dt * 5.8, 1);
-      this.currentBridgeAngle += step;
-      this.wheelAngle += step * 2.0;
-      this.refs.bridgePivot.rotation.y = this.currentBridgeAngle;
-      this.refs.wheelPivot.rotation.z = this.wheelAngle;
-    } else if (this.pendingLandmarkAfterBridge) {
-      const next = this.pendingLandmarkAfterBridge;
-      this.pendingLandmarkAfterBridge = null;
-      this.walkToLandmark(next, true);
+    // Spin mechanism wheels smoothly
+    if (this.wheelSpinVelocity > 0.01) {
+      for (const floor of this.floors.values()) {
+        if (floor.wheelPivot) {
+          floor.wheelPivot.rotation.z += this.wheelSpinVelocity * dt;
+        }
+      }
+      this.wheelSpinVelocity *= Math.max(0, 1 - dt * 3.2);
     }
 
-    // Gentle screen-plane breathing & pointer pan (preserves strict (1,1,1) Penrose angle!)
-    this.panX += (this.panTargetX - this.panX) * Math.min(dt * 3.2, 1);
-    this.panY += (this.panTargetY - this.panY) * Math.min(dt * 3.2, 1);
-    const breathY = Math.sin(this.elapsed * 0.5) * 0.12;
-    this.updateCameraTransform(this.panX, this.panY + breathY);
-
-    // Update continuous climbing traveler
+    // Update curious endlessly climbing traveler
     this.updateTraveler(dt);
+
+    // Camera smoothly tracks the traveler's rising elevation
+    const desiredFocusY = this.travelerRoot.position.y + 1.15;
+    this.cameraFocusY += (desiredFocusY - this.cameraFocusY) * Math.min(dt * 2.2, 1);
+
+    this.panX += (this.panTargetX - this.panX) * Math.min(dt * 3.0, 1);
+    this.panY += (this.panTargetY - this.panY) * Math.min(dt * 3.0, 1);
+    this.updateCameraTransform(this.panX, this.panY + Math.sin(this.elapsed * 0.45) * 0.1);
+
+    // Recycle clouds vertically around cameraFocusY so we climb past endless clouds
+    for (const cloud of this.clouds) {
+      const drift = Math.sin(this.elapsed * cloud.speed + cloud.phase) * cloud.driftRange;
+      cloud.sprite.position.x = cloud.baseX + drift;
+      // Parallax vertical scroll (clouds move slightly slower than the tower for atmospheric depth)
+      const parallaxY = ((cloud.relY - this.cameraFocusY * 0.35) % 12 + 12) % 12 - 5.5;
+      cloud.sprite.position.y = this.cameraFocusY + parallaxY;
+    }
 
     // Ripple animation
     if (this.rippleLife > 0) {
@@ -576,20 +747,20 @@ export class WorldHeroController {
       if (this.rippleLife === 0) this.rippleMesh.visible = false;
     }
 
-    // Soft drifting clouds
-    for (const cloud of this.refs.clouds) {
-      const drift = Math.sin(this.elapsed * cloud.speed + cloud.phase) * cloud.driftRange;
-      cloud.sprite.position.x = cloud.baseX + drift;
-      cloud.sprite.position.y = cloud.baseY + Math.cos(this.elapsed * cloud.speed * 0.8 + cloud.phase) * 0.14;
+    // Auto-dismiss user-opened landmark card after a few seconds of passive watching
+    if (this.cardHoldTimer > 0) {
+      this.cardHoldTimer = Math.max(0, this.cardHoldTimer - dt);
+      if (this.cardHoldTimer === 0) {
+        this.activeLandmarkId = null;
+        this.callbacks.onLandmarkActive?.(null, null, false);
+      }
     }
 
-    // Landmark plate pulse
-    for (let i = 0; i < this.refs.landmarks.length; i += 1) {
-      const lm = this.refs.landmarks[i];
-      const highlighted = lm.id === this.hoveredLandmarkId || lm.id === this.activeLandmarkId;
-      const pulse = 1 + Math.sin(this.elapsed * 2.6 + i) * 0.08 + (highlighted ? 0.24 : 0);
-      lm.ring.scale.setScalar(pulse);
-      (lm.ring.material as THREE.MeshBasicMaterial).opacity = highlighted ? 0.96 : 0.42 + this.currentNightMix * 0.25;
+    // Gentle pulse on glowing landmark rings
+    const pulse = 1 + Math.sin(this.elapsed * 2.6) * 0.08;
+    for (const floor of this.floors.values()) {
+      const boost = floor.landmarkId === this.hoveredLandmarkId || floor.landmarkId === this.activeLandmarkId ? 0.22 : 0;
+      floor.landmarkRing.scale.setScalar(pulse + boost);
     }
 
     this.renderFrame();
@@ -601,78 +772,68 @@ export class WorldHeroController {
   };
 
   private updateTraveler(dt: number): void {
-    const { root, body, leftLeg, rightLeg } = this.refs.traveler;
-
-    // Brief hold only after user-clicked arrival so they can click the popped-up card
-    if (this.arrivalHoldTimer > 0) {
-      this.arrivalHoldTimer = Math.max(0, this.arrivalHoldTimer - dt);
-      leftLeg.rotation.x *= 0.82;
-      rightLeg.rotation.x *= 0.82;
-      body.position.y = Math.sin(this.elapsed * 2.3) * 0.014;
-      if (this.arrivalHoldTimer === 0) {
-        this.userTargeted = false;
-        this.enqueueAutonomousStep();
-      }
+    // Brief curious look-around pause at dead-end balconies/pavilions
+    if (this.pauseTimer > 0) {
+      this.pauseTimer = Math.max(0, this.pauseTimer - dt);
+      this.leftLeg.rotation.x *= 0.82;
+      this.rightLeg.rotation.x *= 0.82;
+      this.travelerBody.position.y = Math.sin(this.elapsed * 2.8) * 0.014;
+      this.travelerRoot.rotation.y = this.travelerYaw + Math.sin(this.elapsed * 3.5) * 0.35;
       return;
     }
 
-    if (this.walkQueue.length === 0) {
-      this.enqueueAutonomousStep();
+    if (this.climbQueue.length === 0) {
+      this.planNextFloorRoute();
+      this.advanceNextSegment();
     }
 
-    if (this.walkQueue.length > 0) {
-      this.segmentProgress = Math.min(1, this.segmentProgress + dt / this.segmentDuration);
-      const t = this.segmentProgress;
-      root.position.set(
-        this.segmentFrom.x + (this.segmentTo.x - this.segmentFrom.x) * t,
-        this.segmentFrom.y + (this.segmentTo.y - this.segmentFrom.y) * t,
-        this.segmentFrom.z + (this.segmentTo.z - this.segmentFrom.z) * t
-      );
-      root.rotation.y = this.travelerYaw;
+    const nextWp = this.climbQueue[0];
+    if (!nextWp) return;
 
-      this.walkStepPhase += dt * 11.5;
-      const swing = Math.sin(this.walkStepPhase) * 0.48;
-      leftLeg.rotation.x = swing;
-      rightLeg.rotation.x = -swing;
-      body.position.y = Math.abs(Math.sin(this.walkStepPhase)) * 0.05;
+    this.segmentProgress = Math.min(1, this.segmentProgress + dt / this.segmentDuration);
+    const t = this.segmentProgress;
+    this.travelerRoot.position.set(
+      this.segmentFrom.x + (this.segmentTo.x - this.segmentFrom.x) * t,
+      this.segmentFrom.y + (this.segmentTo.y - this.segmentFrom.y) * t,
+      this.segmentFrom.z + (this.segmentTo.z - this.segmentFrom.z) * t
+    );
+    this.travelerRoot.rotation.y = this.travelerYaw;
 
-      if (this.segmentProgress >= 1) {
-        const arrivedNode = this.walkQueue.shift()!;
-        this.prevNodeId = this.currentNodeId;
-        this.currentNodeId = arrivedNode;
+    this.walkStepPhase += dt * 11.5;
+    const swing = Math.sin(this.walkStepPhase) * 0.48;
+    this.leftLeg.rotation.x = swing;
+    this.rightLeg.rotation.x = -swing;
+    this.travelerBody.position.y = Math.abs(Math.sin(this.walkStepPhase)) * 0.05;
 
-        if (this.walkQueue.length > 0) {
-          this.advanceNextSegment();
-        } else if (this.userTargeted && this.graph.nodes[arrivedNode]?.landmarkId) {
-          // User explicitly clicked this landmark -> show arrival card briefly, then resume endless climb
-          this.arrivalHoldTimer = 4.5;
-          this.emitLandmarkCard(arrivedNode, true);
-        } else {
-          // Continuous title-screen endless climb — never stops!
-          this.enqueueAutonomousStep();
-        }
+    if (this.segmentProgress >= 1) {
+      const arrived = this.climbQueue.shift()!;
+      const curFloor = Math.floor(arrived.pos.y / FLOOR_HEIGHT);
+      this.ensureFloorsAround(curFloor);
+      if (arrived.pauseSeconds > 0) {
+        this.pauseTimer = arrived.pauseSeconds;
       }
+      this.advanceNextSegment();
     }
   }
 
   private applyThemeMix(nightMix: number): void {
-    const stoneU = this.refs.stoneMat.uniforms;
+    const stoneU = this.stoneMat.uniforms;
     lerpColorUniform(stoneU.uTopColor.value, DAY_PALETTE.stoneTop, NIGHT_PALETTE.stoneTop, nightMix, this.scratchDay, this.scratchNight);
     lerpColorUniform(stoneU.uLightColor.value, DAY_PALETTE.stoneLight, NIGHT_PALETTE.stoneLight, nightMix, this.scratchDay, this.scratchNight);
     lerpColorUniform(stoneU.uShadowColor.value, DAY_PALETTE.stoneShadow, NIGHT_PALETTE.stoneShadow, nightMix, this.scratchDay, this.scratchNight);
     lerpColorUniform(stoneU.uDeepColor.value, DAY_PALETTE.stoneDeep, NIGHT_PALETTE.stoneDeep, nightMix, this.scratchDay, this.scratchNight);
     lerpColorUniform(stoneU.uMistColor.value, DAY_PALETTE.skyMist, NIGHT_PALETTE.skyMist, nightMix, this.scratchDay, this.scratchNight);
 
-    const accentU = this.refs.accentMat.uniforms;
+    const accentU = this.accentMat.uniforms;
     lerpColorUniform(accentU.uTopColor.value, DAY_PALETTE.accentTop, NIGHT_PALETTE.accentTop, nightMix, this.scratchDay, this.scratchNight);
     lerpColorUniform(accentU.uLightColor.value, DAY_PALETTE.accentLight, NIGHT_PALETTE.accentLight, nightMix, this.scratchDay, this.scratchNight);
     lerpColorUniform(accentU.uShadowColor.value, DAY_PALETTE.accentShadow, NIGHT_PALETTE.accentShadow, nightMix, this.scratchDay, this.scratchNight);
     lerpColorUniform(accentU.uDeepColor.value, DAY_PALETTE.stoneDeep, NIGHT_PALETTE.stoneDeep, nightMix, this.scratchDay, this.scratchNight);
     lerpColorUniform(accentU.uMistColor.value, DAY_PALETTE.skyMist, NIGHT_PALETTE.skyMist, nightMix, this.scratchDay, this.scratchNight);
 
-    lerpColorUniform(this.refs.windowMat.color, DAY_PALETTE.windowColor, NIGHT_PALETTE.windowColor, nightMix, this.scratchDay, this.scratchNight);
-    lerpColorUniform(this.refs.cloudMat.color, DAY_PALETTE.cloud, NIGHT_PALETTE.cloud, nightMix, this.scratchDay, this.scratchNight);
-    this.refs.cloudMat.opacity =
+    lerpColorUniform(this.windowMat.color, DAY_PALETTE.windowColor, NIGHT_PALETTE.windowColor, nightMix, this.scratchDay, this.scratchNight);
+    lerpColorUniform(this.cloudMat.color, DAY_PALETTE.cloud, NIGHT_PALETTE.cloud, nightMix, this.scratchDay, this.scratchNight);
+    this.cloudMat.opacity =
       DAY_PALETTE.cloudOpacity + (NIGHT_PALETTE.cloudOpacity - DAY_PALETTE.cloudOpacity) * nightMix;
   }
 

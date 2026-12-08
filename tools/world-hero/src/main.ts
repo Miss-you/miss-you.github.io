@@ -115,7 +115,7 @@ function mountWorldHero(): void {
     const id = pill.dataset.landmarkPill;
     if (!id) continue;
     pill.addEventListener('click', () => {
-      controller.walkToLandmark(id, true);
+      controller.walkToLandmark(id);
     });
   }
 

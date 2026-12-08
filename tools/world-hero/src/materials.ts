@@ -7,6 +7,7 @@ export interface TriToneUniforms {
   uShadowColor: THREE.IUniform<THREE.Color>;
   uDeepColor: THREE.IUniform<THREE.Color>;
   uMistColor: THREE.IUniform<THREE.Color>;
+  uCameraFocusY: THREE.IUniform<number>;
 }
 
 const VERTEX_SHADER = /* glsl */ `
@@ -27,6 +28,7 @@ uniform vec3 uLightColor;
 uniform vec3 uShadowColor;
 uniform vec3 uDeepColor;
 uniform vec3 uMistColor;
+uniform float uCameraFocusY;
 
 varying vec3 vWorldNormal;
 varying vec3 vWorldPos;
@@ -46,14 +48,18 @@ void main() {
   vec3 baseColor = mix(sideColor, uTopColor, upWeight);
   baseColor = mix(baseColor, uDeepColor, downWeight * 0.68);
 
-  // Subtle sunlit elevation lift
-  float heightFactor = clamp((vWorldPos.y + 1.0) / 8.5, 0.0, 1.0);
-  baseColor = mix(baseColor * 0.94, baseColor * 1.04, heightFactor);
+  // Elevation lift relative to camera focus so lighting stays consistent as the traveler climbs endlessly
+  float relY = vWorldPos.y - uCameraFocusY;
+  float heightFactor = clamp((relY + 4.0) / 9.0, 0.0, 1.0);
+  baseColor = mix(baseColor * 0.94, baseColor * 1.05, heightFactor);
 
-  // Soft sky-mist fade on deep underside columns so floating structures dissolve into clouds below
-  float mistFade = 1.0 - smoothstep(-2.4, 0.35, vWorldPos.y);
-  vec3 finalColor = mix(baseColor, uMistColor, mistFade * 0.82);
+  // Soft sky-mist fade for floors descending below the camera focus (dissolves cleanly into clouds)
+  float lowerMist = 1.0 - smoothstep(-6.2, -2.2, relY);
+  // Gentle atmospheric veil for newly spawned upper floors emerging from clouds
+  float upperMist = smoothstep(4.2, 8.0, relY) * 0.55;
+  float mistAmount = clamp(max(lowerMist * 0.88, upperMist), 0.0, 0.92);
 
+  vec3 finalColor = mix(baseColor, uMistColor, mistAmount);
   gl_FragColor = vec4(finalColor, 1.0);
 }
 `;
@@ -71,6 +77,7 @@ export function createTriToneMaterial(
     uShadowColor: { value: new THREE.Color(shadowHex) },
     uDeepColor: { value: new THREE.Color(deepHex) },
     uMistColor: { value: new THREE.Color(mistHex) },
+    uCameraFocusY: { value: 1.6 },
   };
 
   return new THREE.ShaderMaterial({
@@ -80,9 +87,6 @@ export function createTriToneMaterial(
   });
 }
 
-/**
- * Generates a soft painterly cloud sprite texture procedurally on an offscreen canvas.
- */
 export function createCloudTexture(): THREE.CanvasTexture | null {
   if (typeof document === 'undefined') return null;
   const size = 256;
