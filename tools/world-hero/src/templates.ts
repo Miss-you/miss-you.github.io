@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import type { Vec3 } from './types';
 
-export const FLOOR_HEIGHT = 3.2;
+export type CardinalDir = '+X' | '-X' | '+Z' | '-Z';
 
 export interface AABB {
   minX: number;
@@ -50,13 +50,19 @@ export interface FloorBuildResult {
 
 export interface FloorTemplateDef {
   id: string;
+  /** Outgoing direction from local entry (0, 0, 0) */
+  entryDir: CardinalDir;
+  /** Arrival direction into local exit */
+  exitDir: CardinalDir;
+  /** Total vertical rise of this module */
+  rise: number;
   nodes: LocalNode[];
   edges: LocalEdge[];
   buildGeometry: (
     parent: THREE.Group,
     mats: TemplateMaterials,
-    domeGeo: THREE.BufferGeometry,
-    disposables: Array<{ dispose(): void }>
+    disposables: Array<{ dispose(): void }>,
+    includeEntrySlab?: boolean
   ) => FloorBuildResult;
 }
 
@@ -93,10 +99,10 @@ function addBox(
 }
 
 /**
- * Builds a strictly orthogonal Monument Valley staircase flight with crisp flat underside (`baseY`).
- * Enforces architectural proportions (0.25 tread, 0.20 riser, 38.6° slope) — never jagged or steep.
+ * Builds a crisp, slender Monument Valley floating ribbon staircase (0.25 tread, 0.20 riser, 38.6° slope).
+ * Uses a uniform ribbon thickness (0.42) instead of heavy solid wedges so the silhouette stays light and airy.
  */
-function addOrthogonalStairs(
+function addRibbonStairs(
   parent: THREE.Object3D,
   boxes: AABB[],
   stairs: StairSpec[],
@@ -104,7 +110,6 @@ function addOrthogonalStairs(
   to: [number, number, number],
   steps: number,
   width: number,
-  baseY: number,
   mat: THREE.Material,
   disposables: Array<{ dispose(): void }>
 ): void {
@@ -125,85 +130,75 @@ function addOrthogonalStairs(
   const tread = run / steps;
   const stepW = alongX ? tread + 0.004 : width;
   const stepD = alongX ? width : tread + 0.004;
+  const ribbonThickness = 0.42;
 
   for (let i = 0; i < steps; i += 1) {
     const tCenter = (i + 0.5) / steps;
     const x = x0 + dx * tCenter;
     const z = z0 + dz * tCenter;
     const yTop = y0 + dy * ((i + 1) / steps);
-    const h = Math.max(yTop - baseY, 0.12);
-    addBox(parent, boxes, stepW, h, stepD, x, baseY + h / 2, z, mat, disposables, 'stair', true);
+    addBox(
+      parent,
+      boxes,
+      stepW,
+      ribbonThickness,
+      stepD,
+      x,
+      yTop - ribbonThickness / 2,
+      z,
+      mat,
+      disposables,
+      'stair',
+      true
+    );
   }
 }
 
-function addCompactDomeTurret(
+/**
+ * Builds an airy hollow Monument Valley colonnade pier (top slab + 4 slender pillars + thin plinth)
+ * so sky mist shines through instead of heavy opaque cubes.
+ */
+function addColonnadePier(
   parent: THREE.Object3D,
   boxes: AABB[],
   x: number,
-  baseY: number,
+  topY: number,
   z: number,
-  size: number,
-  pillarH: number,
+  height: number,
   mats: TemplateMaterials,
-  domeGeo: THREE.BufferGeometry,
-  disposables: Array<{ dispose(): void }>
+  disposables: Array<{ dispose(): void }>,
+  withAccentBand = false
 ): void {
-  const g = new THREE.Group();
-  g.position.set(x, baseY, z);
-  parent.add(g);
-
-  const plinthH = 0.18;
-  const capH = 0.14;
-  const trimH = 0.08;
-  const domeScale = size * 0.62;
-  const domeH = domeScale * 1.14;
-  const totalH = plinthH + pillarH + capH + trimH + domeH;
-
-  const pGeo = new THREE.BoxGeometry(size, plinthH, size);
-  const colGeo = new THREE.BoxGeometry(0.11, pillarH, 0.11);
-  const capGeo = new THREE.BoxGeometry(size * 0.94, capH, size * 0.94);
-  const trimGeo = new THREE.BoxGeometry(size * 0.84, trimH, size * 0.84);
-  disposables.push(pGeo, colGeo, capGeo, trimGeo);
-
-  const plinth = new THREE.Mesh(pGeo, mats.stoneMat);
-  plinth.position.y = plinthH / 2;
-  g.add(plinth);
-
-  const half = size * 0.38;
-  for (const [cx, cz] of [
-    [-half, -half],
-    [half, -half],
-    [-half, half],
-    [half, half],
-  ]) {
-    const col = new THREE.Mesh(colGeo, mats.stoneMat);
-    col.position.set(cx, plinthH + pillarH / 2, cz);
-    g.add(col);
+  const slabH = 0.34;
+  addBox(parent, boxes, 1.0, slabH, 1.0, x, topY - slabH / 2, z, mats.stoneMat, disposables, 'pier-slab', true);
+  if (withAccentBand) {
+    addBox(parent, boxes, 1.06, 0.14, 1.06, x, topY - slabH + 0.07, z, mats.accentMat, disposables, 'pier-band', false);
   }
-
-  const cap = new THREE.Mesh(capGeo, mats.stoneMat);
-  cap.position.y = plinthH + pillarH + capH / 2;
-  g.add(cap);
-
-  const trim = new THREE.Mesh(trimGeo, mats.accentMat);
-  trim.position.y = plinthH + pillarH + capH + trimH / 2;
-  g.add(trim);
-
-  const dome = new THREE.Mesh(domeGeo, mats.accentMat);
-  dome.scale.set(domeScale, domeScale, domeScale);
-  dome.position.y = plinthH + pillarH + capH + trimH;
-  g.add(dome);
-
-  boxes.push({
-    minX: x - size / 2,
-    maxX: x + size / 2,
-    minY: baseY,
-    maxY: baseY + totalH,
-    minZ: z - size / 2,
-    maxZ: z + size / 2,
-    tag: 'dome-turret',
-    walkable: false,
-  });
+  const pillarH = Math.max(height - slabH - 0.16, 0.3);
+  const baseY = topY - slabH - pillarH;
+  const offset = 0.36;
+  for (const [ox, oz] of [
+    [-offset, -offset],
+    [offset, -offset],
+    [-offset, offset],
+    [offset, offset],
+  ]) {
+    addBox(
+      parent,
+      boxes,
+      0.13,
+      pillarH,
+      0.13,
+      x + ox,
+      baseY + pillarH / 2,
+      z + oz,
+      mats.stoneMat,
+      disposables,
+      'colonnade-pillar',
+      false
+    );
+  }
+  addBox(parent, boxes, 0.94, 0.16, 0.94, x, baseY - 0.08, z, mats.stoneMat, disposables, 'pier-plinth', false);
 }
 
 function addWheelOnWall(
@@ -258,204 +253,260 @@ function addWheelOnWall(
 }
 
 /**
- * Physically verified clockwise ascending spiral across all 6 templates:
- *   - Even floor k:   C0 (-1.5, 0.0, +1.5) --(-Z)--> C1 (-1.5, 1.6, -1.5) --(+X)--> C2 (+1.5, 3.2, -1.5)
- *   - Odd floor k+1:  C2 (+1.5, 3.2, -1.5) --(+Z)--> C3 (+1.5, 4.8, +1.5) --(-X)--> C0 (-1.5, 6.4, +1.5)
- * Every floor transition makes a clean 90° turn on a flat square landing (1 stair per side, zero headroom conflict!).
- * Decorative domes sit in the open opposite quadrant (1.5, 0.1..2.65, 1.5) with >= 2.15 units clearance below Floor k+1's C3!
+ * 5 Golden-Ratio Architectural Ribbon Archetypes (O / S / L / U / Z) — pure Monument Valley geometry.
+ * Every module begins at local `entry = (0, 0, 0)` leaving along `-Z` and connects via Socket + Y-Rotation.
+ * No disconnected floating pavilions: every element is structurally unified with the Möbius path.
  */
-/**
- * Builds the physically exact clockwise spiral spine nodes & edges for a floor:
- *   entry (-1.5, 0.0, 1.5) --flat--> f1_bot (-1.5, 0.0, 1.0) --stair--> f1_top (-1.5, 1.6, -1.0)
- *   --flat--> mid (-1.5, 1.6, -1.5) --flat--> f2_bot (-1.0, 1.6, -1.5) --stair--> f2_top (1.0, 3.2, -1.5)
- *   --flat--> exit (1.5, 3.2, -1.5)
- * Keeping flat landings and stair ramps separate ensures the traveler NEVER clips into solid step risers.
- */
-function createSpiralSpine(extraNodes: LocalNode[] = [], extraEdges: LocalEdge[] = []): {
-  nodes: LocalNode[];
-  edges: LocalEdge[];
-} {
-  const baseNodes: LocalNode[] = [
-    { key: 'entry', pos: { x: -1.5, y: 0.0, z: 1.5 }, isEntry: true },
-    { key: 'f1_bot', pos: { x: -1.5, y: 0.0, z: 1.0 } },
-    { key: 'f1_top', pos: { x: -1.5, y: 1.6, z: -1.0 } },
-    { key: 'mid', pos: { x: -1.5, y: 1.6, z: -1.5 }, isLandmark: true },
-    { key: 'f2_bot', pos: { x: -1.0, y: 1.6, z: -1.5 } },
-    { key: 'f2_top', pos: { x: 1.0, y: FLOOR_HEIGHT, z: -1.5 } },
-    { key: 'exit', pos: { x: 1.5, y: FLOOR_HEIGHT, z: -1.5 }, isExit: true },
-  ];
-  const baseEdges: LocalEdge[] = [
-    { from: 'entry', to: 'f1_bot' },
-    { from: 'f1_bot', to: 'f1_top' },
-    { from: 'f1_top', to: 'mid' },
-    { from: 'mid', to: 'f2_bot' },
-    { from: 'f2_bot', to: 'f2_top' },
-    { from: 'f2_top', to: 'exit' },
-  ];
-  return {
-    nodes: [...baseNodes, ...extraNodes],
-    edges: [...baseEdges, ...extraEdges],
-  };
-}
-
 export const FLOOR_TEMPLATES: FloorTemplateDef[] = [
   // =========================================================================
-  // Template 1: West Cloister (珊瑚粉檐口回廊 + 西侧悬空观云台)
+  // 1. O-Ring Atrium (O 形镂空中庭回廊 — 3 面 270° 环绕，6:6:6 匀称跃层)
   // =========================================================================
   {
-    id: 'west-cloister',
-    ...createSpiralSpine(
-      [{ key: 'overlook', pos: { x: -2.85, y: 1.6, z: -1.5 }, isDeadEnd: true }],
-      [{ from: 'mid', to: 'overlook' }]
-    ),
-    buildGeometry(parent, mats, domeGeo, disposables) {
+    id: 'golden-o-ring',
+    entryDir: '-Z',
+    exitDir: '+Z',
+    rise: 3.6,
+    nodes: [
+      { key: 'entry', pos: { x: 0.0, y: 0.0, z: 0.0 }, isEntry: true },
+      { key: 's1_bot', pos: { x: 0.0, y: 0.0, z: -0.5 } },
+      { key: 's1_top', pos: { x: 0.0, y: 1.2, z: -2.0 } },
+      { key: 'c1', pos: { x: 0.0, y: 1.2, z: -2.5 } },
+      { key: 's2_bot', pos: { x: 0.5, y: 1.2, z: -2.5 } },
+      { key: 's2_top', pos: { x: 2.0, y: 2.4, z: -2.5 } },
+      { key: 'mid', pos: { x: 2.5, y: 2.4, z: -2.5 }, isLandmark: true },
+      { key: 's3_bot', pos: { x: 2.5, y: 2.4, z: -2.0 } },
+      { key: 's3_top', pos: { x: 2.5, y: 3.6, z: -0.5 } },
+      { key: 'exit', pos: { x: 2.5, y: 3.6, z: 0.0 }, isExit: true },
+      { key: 'atrium_balcony', pos: { x: -1.3, y: 1.2, z: -2.5 }, isDeadEnd: true },
+    ],
+    edges: [
+      { from: 'entry', to: 's1_bot' },
+      { from: 's1_bot', to: 's1_top' },
+      { from: 's1_top', to: 'c1' },
+      { from: 'c1', to: 's2_bot' },
+      { from: 's2_bot', to: 's2_top' },
+      { from: 's2_top', to: 'mid' },
+      { from: 'mid', to: 's3_bot' },
+      { from: 's3_bot', to: 's3_top' },
+      { from: 's3_top', to: 'exit' },
+      { from: 'c1', to: 'atrium_balcony' },
+    ],
+    buildGeometry(parent, mats, disposables, includeEntrySlab = false) {
       const boxes: AABB[] = [];
       const stairs: StairSpec[] = [];
-      addBox(parent, boxes, 1.0, 0.45, 1.0, -1.5, -0.225, 1.5, mats.stoneMat, disposables, 'entry-slab');
-      addOrthogonalStairs(parent, boxes, stairs, [-1.5, 0.0, 1.0], [-1.5, 1.6, -1.0], 8, 0.92, 0.0, mats.stoneMat, disposables);
-      addBox(parent, boxes, 1.0, 1.6, 1.0, -1.5, 0.8, -1.5, mats.stoneMat, disposables, 'mid-tower');
-      addBox(parent, boxes, 1.08, 0.2, 1.08, -1.5, 1.44, -1.5, mats.accentMat, disposables, 'cornice', false);
-      addBox(parent, boxes, 0.24, 0.58, 0.04, -1.5, 0.72, -0.98, mats.windowMat, disposables, 'window', false);
-      // West dead-end cloud balcony
-      addBox(parent, boxes, 1.35, 0.32, 0.88, -2.68, 1.44, -1.5, mats.stoneMat, disposables, 'balcony');
-      addBox(parent, boxes, 0.14, 1.28, 0.14, -3.18, 0.64, -1.5, mats.stoneMat, disposables, 'balcony-stilt', false);
-      addOrthogonalStairs(parent, boxes, stairs, [-1.0, 1.6, -1.5], [1.0, FLOOR_HEIGHT, -1.5], 8, 0.92, 1.6, mats.stoneMat, disposables);
-      // Open south-east pink dome pavilion (strictly below Floor k+1's C3 at y=4.8)
-      addCompactDomeTurret(parent, boxes, 1.5, 0.1, 1.5, 0.92, 0.95, mats, domeGeo, disposables);
-      return { boxes, stairs };
-    },
-  },
-
-  // =========================================================================
-  // Template 2: Crenellated Keep (城垛堡垒 + 北向眺望阳台)
-  // =========================================================================
-  {
-    id: 'crenellated-keep',
-    ...createSpiralSpine(
-      [{ key: 'north_watch', pos: { x: -1.5, y: 1.6, z: -2.85 }, isDeadEnd: true }],
-      [{ from: 'mid', to: 'north_watch' }]
-    ),
-    buildGeometry(parent, mats, domeGeo, disposables) {
-      const boxes: AABB[] = [];
-      const stairs: StairSpec[] = [];
-      addBox(parent, boxes, 1.0, 0.45, 1.0, -1.5, -0.225, 1.5, mats.stoneMat, disposables, 'entry-slab');
-      addOrthogonalStairs(parent, boxes, stairs, [-1.5, 0.0, 1.0], [-1.5, 1.6, -1.0], 8, 0.92, 0.0, mats.stoneMat, disposables);
-      addBox(parent, boxes, 1.0, 1.6, 1.0, -1.5, 0.8, -1.5, mats.stoneMat, disposables, 'keep-tower');
-      addBox(parent, boxes, 0.04, 0.68, 0.24, -0.98, 0.72, -1.5, mats.windowMat, disposables, 'window', false);
-      // Battlements along outer west parapet (clear of traveler path!)
-      for (const bz of [-1.82, -1.5, -1.18]) {
-        addBox(parent, boxes, 0.14, 0.16, 0.18, -1.93, 1.68, bz, mats.stoneMat, disposables, 'crenel', false);
+      if (includeEntrySlab) {
+        addBox(parent, boxes, 1.0, 0.36, 1.0, 0.0, -0.18, 0.0, mats.stoneMat, disposables, 'entry-slab');
       }
-      // North dead-end watch balcony
-      addBox(parent, boxes, 0.88, 0.32, 1.35, -1.5, 1.44, -2.68, mats.stoneMat, disposables, 'north-watch');
-      addBox(parent, boxes, 0.14, 1.28, 0.14, -1.5, 0.64, -3.18, mats.stoneMat, disposables, 'watch-stilt', false);
-      addOrthogonalStairs(parent, boxes, stairs, [-1.0, 1.6, -1.5], [1.0, FLOOR_HEIGHT, -1.5], 8, 0.92, 1.6, mats.stoneMat, disposables);
-      // Central-east domed spirelet
-      addCompactDomeTurret(parent, boxes, 0.45, 0.15, 0.45, 0.86, 0.95, mats, domeGeo, disposables);
+      addRibbonStairs(parent, boxes, stairs, [0.0, 0.0, -0.5], [0.0, 1.2, -2.0], 6, 0.92, mats.stoneMat, disposables);
+      addColonnadePier(parent, boxes, 0.0, 1.2, -2.5, 1.25, mats, disposables, false);
+      // Slender cantilevered west lookout off corner 1
+      addBox(parent, boxes, 1.3, 0.32, 0.88, -1.15, 1.04, -2.5, mats.stoneMat, disposables, 'atrium-balcony');
+      addBox(parent, boxes, 0.12, 0.34, 0.92, -1.75, 1.04, -2.5, mats.accentMat, disposables, 'balcony-trim', false);
+      addRibbonStairs(parent, boxes, stairs, [0.5, 1.2, -2.5], [2.0, 2.4, -2.5], 6, 0.92, mats.stoneMat, disposables);
+      addColonnadePier(parent, boxes, 2.5, 2.4, -2.5, 1.4, mats, disposables, true);
+      addRibbonStairs(parent, boxes, stairs, [2.5, 2.4, -2.0], [2.5, 3.6, -0.5], 6, 0.92, mats.stoneMat, disposables);
+      addBox(parent, boxes, 1.0, 0.36, 1.0, 2.5, 3.42, 0.0, mats.stoneMat, disposables, 'exit-slab');
       return { boxes, stairs };
     },
   },
 
   // =========================================================================
-  // Template 3: Mechanism Wheel Terrace (粉色 4 辐转盘机关台 + 粉边悬桥)
+  // 2. S-Ribbon Cascade (S 形黄金比例蛇形折梯 — 5:8 斐波那契阶梯 + 2.0 黄金天桥)
   // =========================================================================
   {
-    id: 'mechanism-terrace',
-    ...createSpiralSpine(
-      [{ key: 'west_deck', pos: { x: -2.85, y: 1.6, z: -1.5 }, isDeadEnd: true }],
-      [{ from: 'mid', to: 'west_deck' }]
-    ),
-    buildGeometry(parent, mats, domeGeo, disposables) {
+    id: 'golden-s-ribbon',
+    entryDir: '-Z',
+    exitDir: '-Z',
+    rise: 2.6,
+    nodes: [
+      { key: 'entry', pos: { x: 0.0, y: 0.0, z: 0.0 }, isEntry: true },
+      { key: 's1_bot', pos: { x: 0.0, y: 0.0, z: -0.5 } },
+      { key: 's1_top', pos: { x: 0.0, y: 1.0, z: -1.75 } },
+      { key: 'turn1', pos: { x: 0.0, y: 1.0, z: -2.25 } },
+      { key: 'mid', pos: { x: 2.0, y: 1.0, z: -2.25 }, isLandmark: true },
+      { key: 's2_bot', pos: { x: 2.0, y: 1.0, z: -2.75 } },
+      { key: 's2_top', pos: { x: 2.0, y: 2.6, z: -4.75 } },
+      { key: 'exit', pos: { x: 2.0, y: 2.6, z: -5.25 }, isExit: true },
+      { key: 's_wing', pos: { x: 3.25, y: 1.0, z: -2.25 }, isDeadEnd: true },
+    ],
+    edges: [
+      { from: 'entry', to: 's1_bot' },
+      { from: 's1_bot', to: 's1_top' },
+      { from: 's1_top', to: 'turn1' },
+      { from: 'turn1', to: 'mid' },
+      { from: 'mid', to: 's2_bot' },
+      { from: 's2_bot', to: 's2_top' },
+      { from: 's2_top', to: 'exit' },
+      { from: 'mid', to: 's_wing' },
+    ],
+    buildGeometry(parent, mats, disposables, includeEntrySlab = false) {
       const boxes: AABB[] = [];
       const stairs: StairSpec[] = [];
-      addBox(parent, boxes, 1.0, 0.45, 1.0, -1.5, -0.225, 1.5, mats.stoneMat, disposables, 'entry-slab');
-      addOrthogonalStairs(parent, boxes, stairs, [-1.5, 0.0, 1.0], [-1.5, 1.6, -1.0], 8, 0.92, 0.0, mats.stoneMat, disposables);
-      addBox(parent, boxes, 1.0, 1.6, 1.0, -1.5, 0.8, -1.5, mats.stoneMat, disposables, 'wheel-tower');
-      addBox(parent, boxes, 1.08, 0.22, 1.08, -1.5, 1.44, -1.5, mats.accentMat, disposables, 'wheel-cornice', false);
-      // Iconic pink 4-spoke crank wheel mounted cleanly on the outer front wall of the south-east pillar
-      addBox(parent, boxes, 0.92, 1.55, 0.92, 1.5, 0.775, 1.5, mats.stoneMat, disposables, 'wheel-pylon', false);
-      addBox(parent, boxes, 0.98, 0.2, 0.98, 1.5, 1.42, 1.5, mats.accentMat, disposables, 'pylon-trim', false);
-      const wheel = addWheelOnWall(parent, 1.5, 0.72, 2.02, mats.accentMat, disposables);
-      // West dead-end sky deck with pink end trim
-      addBox(parent, boxes, 1.35, 0.3, 0.88, -2.68, 1.45, -1.5, mats.stoneMat, disposables, 'west-deck');
-      addBox(parent, boxes, 0.12, 0.32, 0.92, -3.3, 1.45, -1.5, mats.accentMat, disposables, 'deck-trim', false);
-      addOrthogonalStairs(parent, boxes, stairs, [-1.0, 1.6, -1.5], [1.0, FLOOR_HEIGHT, -1.5], 8, 0.92, 1.6, mats.stoneMat, disposables);
-      addCompactDomeTurret(parent, boxes, 0.0, 0.25, 0.0, 0.78, 0.78, mats, domeGeo, disposables);
+      if (includeEntrySlab) {
+        addBox(parent, boxes, 1.0, 0.36, 1.0, 0.0, -0.18, 0.0, mats.stoneMat, disposables, 'entry-slab');
+      }
+      // 5 steps (1.25 run, 1.0 rise) -> golden ratio 5:8 with second flight!
+      addRibbonStairs(parent, boxes, stairs, [0.0, 0.0, -0.5], [0.0, 1.0, -1.75], 5, 0.92, mats.stoneMat, disposables);
+      addBox(parent, boxes, 1.0, 0.36, 1.0, 0.0, 0.82, -2.25, mats.stoneMat, disposables, 'turn1-slab');
+      // Slender golden-ratio bridge (2.0 span vs 1.25 flight = 1.60 ≈ φ)
+      addBox(parent, boxes, 1.04, 0.34, 0.92, 1.0, 0.83, -2.25, mats.stoneMat, disposables, 's-bridge');
+      addColonnadePier(parent, boxes, 2.0, 1.0, -2.25, 1.15, mats, disposables, true);
+      // Side cantilevered viewing deck
+      addBox(parent, boxes, 1.25, 0.32, 0.88, 3.12, 0.84, -2.25, mats.stoneMat, disposables, 's-wing');
+      // 8 steps (2.0 run, 1.6 rise) continuing -Z to form graceful S-inflection
+      addRibbonStairs(parent, boxes, stairs, [2.0, 1.0, -2.75], [2.0, 2.6, -4.75], 8, 0.92, mats.stoneMat, disposables);
+      addBox(parent, boxes, 1.0, 0.36, 1.0, 2.0, 2.42, -5.25, mats.stoneMat, disposables, 'exit-slab');
+      return { boxes, stairs };
+    },
+  },
+
+  // =========================================================================
+  // 3. L-Colonnade (L 形黄金比例大回廊 — 5:8 黄金比例 + 镂空拱廊主殿)
+  // =========================================================================
+  {
+    id: 'golden-l-colonnade',
+    entryDir: '-Z',
+    exitDir: '+X',
+    rise: 2.6,
+    nodes: [
+      { key: 'entry', pos: { x: 0.0, y: 0.0, z: 0.0 }, isEntry: true },
+      { key: 's1_bot', pos: { x: 0.0, y: 0.0, z: -0.5 } },
+      { key: 's1_top', pos: { x: 0.0, y: 1.0, z: -1.75 } },
+      { key: 'mid', pos: { x: 0.0, y: 1.0, z: -3.0 }, isLandmark: true },
+      { key: 's2_bot', pos: { x: 0.5, y: 1.0, z: -3.0 } },
+      { key: 's2_top', pos: { x: 2.5, y: 2.6, z: -3.0 } },
+      { key: 'exit', pos: { x: 3.0, y: 2.6, z: -3.0 }, isExit: true },
+      { key: 'west_loggia', pos: { x: -1.35, y: 1.0, z: -3.0 }, isDeadEnd: true },
+    ],
+    edges: [
+      { from: 'entry', to: 's1_bot' },
+      { from: 's1_bot', to: 's1_top' },
+      { from: 's1_top', to: 'mid' },
+      { from: 'mid', to: 's2_bot' },
+      { from: 's2_bot', to: 's2_top' },
+      { from: 's2_top', to: 'exit' },
+      { from: 'mid', to: 'west_loggia' },
+    ],
+    buildGeometry(parent, mats, disposables, includeEntrySlab = false) {
+      const boxes: AABB[] = [];
+      const stairs: StairSpec[] = [];
+      if (includeEntrySlab) {
+        addBox(parent, boxes, 1.0, 0.36, 1.0, 0.0, -0.18, 0.0, mats.stoneMat, disposables, 'entry-slab');
+      }
+      addRibbonStairs(parent, boxes, stairs, [0.0, 0.0, -0.5], [0.0, 1.0, -1.75], 5, 0.92, mats.stoneMat, disposables);
+      // Upper skywalk connecting flight 1 to golden corner colonnade
+      addBox(parent, boxes, 0.94, 0.34, 0.8, 0.0, 0.83, -2.15, mats.stoneMat, disposables, 'l-skywalk');
+      addColonnadePier(parent, boxes, 0.0, 1.0, -3.0, 1.35, mats, disposables, true);
+      // Crenellated west loggia dead-end
+      addBox(parent, boxes, 1.35, 0.32, 0.9, -1.18, 0.84, -3.0, mats.stoneMat, disposables, 'west-loggia');
+      for (const bz of [-3.3, -3.0, -2.7]) {
+        addBox(parent, boxes, 0.14, 0.16, 0.16, -1.78, 1.08, bz, mats.stoneMat, disposables, 'crenel', false);
+      }
+      addRibbonStairs(parent, boxes, stairs, [0.5, 1.0, -3.0], [2.5, 2.6, -3.0], 8, 0.92, mats.stoneMat, disposables);
+      addBox(parent, boxes, 1.0, 0.36, 1.0, 3.0, 2.42, -3.0, mats.stoneMat, disposables, 'exit-slab');
+      return { boxes, stairs };
+    },
+  },
+
+  // =========================================================================
+  // 4. Grand U-Terrace (U 形大平面双梯回转广场 — 2.5 宽大平台各半接梯)
+  // =========================================================================
+  {
+    id: 'grand-u-terrace',
+    entryDir: '-Z',
+    exitDir: '+Z',
+    rise: 3.2,
+    nodes: [
+      { key: 'entry', pos: { x: 0.0, y: 0.0, z: 0.0 }, isEntry: true },
+      { key: 's1_bot', pos: { x: 0.0, y: 0.0, z: -0.5 } },
+      { key: 's1_top', pos: { x: 0.0, y: 1.6, z: -2.5 } },
+      { key: 'u_left', pos: { x: 0.0, y: 1.6, z: -3.0 } },
+      { key: 'mid', pos: { x: 1.5, y: 1.6, z: -3.0 }, isLandmark: true },
+      { key: 's2_bot', pos: { x: 1.5, y: 1.6, z: -2.5 } },
+      { key: 's2_top', pos: { x: 1.5, y: 3.2, z: -0.5 } },
+      { key: 'exit', pos: { x: 1.5, y: 3.2, z: 0.0 }, isExit: true },
+      { key: 'north_prow', pos: { x: 0.75, y: 1.6, z: -4.15 }, isDeadEnd: true },
+    ],
+    edges: [
+      { from: 'entry', to: 's1_bot' },
+      { from: 's1_bot', to: 's1_top' },
+      { from: 's1_top', to: 'u_left' },
+      { from: 'u_left', to: 'mid' },
+      { from: 'mid', to: 's2_bot' },
+      { from: 's2_bot', to: 's2_top' },
+      { from: 's2_top', to: 'exit' },
+      { from: 'u_left', to: 'north_prow' },
+    ],
+    buildGeometry(parent, mats, disposables, includeEntrySlab = false) {
+      const boxes: AABB[] = [];
+      const stairs: StairSpec[] = [];
+      if (includeEntrySlab) {
+        addBox(parent, boxes, 1.0, 0.36, 1.0, 0.0, -0.18, 0.0, mats.stoneMat, disposables, 'entry-slab');
+      }
+      addRibbonStairs(parent, boxes, stairs, [0.0, 0.0, -0.5], [0.0, 1.6, -2.5], 8, 0.92, mats.stoneMat, disposables);
+      // Grand 2.5 x 1.0 double-wide U-turn terrace: left half receives Flight 1, right half launches Flight 2
+      addBox(parent, boxes, 2.5, 0.38, 1.0, 0.75, 1.41, -3.0, mats.stoneMat, disposables, 'grand-u-slab');
+      addBox(parent, boxes, 2.56, 0.12, 1.06, 0.75, 1.24, -3.0, mats.accentMat, disposables, 'u-trim', false);
+      // Twin slender architectural piers with dark Monument Valley windows under the grand terrace
+      addBox(parent, boxes, 0.72, 1.15, 0.72, 0.0, 0.62, -3.0, mats.stoneMat, disposables, 'u-pier-l', false);
+      addBox(parent, boxes, 0.18, 0.52, 0.04, 0.0, 0.65, -2.62, mats.windowMat, disposables, 'window', false);
+      addBox(parent, boxes, 0.72, 1.15, 0.72, 1.5, 0.62, -3.0, mats.stoneMat, disposables, 'u-pier-r', false);
+      addBox(parent, boxes, 0.18, 0.52, 0.04, 1.5, 0.65, -2.62, mats.windowMat, disposables, 'window', false);
+      // Cantilevered north prow lookout
+      addBox(parent, boxes, 1.5, 0.32, 1.15, 0.75, 1.44, -4.08, mats.stoneMat, disposables, 'north-prow');
+      addRibbonStairs(parent, boxes, stairs, [1.5, 1.6, -2.5], [1.5, 3.2, -0.5], 8, 0.92, mats.stoneMat, disposables);
+      addBox(parent, boxes, 1.0, 0.36, 1.0, 1.5, 3.02, 0.0, mats.stoneMat, disposables, 'exit-slab');
+      return { boxes, stairs };
+    },
+  },
+
+  // =========================================================================
+  // 5. Wheel Z-Bridge (左旋机关悬桥 — 8:5 黄金比例 + 桥墩一体粉色 4 辐转盘)
+  // =========================================================================
+  {
+    id: 'wheel-z-bridge',
+    entryDir: '-Z',
+    exitDir: '-X',
+    rise: 2.6,
+    nodes: [
+      { key: 'entry', pos: { x: 0.0, y: 0.0, z: 0.0 }, isEntry: true },
+      { key: 's1_bot', pos: { x: 0.0, y: 0.0, z: -0.5 } },
+      { key: 's1_top', pos: { x: 0.0, y: 1.6, z: -2.5 } },
+      { key: 'mid', pos: { x: 0.0, y: 1.6, z: -3.0 }, isLandmark: true },
+      { key: 's2_bot', pos: { x: -1.5, y: 1.6, z: -3.0 } },
+      { key: 's2_top', pos: { x: -2.75, y: 2.6, z: -3.0 } },
+      { key: 'exit', pos: { x: -3.25, y: 2.6, z: -3.0 }, isExit: true },
+      { key: 'north_deck', pos: { x: 0.0, y: 1.6, z: -4.25 }, isDeadEnd: true },
+    ],
+    edges: [
+      { from: 'entry', to: 's1_bot' },
+      { from: 's1_bot', to: 's1_top' },
+      { from: 's1_top', to: 'mid' },
+      { from: 'mid', to: 's2_bot' },
+      { from: 's2_bot', to: 's2_top' },
+      { from: 's2_top', to: 'exit' },
+      { from: 'mid', to: 'north_deck' },
+    ],
+    buildGeometry(parent, mats, disposables, includeEntrySlab = false) {
+      const boxes: AABB[] = [];
+      const stairs: StairSpec[] = [];
+      if (includeEntrySlab) {
+        addBox(parent, boxes, 1.0, 0.36, 1.0, 0.0, -0.18, 0.0, mats.stoneMat, disposables, 'entry-slab');
+      }
+      // 8 steps (2.0 run, 1.6 rise) -> golden ratio 8:5 with second flight!
+      addRibbonStairs(parent, boxes, stairs, [0.0, 0.0, -0.5], [0.0, 1.6, -2.5], 8, 0.92, mats.stoneMat, disposables);
+      // Structural wheel tower at corner (0, 1.6, -3.0) with integrated pink 4-spoke crank wheel
+      addBox(parent, boxes, 1.0, 1.45, 1.0, 0.0, 0.875, -3.0, mats.stoneMat, disposables, 'wheel-tower');
+      addBox(parent, boxes, 1.08, 0.16, 1.08, 0.0, 1.44, -3.0, mats.accentMat, disposables, 'wheel-cornice', false);
+      const wheel = addWheelOnWall(parent, 0.0, 0.82, -2.46, mats.accentMat, disposables);
+      // North dead-end sky deck with coral end trim
+      addBox(parent, boxes, 0.88, 0.32, 1.25, 0.0, 1.44, -4.12, mats.stoneMat, disposables, 'north-deck');
+      addBox(parent, boxes, 0.92, 0.34, 0.12, 0.0, 1.44, -4.74, mats.accentMat, disposables, 'deck-trim', false);
+      // Slender golden bridge heading -X to 5-step upper flight
+      addBox(parent, boxes, 1.04, 0.34, 0.92, -1.0, 1.43, -3.0, mats.stoneMat, disposables, 'z-bridge');
+      addRibbonStairs(parent, boxes, stairs, [-1.5, 1.6, -3.0], [-2.75, 2.6, -3.0], 5, 0.92, mats.stoneMat, disposables);
+      addBox(parent, boxes, 1.0, 0.36, 1.0, -3.25, 2.42, -3.0, mats.stoneMat, disposables, 'exit-slab');
       return { ...wheel, boxes, stairs };
-    },
-  },
-
-  // =========================================================================
-  // Template 4: Double Terrace Hub (大平面转角广场 + 双拱窗主殿)
-  // =========================================================================
-  {
-    id: 'double-terrace-hub',
-    ...createSpiralSpine(
-      [{ key: 'outer_corner', pos: { x: -2.65, y: 1.6, z: -1.5 }, isDeadEnd: true }],
-      [{ from: 'mid', to: 'outer_corner' }]
-    ),
-    buildGeometry(parent, mats, domeGeo, disposables) {
-      const boxes: AABB[] = [];
-      const stairs: StairSpec[] = [];
-      addBox(parent, boxes, 1.0, 0.45, 1.0, -1.5, -0.225, 1.5, mats.stoneMat, disposables, 'entry-slab');
-      addOrthogonalStairs(parent, boxes, stairs, [-1.5, 0.0, 1.0], [-1.5, 1.6, -1.0], 8, 0.92, 0.0, mats.stoneMat, disposables);
-      // Wide 2.1 x 1.0 double-terrace landing slab (large turning plaza!)
-      addBox(parent, boxes, 2.1, 1.6, 1.0, -2.05, 0.8, -1.5, mats.stoneMat, disposables, 'double-terrace');
-      addBox(parent, boxes, 0.22, 0.65, 0.04, -1.65, 0.72, -0.98, mats.windowMat, disposables, 'window', false);
-      addBox(parent, boxes, 0.22, 0.65, 0.04, -2.45, 0.72, -0.98, mats.windowMat, disposables, 'window', false);
-      addOrthogonalStairs(parent, boxes, stairs, [-1.0, 1.6, -1.5], [1.0, FLOOR_HEIGHT, -1.5], 8, 0.92, 1.6, mats.stoneMat, disposables);
-      // Decorative mini keep in open center courtyard + pink dome in open south-east corner
-      addBox(parent, boxes, 0.78, 1.15, 0.78, 0.0, 0.575, 0.0, mats.stoneMat, disposables, 'mini-keep', false);
-      addBox(parent, boxes, 0.84, 0.16, 0.84, 0.0, 1.22, 0.0, mats.accentMat, disposables, 'mini-trim', false);
-      addCompactDomeTurret(parent, boxes, 1.55, 0.1, 1.45, 0.84, 0.85, mats, domeGeo, disposables);
-      return { boxes, stairs };
-    },
-  },
-
-  // =========================================================================
-  // Template 5: Sky Arcade Pavilion (通透回廊平台 + 远翼浮空粉顶亭)
-  // =========================================================================
-  {
-    id: 'sky-arcade-pavilion',
-    ...createSpiralSpine(),
-    buildGeometry(parent, mats, domeGeo, disposables) {
-      const boxes: AABB[] = [];
-      const stairs: StairSpec[] = [];
-      addBox(parent, boxes, 1.0, 0.45, 1.0, -1.5, -0.225, 1.5, mats.stoneMat, disposables, 'entry-slab');
-      addOrthogonalStairs(parent, boxes, stairs, [-1.5, 0.0, 1.0], [-1.5, 1.6, -1.0], 8, 0.92, 0.0, mats.stoneMat, disposables);
-      addBox(parent, boxes, 1.0, 1.6, 1.0, -1.5, 0.8, -1.5, mats.stoneMat, disposables, 'arcade-base');
-      addBox(parent, boxes, 1.08, 0.2, 1.08, -1.5, 1.44, -1.5, mats.accentMat, disposables, 'arcade-band', false);
-      addOrthogonalStairs(parent, boxes, stairs, [-1.0, 1.6, -1.5], [1.0, FLOOR_HEIGHT, -1.5], 8, 0.92, 1.6, mats.stoneMat, disposables);
-      // Floating pink dome pavilion perched cleanly outside the west wing (-2.85, 0.2..2.75, 0.1)
-      addCompactDomeTurret(parent, boxes, -2.85, 0.2, 0.1, 0.96, 1.02, mats, domeGeo, disposables);
-      return { boxes, stairs };
-    },
-  },
-
-  // =========================================================================
-  // Template 6: Twin-Spire Promenade (双粉顶尖塔长廊 + 北向观景平台)
-  // =========================================================================
-  {
-    id: 'twin-spire-promenade',
-    ...createSpiralSpine(
-      [{ key: 'north_deck', pos: { x: -1.5, y: 1.6, z: -2.85 }, isDeadEnd: true }],
-      [{ from: 'mid', to: 'north_deck' }]
-    ),
-    buildGeometry(parent, mats, domeGeo, disposables) {
-      const boxes: AABB[] = [];
-      const stairs: StairSpec[] = [];
-      addBox(parent, boxes, 1.0, 0.45, 1.0, -1.5, -0.225, 1.5, mats.stoneMat, disposables, 'entry-slab');
-      addOrthogonalStairs(parent, boxes, stairs, [-1.5, 0.0, 1.0], [-1.5, 1.6, -1.0], 8, 0.92, 0.0, mats.stoneMat, disposables);
-      addBox(parent, boxes, 1.0, 1.6, 1.0, -1.5, 0.8, -1.5, mats.stoneMat, disposables, 'promenade-tower');
-      addBox(parent, boxes, 0.26, 0.72, 0.04, -1.5, 0.78, -0.98, mats.windowMat, disposables, 'window', false);
-      // North dead-end promenade balcony with pink end trim
-      addBox(parent, boxes, 0.88, 0.3, 1.35, -1.5, 1.45, -2.68, mats.stoneMat, disposables, 'north-deck');
-      addBox(parent, boxes, 0.92, 0.32, 0.12, -1.5, 1.45, -3.3, mats.accentMat, disposables, 'north-trim', false);
-      addOrthogonalStairs(parent, boxes, stairs, [-1.0, 1.6, -1.5], [1.0, FLOOR_HEIGHT, -1.5], 8, 0.92, 1.6, mats.stoneMat, disposables);
-      // Twin asymmetric decorative pink dome turrets (one in south-east corner, one in center courtyard)
-      addCompactDomeTurret(parent, boxes, 1.55, 0.15, 1.55, 0.78, 0.85, mats, domeGeo, disposables);
-      addCompactDomeTurret(parent, boxes, 0.1, 0.1, 0.1, 0.68, 0.65, mats, domeGeo, disposables);
-      return { boxes, stairs };
     },
   },
 ];

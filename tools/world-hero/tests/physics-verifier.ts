@@ -1,6 +1,13 @@
 import * as THREE from 'three';
-import { FLOOR_HEIGHT, type AABB, type FloorTemplateDef, type StairSpec } from '../src/templates';
-import { planFloorClimbRoute, transformLocalPos } from '../src/tower';
+import type { AABB, FloorTemplateDef, StairSpec } from '../src/templates';
+import {
+  boxesOverlap3D,
+  oppositeDir,
+  planFloorClimbRoute,
+  rotateDir,
+  transformBox,
+  type FloorPlacement,
+} from '../src/tower';
 import type { Vec3 } from '../src/types';
 
 export interface PhysicsViolation {
@@ -21,87 +28,52 @@ export const DEFAULT_TRAVELER_CAPSULE: TravelerCapsule = {
   headHeight: 0.96,
 };
 
-export function toWorldBox(box: AABB, floorIndex: number): AABB {
-  const flipped = floorIndex % 2 === 1;
-  const yOff = floorIndex * FLOOR_HEIGHT;
-  return {
-    minX: flipped ? -box.maxX : box.minX,
-    maxX: flipped ? -box.minX : box.maxX,
-    minY: box.minY + yOff,
-    maxY: box.maxY + yOff,
-    minZ: flipped ? -box.maxZ : box.minZ,
-    maxZ: flipped ? -box.minZ : box.maxZ,
-    tag: box.tag,
-    walkable: box.walkable,
-  };
-}
-
-export function boxesOverlap(a: AABB, b: AABB, eps = 0.02): boolean {
-  return (
-    a.minX < b.maxX - eps &&
-    a.maxX > b.minX + eps &&
-    a.minY < b.maxY - eps &&
-    a.maxY > b.minY + eps &&
-    a.minZ < b.maxZ - eps &&
-    a.maxZ > b.minZ + eps
-  );
-}
-
-function buildFloorWorldBoxes(template: FloorTemplateDef, floorIndex: number): {
-  boxes: AABB[];
-  stairs: StairSpec[];
-} {
+function buildPlacedFloorWorldData(
+  template: FloorTemplateDef,
+  placement: FloorPlacement,
+  includeEntrySlab: boolean
+): { boxes: AABB[]; stairs: StairSpec[] } {
   const dummyMat = new THREE.MeshBasicMaterial();
-  const dummyDome = new THREE.BoxGeometry(0.1, 0.1, 0.1);
   const group = new THREE.Group();
   const disposables: Array<{ dispose(): void }> = [];
   const res = template.buildGeometry(
     group,
     { stoneMat: dummyMat, accentMat: dummyMat, windowMat: dummyMat },
-    dummyDome,
-    disposables
+    disposables,
+    includeEntrySlab
   );
   for (const d of disposables) d.dispose();
   dummyMat.dispose();
-  dummyDome.dispose();
 
   return {
-    boxes: res.boxes.map((b) => toWorldBox(b, floorIndex)),
+    boxes: res.boxes.map((b) => transformBox(b, placement.anchorPos, placement.quarterTurns)),
     stairs: res.stairs,
   };
 }
 
-function directionFromDelta(dx: number, dz: number): '+X' | '-X' | '+Z' | '-Z' {
-  if (Math.abs(dx) >= Math.abs(dz)) return dx >= 0 ? '+X' : '-X';
-  return dz >= 0 ? '+Z' : '-Z';
-}
-
-function oppositeDir(dir: '+X' | '-X' | '+Z' | '-Z'): '+X' | '-X' | '+Z' | '-Z' {
-  if (dir === '+X') return '-X';
-  if (dir === '-X') return '+X';
-  if (dir === '+Z') return '-Z';
-  return '+Z';
-}
-
 /**
  * Lightweight verification-only 3D physics & architectural rules verifier (zero runtime cost).
- * Validates:
- *   Rule 1: Swept traveler capsule headroom & body collision across every segment of the stacked tower
+ * Validates a sequence of Socket + Rotation placed Möbius ribbon modules against:
+ *   Rule 1: Swept traveler capsule headroom & body collision across every segment (including all dead-ends)
  *   Rule 2: Continuous solid ground support beneath traveler's feet (no floating, no sinking)
- *   Rule 3: Landing port exclusivity & no doubling back over incoming stairs (1 stair per landing side)
+ *   Rule 3: Socket + Rotation port exclusivity (no 180° double-back over incoming stairs)
  *   Rule 4: Stair geometry (strictly orthogonal, architectural slope <= 0.85, tread >= 0.22)
- *   Rule 5: Inter-floor solid AABB zero-clipping
+ *   Rule 5: Inter-floor solid AABB zero-clipping across all placed floors
  */
-export function verifyStackedFloorsPhysics(
+export function verifyPlacedTowerPhysics(
   templates: FloorTemplateDef[],
+  placements: FloorPlacement[],
   capsule: TravelerCapsule = DEFAULT_TRAVELER_CAPSULE
 ): PhysicsViolation[] {
   const violations: PhysicsViolation[] = [];
-  const floorData = templates.map((tpl, idx) => ({
-    tpl,
-    floorIndex: idx,
-    ...buildFloorWorldBoxes(tpl, idx),
-  }));
+  const floorData = placements.map((placement, idx) => {
+    const tpl = templates[placement.templateIndex];
+    return {
+      tpl,
+      placement,
+      ...buildPlacedFloorWorldData(tpl, placement, idx === 0),
+    };
+  });
 
   const allBoxes = floorData.flatMap((f) => f.boxes);
   const walkableBoxes = allBoxes.filter((b) => b.walkable !== false);
@@ -115,7 +87,7 @@ export function verifyStackedFloorsPhysics(
       if (dx > 0.001 && dz > 0.001) {
         violations.push({
           rule: 'R4-ORTHOGONAL-STAIR',
-          message: `Floor ${f.floorIndex} (${f.tpl.id}) has diagonal stair`,
+          message: `Floor ${f.placement.floorIndex} (${f.tpl.id}) has diagonal stair`,
         });
       }
       const run = Math.max(dx, dz);
@@ -124,69 +96,63 @@ export function verifyStackedFloorsPhysics(
       if (slope > 0.85) {
         violations.push({
           rule: 'R4-STAIR-SLOPE',
-          message: `Floor ${f.floorIndex} (${f.tpl.id}) stair slope ${slope.toFixed(2)} exceeds 0.85`,
+          message: `Floor ${f.placement.floorIndex} (${f.tpl.id}) stair slope ${slope.toFixed(2)} exceeds 0.85`,
         });
       }
       if (tread < 0.22) {
         violations.push({
           rule: 'R4-STAIR-TREAD',
-          message: `Floor ${f.floorIndex} (${f.tpl.id}) tread ${tread.toFixed(2)} < 0.22`,
+          message: `Floor ${f.placement.floorIndex} (${f.tpl.id}) tread ${tread.toFixed(2)} < 0.22`,
         });
       }
     }
   }
 
-  // Rule 5: Inter-floor solid AABB overlap
-  for (let i = 0; i < floorData.length - 1; i += 1) {
-    for (const a of floorData[i].boxes) {
-      for (const b of floorData[i + 1].boxes) {
-        if (boxesOverlap(a, b, 0.025)) {
-          violations.push({
-            rule: 'R5-INTERFLOOR-AABB',
-            message: `Floor ${i} (${floorData[i].tpl.id}:${a.tag}) clips Floor ${i + 1} (${floorData[i + 1].tpl.id}:${b.tag})`,
-          });
+  // Rule 5: Inter-floor solid AABB overlap (check every floor against subsequent 2 floors)
+  for (let i = 0; i < floorData.length; i += 1) {
+    for (let j = i + 1; j < Math.min(floorData.length, i + 3); j += 1) {
+      for (const a of floorData[i].boxes) {
+        for (const b of floorData[j].boxes) {
+          if (boxesOverlap3D(a, b, 0.025)) {
+            violations.push({
+              rule: 'R5-INTERFLOOR-AABB',
+              message: `Floor ${i} (${floorData[i].tpl.id}:${a.tag}) clips Floor ${j} (${floorData[j].tpl.id}:${b.tag})`,
+            });
+          }
         }
       }
     }
   }
 
-  // Rule 3: Connector landing port exclusivity (arriving stair & departing stair cannot share the same side!)
+  // Rule 3: Socket + Rotation port exclusivity & flush socket continuity
   for (let i = 0; i < floorData.length - 1; i += 1) {
     const prev = floorData[i];
     const next = floorData[i + 1];
-    const prevEdgeToExit = prev.tpl.edges.find((e) => e.to === 'exit' || e.from === 'exit');
-    const nextEdgeFromEntry = next.tpl.edges.find((e) => e.from === 'entry' || e.to === 'entry');
-    if (prevEdgeToExit && nextEdgeFromEntry) {
-      const prevNodeMap = new Map(prev.tpl.nodes.map((n) => [n.key, n]));
-      const nextNodeMap = new Map(next.tpl.nodes.map((n) => [n.key, n]));
-      const prevOtherKey = prevEdgeToExit.to === 'exit' ? prevEdgeToExit.from : prevEdgeToExit.to;
-      const nextOtherKey = nextEdgeFromEntry.from === 'entry' ? nextEdgeFromEntry.to : nextEdgeFromEntry.from;
-
-      const prevOther = transformLocalPos(prevNodeMap.get(prevOtherKey)!.pos, i);
-      const prevExit = transformLocalPos(prevNodeMap.get('exit')!.pos, i);
-      const nextEntry = transformLocalPos(nextNodeMap.get('entry')!.pos, i + 1);
-      const nextOther = transformLocalPos(nextNodeMap.get(nextOtherKey)!.pos, i + 1);
-
-      const incomingSide = oppositeDir(directionFromDelta(prevExit.x - prevOther.x, prevExit.z - prevOther.z));
-      const outgoingSide = directionFromDelta(nextOther.x - nextEntry.x, nextOther.z - nextEntry.z);
-
-      if (incomingSide === outgoingSide) {
-        violations.push({
-          rule: 'R3-LANDING-PORT-CONFLICT',
-          message: `Connector at Floor ${i}->${i + 1} (${prev.tpl.id}->${next.tpl.id}) doubles back over ${incomingSide} side (blocks headroom!)`,
-        });
-      }
+    const gap = Math.hypot(
+      prev.placement.exitPos.x - next.placement.anchorPos.x,
+      prev.placement.exitPos.y - next.placement.anchorPos.y,
+      prev.placement.exitPos.z - next.placement.anchorPos.z
+    );
+    if (gap > 0.001) {
+      violations.push({
+        rule: 'R3-SOCKET-DISCONTINUITY',
+        message: `Floor ${i}->${i + 1} socket gap ${gap.toFixed(4)}`,
+      });
+    }
+    const nextEntryDir = rotateDir(next.tpl.entryDir, next.placement.quarterTurns);
+    if (nextEntryDir === oppositeDir(prev.placement.exitDir)) {
+      violations.push({
+        rule: 'R3-LANDING-PORT-CONFLICT',
+        message: `Connector Floor ${i}->${i + 1} (${prev.tpl.id}->${next.tpl.id}) doubles back over ${prev.placement.exitDir}`,
+      });
     }
   }
 
-  // Rule 1 & Rule 2: Step-by-step physical capsule sweep along ALL routes (including dead-end detours!)
+  // Rule 1 & Rule 2: Step-by-step physical capsule sweep along ALL routes (including all dead-end branches!)
   const waypoints: Vec3[] = [];
-  for (let i = 0; i < templates.length; i += 1) {
-    // Pass rng = () => 0.0 to force exploring every dead-end branch too!
-    const route = planFloorClimbRoute(templates[i], i, () => 0.0);
+  for (let i = 0; i < floorData.length; i += 1) {
+    const route = planFloorClimbRoute(floorData[i].tpl, floorData[i].placement, () => 0.0, true);
     for (const wp of route) {
-      // The very last floor's `exit` slab belongs to the unspawned floor `templates.length`
-      if (i === templates.length - 1 && wp.nodeKey === 'exit') continue;
       waypoints.push(wp.pos);
     }
   }
@@ -213,7 +179,7 @@ export function verifyStackedFloorsPhysics(
         maxZ: z + capsule.radius,
       };
       for (const solid of allBoxes) {
-        if (boxesOverlap(bodyBox, solid, 0.03)) {
+        if (boxesOverlap3D(bodyBox, solid, 0.03)) {
           violations.push({
             rule: 'R1-CAPSULE-COLLISION',
             message: `Traveler at (${x.toFixed(2)}, ${y.toFixed(2)}, ${z.toFixed(2)}) collides with ${solid.tag ?? 'box'} y=[${solid.minY.toFixed(2)},${solid.maxY.toFixed(2)}]`,

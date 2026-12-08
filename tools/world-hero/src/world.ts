@@ -1,12 +1,14 @@
 import * as THREE from 'three';
 import { createCloudTexture, createTriToneMaterial } from './materials';
 import { DAY_PALETTE, NIGHT_PALETTE, getPalette } from './palette';
-import { FLOOR_HEIGHT, FLOOR_TEMPLATES } from './templates';
+import { FLOOR_TEMPLATES, type AABB } from './templates';
 import {
-  pickNextTemplateIndex,
+  pickNextFloorPlacement,
   planFloorClimbRoute,
-  transformLocalPos,
+  transformBox,
+  transformPoint,
   type ClimbWaypoint,
+  type FloorPlacement,
 } from './tower';
 import type { LandmarkConfig, ThemeMode, Vec3 } from './types';
 
@@ -26,7 +28,8 @@ export interface WorldHeroOptions {
 
 interface FloorInstance {
   floorIndex: number;
-  templateIndex: number;
+  placement: FloorPlacement;
+  worldBoxes: AABB[];
   landmarkId: string;
   group: THREE.Group;
   landmarkMesh: THREE.Mesh;
@@ -45,20 +48,6 @@ interface CloudItem {
   speed: number;
   driftRange: number;
   phase: number;
-}
-
-function createOnionDomeGeometry(): THREE.LatheGeometry {
-  const pts: THREE.Vector2[] = [
-    new THREE.Vector2(0.0, 0.0),
-    new THREE.Vector2(0.56, 0.0),
-    new THREE.Vector2(0.62, 0.16),
-    new THREE.Vector2(0.56, 0.38),
-    new THREE.Vector2(0.36, 0.62),
-    new THREE.Vector2(0.14, 0.84),
-    new THREE.Vector2(0.03, 1.02),
-    new THREE.Vector2(0.0, 1.14),
-  ];
-  return new THREE.LatheGeometry(pts, 20);
 }
 
 function lerpColorUniform(
@@ -89,7 +78,6 @@ export class WorldHeroController {
   private readonly cloudMat: THREE.SpriteMaterial;
   private readonly plateMat: THREE.MeshBasicMaterial;
   private readonly plateRingMat: THREE.MeshBasicMaterial;
-  private readonly domeGeo: THREE.LatheGeometry;
   private readonly sharedDisposables: Array<{ dispose(): void }> = [];
 
   private readonly travelerRoot = new THREE.Group();
@@ -101,7 +89,8 @@ export class WorldHeroController {
 
   private readonly floors = new Map<number, FloorInstance>();
   private readonly clouds: CloudItem[] = [];
-  private lastTemplateIndex = -1;
+  private readonly recentTemplateIndices: number[] = [];
+  private lastPlacement: FloorPlacement | null = null;
   private highestFloorSpawned = -1;
 
   private readonly raycaster = new THREE.Raycaster();
@@ -128,8 +117,8 @@ export class WorldHeroController {
   // Endless climbing state
   private climbQueue: ClimbWaypoint[] = [];
   private plannedUpToFloor = -1;
-  private segmentFrom: Vec3 = { x: -1.6, y: 0, z: 1.6 };
-  private segmentTo: Vec3 = { x: -1.6, y: 0, z: 1.6 };
+  private segmentFrom: Vec3 = { x: -2.0, y: 0, z: 2.0 };
+  private segmentTo: Vec3 = { x: -2.0, y: 0, z: 2.0 };
   private segmentProgress = 1;
   private segmentDuration = 0.001;
   private travelerYaw = 0;
@@ -187,8 +176,8 @@ export class WorldHeroController {
 
     this.scene = new THREE.Scene();
 
-    const frustum = portrait ? 13.8 : compact ? 11.2 : 9.8;
     const aspect = width / height;
+    const frustum = this.computeFrustum(width, height, compact);
     this.camera = new THREE.OrthographicCamera(
       (-frustum * aspect) / 2,
       (frustum * aspect) / 2,
@@ -228,15 +217,13 @@ export class WorldHeroController {
       opacity: palette.cloudOpacity,
       depthWrite: false,
     });
-    this.domeGeo = createOnionDomeGeometry();
     this.sharedDisposables.push(
       this.stoneMat,
       this.accentMat,
       this.windowMat,
       this.plateMat,
       this.plateRingMat,
-      this.cloudMat,
-      this.domeGeo
+      this.cloudMat
     );
     if (cloudTex) this.sharedDisposables.push(cloudTex);
 
@@ -289,13 +276,13 @@ export class WorldHeroController {
 
     // Layered sky clouds that recycle vertically as the camera ascends
     const cloudSpecs: Array<[number, number, number, number, number]> = [
-      [-6.0, 3.8, -5.2, 5.8, 0.13],
-      [2.0, 5.2, -6.5, 6.8, 0.1],
-      [6.4, 1.8, -4.4, 5.4, 0.12],
-      [-4.6, -1.0, -4.8, 5.2, 0.09],
-      [5.0, -2.5, -3.8, 4.8, 0.11],
-      [-2.2, -4.2, 2.5, 6.2, 0.08],
-      [2.8, -4.6, 3.0, 6.5, 0.08],
+      [-7.4, 4.2, -6.0, 6.2, 0.13],
+      [2.6, 5.6, -7.2, 7.2, 0.1],
+      [7.8, 2.0, -5.0, 5.8, 0.12],
+      [-5.8, -1.2, -5.4, 5.6, 0.09],
+      [6.2, -2.8, -4.4, 5.2, 0.11],
+      [-2.8, -4.6, 3.0, 6.4, 0.08],
+      [3.4, -5.0, 3.6, 6.8, 0.08],
     ];
     const cloudCount = compact ? 4 : cloudSpecs.length;
     for (let i = 0; i < cloudCount; i += 1) {
@@ -438,24 +425,42 @@ export class WorldHeroController {
 
   private spawnFloor(floorIndex: number): void {
     if (this.floors.has(floorIndex)) return;
-    const templateIndex = pickNextTemplateIndex(this.lastTemplateIndex, FLOOR_TEMPLATES.length);
-    this.lastTemplateIndex = templateIndex;
-    const template = FLOOR_TEMPLATES[templateIndex];
+    const recentWorldBoxes: AABB[] = [];
+    for (let prevIdx = Math.max(0, floorIndex - 2); prevIdx < floorIndex; prevIdx += 1) {
+      const prevFloor = this.floors.get(prevIdx);
+      if (prevFloor) recentWorldBoxes.push(...prevFloor.worldBoxes);
+    }
+
+    const placement = pickNextFloorPlacement(
+      FLOOR_TEMPLATES,
+      floorIndex,
+      this.lastPlacement,
+      this.recentTemplateIndices,
+      recentWorldBoxes
+    );
+    this.lastPlacement = placement;
+    this.recentTemplateIndices.push(placement.templateIndex);
+    if (this.recentTemplateIndices.length > 2) {
+      this.recentTemplateIndices.shift();
+    }
+
+    const template = FLOOR_TEMPLATES[placement.templateIndex];
     const landmarkId =
       this.landmarkOrder[floorIndex % Math.max(this.landmarkOrder.length, 1)] ?? 'archives';
 
     const group = new THREE.Group();
-    group.position.set(0, floorIndex * FLOOR_HEIGHT, 0);
-    if (floorIndex % 2 === 1) {
-      group.rotation.y = Math.PI;
-    }
+    group.position.set(placement.anchorPos.x, placement.anchorPos.y, placement.anchorPos.z);
+    group.rotation.y = placement.quarterTurns * (Math.PI / 2);
 
     const floorDisposables: Array<{ dispose(): void }> = [];
     const built = template.buildGeometry(
       group,
       { stoneMat: this.stoneMat, accentMat: this.accentMat, windowMat: this.windowMat },
-      this.domeGeo,
-      floorDisposables
+      floorDisposables,
+      floorIndex === 0
+    );
+    const worldBoxes = built.boxes.map((b) =>
+      transformBox(b, placement.anchorPos, placement.quarterTurns)
     );
 
     // Place glowing landmark plate on this floor's landmark node
@@ -476,13 +481,14 @@ export class WorldHeroController {
     landmarkRing.userData = { landmarkId };
     group.add(landmarkRing);
 
-    const worldLm = transformLocalPos(lmNode.pos, floorIndex);
+    const worldLm = transformPoint(lmNode.pos, placement.anchorPos, placement.quarterTurns);
     const landmarkAnchor = new THREE.Vector3(worldLm.x, worldLm.y + 0.55, worldLm.z);
 
     this.scene.add(group);
     this.floors.set(floorIndex, {
       floorIndex,
-      templateIndex,
+      placement,
+      worldBoxes,
       landmarkId,
       group,
       landmarkMesh,
@@ -523,8 +529,8 @@ export class WorldHeroController {
     this.ensureFloorsAround(nextFloor);
     const floor = this.floors.get(nextFloor);
     if (!floor) return;
-    const template = FLOOR_TEMPLATES[floor.templateIndex];
-    const waypoints = planFloorClimbRoute(template, nextFloor);
+    const template = FLOOR_TEMPLATES[floor.placement.templateIndex];
+    const waypoints = planFloorClimbRoute(template, floor.placement);
     this.climbQueue.push(...waypoints);
     this.plannedUpToFloor = nextFloor;
   }
@@ -617,6 +623,16 @@ export class WorldHeroController {
     this.syncLoopState();
   };
 
+  private computeFrustum(width: number, height: number, compact: boolean): number {
+    const aspect = width / height;
+    const portrait = height > width;
+    if (portrait) {
+      // Scale frustum inversely with narrow aspect so the full 5x5 footprint stays inside mobile screens
+      return Math.min(19.0, Math.max(15.2, 8.8 / Math.max(aspect, 0.42)));
+    }
+    return compact ? 12.2 : 11.2;
+  }
+
   private handleResize(): void {
     if (this.disposed) return;
     const width = Math.max(this.container.clientWidth, 300);
@@ -624,8 +640,7 @@ export class WorldHeroController {
     this.viewportWidth = width;
     this.viewportHeight = height;
     const compact = window.innerWidth < 768;
-    const portrait = height > width;
-    const frustum = portrait ? 13.8 : compact ? 11.2 : 9.8;
+    const frustum = this.computeFrustum(width, height, compact);
     const aspect = width / height;
 
     this.camera.left = (-frustum * aspect) / 2;
