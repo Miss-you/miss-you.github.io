@@ -568,4 +568,57 @@ export const FLOOR_TEMPLATES: FloorTemplateDef[] = [
       return { ...wheel, bridgePivot, bridgeAnchor: { x: -1.0, y: 1.6, z: -3.0 }, boxes, stairs };
     },
   },
+
+  // =========================================================================
+  // 6. Arch Sanctuary (高耸凯旋拱门主殿 — 6:10 黄金比例双飞梯 + 穿行纪念碑高门)
+  // =========================================================================
+  {
+    id: 'arch-sanctuary',
+    entryDir: '-Z',
+    exitDir: '+X',
+    rise: 3.2,
+    nodes: [
+      { key: 'entry', pos: { x: 0.0, y: 0.0, z: 0.0 }, isEntry: true },
+      { key: 's1_bot', pos: { x: 0.0, y: 0.0, z: -0.5 } },
+      { key: 's1_top', pos: { x: 0.0, y: 1.2, z: -2.0 } },
+      { key: 'mid', pos: { x: 0.0, y: 1.2, z: -2.5 }, isLandmark: true },
+      { key: 's2_bot', pos: { x: 0.5, y: 1.2, z: -2.5 } },
+      { key: 's2_top', pos: { x: 3.0, y: 3.2, z: -2.5 } },
+      { key: 'exit', pos: { x: 3.5, y: 3.2, z: -2.5 }, isExit: true },
+      { key: 'arch_balcony', pos: { x: 0.0, y: 1.2, z: -3.75 }, isDeadEnd: true, isCliffTip: true },
+    ],
+    edges: [
+      { from: 'entry', to: 's1_bot' },
+      { from: 's1_bot', to: 's1_top' },
+      { from: 's1_top', to: 'mid' },
+      { from: 'mid', to: 's2_bot' },
+      { from: 's2_bot', to: 's2_top' },
+      { from: 's2_top', to: 'exit' },
+      { from: 'mid', to: 'arch_balcony' },
+    ],
+    buildGeometry(parent, mats, disposables, includeEntrySlab = false) {
+      const boxes: AABB[] = [];
+      const stairs: StairSpec[] = [];
+      if (includeEntrySlab) {
+        addBox(parent, boxes, 1.0, 0.36, 1.0, 0.0, -0.18, 0.0, mats.stoneMat, disposables, 'entry-slab');
+      }
+      // 6 steps (1.5 run, 1.2 rise) -> 6:10 = 1.67 ≈ φ golden ratio with upper flight!
+      addRibbonStairs(parent, boxes, stairs, [0.0, 0.0, -0.5], [0.0, 1.2, -2.0], 6, 0.92, mats.stoneMat, disposables);
+      // Monumental walk-through triumphal arch framing the landmark plaza (1.85 headroom >> 0.96 capsule)
+      addColonnadePier(parent, boxes, 0.0, 1.2, -2.5, 1.35, mats, disposables, false);
+      // Tall outer arch columns straddling the +X exit portal at x = 0.42, z = -2.5 ± 0.42 (clear of traveler radius 0.19)
+      addBox(parent, boxes, 0.16, 1.85, 0.16, 0.42, 2.125, -2.92, mats.stoneMat, disposables, 'arch-col-n', false);
+      addBox(parent, boxes, 0.16, 1.85, 0.16, 0.42, 2.125, -2.08, mats.stoneMat, disposables, 'arch-col-s', false);
+      // Tall sculpted lintel crown + coral frieze band (y = 3.05..3.45, dramatic vertical silhouette!)
+      addBox(parent, boxes, 0.24, 0.28, 1.08, 0.42, 3.19, -2.5, mats.stoneMat, disposables, 'arch-lintel', false);
+      addBox(parent, boxes, 0.28, 0.12, 1.12, 0.42, 3.39, -2.5, mats.accentMat, disposables, 'arch-crown', false);
+      // North cantilevered cliff balcony flush with mid (minZ = -3.0)
+      addBox(parent, boxes, 0.88, 0.32, 1.25, 0.0, 1.04, -3.625, mats.stoneMat, disposables, 'arch-balcony');
+      addBox(parent, boxes, 0.92, 0.34, 0.12, 0.0, 1.04, -4.25, mats.accentMat, disposables, 'arch-balcony-trim', false);
+      // Dramatic 10-step soaring ribbon flight (2.5 run, 2.0 rise)
+      addRibbonStairs(parent, boxes, stairs, [0.5, 1.2, -2.5], [3.0, 3.2, -2.5], 10, 0.92, mats.stoneMat, disposables);
+      addBox(parent, boxes, 1.0, 0.36, 1.0, 3.5, 3.02, -2.5, mats.stoneMat, disposables, 'exit-slab');
+      return { boxes, stairs };
+    },
+  },
 ];
