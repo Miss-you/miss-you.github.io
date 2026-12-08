@@ -2,6 +2,7 @@
 <meta http-equiv="X-UA-Compatible" content="IE=edge">
 <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
 {{- /* Override PaperMod head.html (5a465178) robots logic: noindex, follow on taxonomies/terms and paginated page > 1. */}}
+{{- /* Hugo caches the first .Paginate call per page, so these queries must stay aligned with layouts/home.html and PaperMod list.html. */}}
 {{- $isProd := or hugo.IsProduction (eq site.Params.env "production") -}}
 {{- $isNoIndexFollow := or (eq .Kind "taxonomy") (eq .Kind "term") -}}
 {{- if and (not $isNoIndexFollow) .IsHome (not site.Params.profileMode.enabled) -}}
@@ -11,7 +12,7 @@
   {{- if gt $paginator.PageNumber 1 -}}
     {{- $isNoIndexFollow = true -}}
   {{- end -}}
-{{- else if and (not $isNoIndexFollow) (eq .Kind "section") (not (in (slice "kb" "stories" "events" "lab") .Section)) (not (in (slice "archives" "search") .Layout)) -}}
+{{- else if and (not $isNoIndexFollow) (eq .Kind "section") (not .Layout) (not (in (slice "kb" "stories" "events" "lab") .Section)) -}}
   {{- $pages := union .RegularPages .Sections -}}
   {{- $paginator := .Paginate $pages -}}
   {{- if gt $paginator.PageNumber 1 -}}

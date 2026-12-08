@@ -15,20 +15,26 @@
     <priority>{{ .Sitemap.Priority }}</priority>
     {{- end }}
     {{- if .IsTranslated }}
+      {{- $alts := slice }}
       {{- range .Translations }}
         {{- if and .Permalink (not .Sitemap.Disable) (ne .Params.robotsNoIndex true) }}
+          {{- $alts = $alts | append . }}
+        {{- end }}
+      {{- end }}
+      {{- if gt (len $alts) 0 }}
+        {{- range $alts }}
     <xhtml:link
                 rel="alternate"
                 hreflang="{{ .Language.Lang }}"
                 href="{{ .Permalink }}"
                 />
         {{- end }}
-      {{- end }}
     <xhtml:link
                 rel="alternate"
                 hreflang="{{ .Language.Lang }}"
                 href="{{ .Permalink }}"
                 />
+      {{- end }}
     {{- end }}
   </url>
     {{- end }}
