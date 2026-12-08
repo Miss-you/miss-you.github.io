@@ -39,6 +39,36 @@ class JsonLdParser(HTMLParser):
             self._buf = []
 
 
+class PostMetaParser(HTMLParser):
+    def __init__(self, html):
+        super().__init__()
+        self._depth = 0
+        self._buf = []
+        self.meta_texts = []
+        self.feed(html)
+
+    def handle_starttag(self, tag, attrs):
+        if self._depth > 0:
+            self._depth += 1
+            return
+        mapping = {k.lower(): (v or "") for k, v in attrs}
+        classes = mapping.get("class", "").split()
+        if "post-meta" in classes:
+            self._depth = 1
+            self._buf = []
+
+    def handle_data(self, data):
+        if self._depth > 0:
+            self._buf.append(data)
+
+    def handle_endtag(self, tag):
+        if self._depth > 0:
+            self._depth -= 1
+            if self._depth == 0:
+                self.meta_texts.append("".join(self._buf).strip())
+                self._buf = []
+
+
 class SeoJsonLdTest(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
@@ -187,8 +217,10 @@ class SeoJsonLdTest(unittest.TestCase):
         html, blocks = self.parse_jsonld(rel)
         post = next(b for b in blocks if b.get("@type") == "BlogPosting")
 
-        meta_match = re.search(r"(\d+)\s*字", html)
-        self.assertIsNotNone(meta_match, f"Expected rendered CJK word count in {rel}")
+        meta_texts = PostMetaParser(html).meta_texts
+        self.assertTrue(meta_texts, f"Expected .post-meta in {rel}")
+        meta_match = re.search(r"(\d+)\s*字", meta_texts[0])
+        self.assertIsNotNone(meta_match, f"Expected rendered CJK word count in .post-meta of {rel}")
         displayed_count = int(meta_match.group(1))
         self.assertEqual(post["wordCount"], displayed_count)
         self.assertGreater(post["wordCount"], 6000)
@@ -205,10 +237,39 @@ class SeoJsonLdTest(unittest.TestCase):
         html, blocks = self.parse_jsonld(rel)
         post = next(b for b in blocks if b.get("@type") == "BlogPosting")
 
-        meta_match = re.search(r"(\d+)\s*words", html)
-        self.assertIsNotNone(meta_match, f"Expected rendered English word count in {rel}")
+        meta_texts = PostMetaParser(html).meta_texts
+        self.assertTrue(meta_texts, f"Expected .post-meta in {rel}")
+        meta_match = re.search(r"(\d+)\s*words", meta_texts[0])
+        self.assertIsNotNone(meta_match, f"Expected rendered English word count in .post-meta of {rel}")
         self.assertEqual(post["wordCount"], int(meta_match.group(1)))
         self.assertEqual(post.get("inLanguage"), "en-US")
+
+    def test_non_article_and_taxonomy_pages_do_not_emit_blogposting(self):
+        for rel in ("subscribe/index.html", "en/subscribe/index.html"):
+            with self.subTest(page=rel):
+                _, blocks = self.parse_jsonld(rel)
+                self.assertEqual([b.get("@type") for b in blocks], ["BreadcrumbList"])
+
+        for rel in ("tags/index.html", "categories/index.html", "en/tags/index.html"):
+            with self.subTest(page=rel):
+                _, blocks = self.parse_jsonld(rel)
+                self.assertEqual(blocks, [])
+
+    def test_blogposting_descriptions_do_not_leak_html_entities(self):
+        entity_re = re.compile(r"&(?:ldquo|rdquo|lsquo|rsquo|amp|quot|hellip|#\d+);")
+        checked = 0
+        for section in ("posts", "kb", "stories", "events"):
+            for html_path in sorted((self.output / section).rglob("index.html")):
+                rel = html_path.relative_to(self.output).as_posix()
+                _, blocks = self.parse_jsonld(rel)
+                for block in blocks:
+                    if block.get("@type") == "BlogPosting" and "description" in block:
+                        checked += 1
+                        self.assertIsNone(
+                            entity_re.search(block["description"]),
+                            f"Raw HTML entity leaked in {rel}: {block['description']!r}",
+                        )
+        self.assertGreater(checked, 100)
 
     def test_section_pages_emit_only_breadcrumb_schema(self):
         sections = [

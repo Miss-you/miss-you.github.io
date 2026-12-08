@@ -2,7 +2,8 @@
 {{- $sameAs := slice -}}
 {{- range site.Params.socialIcons -}}
   {{- $u := trim (.url | default "") " " -}}
-  {{- if or (hasPrefix $u "http://") (hasPrefix $u "https://") -}}
+  {{- $uLower := lower $u -}}
+  {{- if or (hasPrefix $uLower "http://") (hasPrefix $uLower "https://") -}}
     {{- $sameAs = $sameAs | append $u -}}
   {{- end -}}
 {{- end -}}
@@ -63,23 +64,24 @@
 </script>
 
   {{- if and .IsPage (in (slice "posts" "kb" "stories" "events") .Section) -}}
-    {{- $desc := .Description | plainify -}}
+    {{- $desc := .Description | plainify | htmlUnescape | replaceRE "\\s+" " " | strings.TrimSpace -}}
     {{- if not $desc -}}
-      {{- $desc = .Summary | plainify | truncate 160 -}}
+      {{- $desc = .Summary | plainify | htmlUnescape | replaceRE "\\s+" " " | strings.TrimSpace | truncate 160 | htmlUnescape -}}
     {{- end -}}
-    {{- $desc = replaceRE "\\s+" " " $desc | strings.TrimSpace -}}
-    {{- $wc := partial "word_count.html" . -}}
+    {{- $wc := partialCached "word_count.html" . .RelPermalink -}}
     {{- $postSchema := dict
       "@context" "https://schema.org"
       "@type" "BlogPosting"
-      "headline" (.Title | plainify | strings.TrimSpace)
-      "description" $desc
+      "headline" (.Title | plainify | htmlUnescape | strings.TrimSpace)
       "author" $author
       "publisher" $author
       "mainEntityOfPage" (dict "@type" "WebPage" "@id" .Permalink)
       "inLanguage" $inLanguage
       "wordCount" $wc.count
     -}}
+    {{- if $desc -}}
+      {{- $postSchema = merge $postSchema (dict "description" $desc) -}}
+    {{- end -}}
     {{- if not .PublishDate.IsZero -}}
       {{- $postSchema = merge $postSchema (dict "datePublished" (.PublishDate.Format "2006-01-02T15:04:05Z07:00")) -}}
     {{- else if not .Date.IsZero -}}
@@ -98,7 +100,8 @@
     {{- with .Params.cover.image -}}
       {{- $cover := trim . " " -}}
       {{- if $cover -}}
-        {{- if or (hasPrefix $cover "http://") (hasPrefix $cover "https://") -}}
+        {{- $coverLower := lower $cover -}}
+        {{- if or (hasPrefix $coverLower "http://") (hasPrefix $coverLower "https://") -}}
           {{- $image = $cover -}}
         {{- else if eq $.Params.cover.relative true -}}
           {{- with $.Resources.GetMatch $cover -}}
