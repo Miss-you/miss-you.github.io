@@ -103,6 +103,11 @@ body.dark .world-game-hero {
   pointer-events: auto;
 }
 
+.world-game-hero:not([data-world-state="ready"]) [data-world-rotate],
+.world-game-hero:not([data-world-state="ready"]) [data-world-pause] {
+  display: none;
+}
+
 .world-hud-btn {
   display: inline-flex;
   align-items: center;

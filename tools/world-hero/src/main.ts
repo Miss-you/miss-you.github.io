@@ -99,6 +99,7 @@ function mountWorldHero(): void {
     if (!card || !cardTitle || !cardSub || !cardLink) return;
     if (!landmark) {
       card.hidden = true;
+      cardLink.removeAttribute('href');
       return;
     }
     cardTitle.textContent = landmark.label;
@@ -119,8 +120,9 @@ function mountWorldHero(): void {
     if (!card || !pos) return;
     const maxX = Math.max(stageWidth - 230, 14);
     const clampedX = Math.min(Math.max(pos.x + 22, 14), maxX);
-    const maxY = Math.max(stageHeight - 130, 74);
-    const clampedY = Math.min(Math.max(pos.y - 68, 74), maxY);
+    const minY = stageWidth <= 768 ? 112 : 74;
+    const maxY = Math.max(stageHeight - 130, minY);
+    const clampedY = Math.min(Math.max(pos.y - 68, minY), maxY);
     card.style.transform = `translate3d(${clampedX}px, ${clampedY}px, 0)`;
   }
 

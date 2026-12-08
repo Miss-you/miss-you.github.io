@@ -116,8 +116,11 @@ export class WorldHeroController {
   private disposed = false;
 
   private visibleInViewport = true;
-  private documentVisible = true;
+  private documentVisible =
+    typeof document === 'undefined' ? true : document.visibilityState === 'visible';
   private userPaused: boolean;
+  private viewportWidth = 300;
+  private viewportHeight = 300;
 
   private targetNightMix: number;
   private currentNightMix: number;
@@ -163,6 +166,8 @@ export class WorldHeroController {
     const compact = window.innerWidth < 768;
     const width = Math.max(this.container.clientWidth, 300);
     const height = Math.max(this.container.clientHeight, 300);
+    this.viewportWidth = width;
+    this.viewportHeight = height;
     const portrait = height > width;
 
     this.renderer = new THREE.WebGLRenderer({
@@ -347,13 +352,14 @@ export class WorldHeroController {
     this.wheelToggleState = !this.wheelToggleState;
     this.wheelSpinVelocity = 8.5;
     this.callbacks.onBridgeToggle?.(this.wheelToggleState);
-    // Spin any visible mechanism wheels immediately
-    for (const floor of this.floors.values()) {
-      if (floor.wheelPivot) {
-        floor.wheelPivot.rotation.z += Math.PI / 2;
+    if (this.isPaused()) {
+      for (const floor of this.floors.values()) {
+        if (floor.wheelPivot) {
+          floor.wheelPivot.rotation.z += Math.PI / 2;
+        }
       }
+      this.renderFrame();
     }
-    if (this.isPaused()) this.renderFrame();
   }
 
   public walkToLandmark(landmarkId: string): void {
@@ -615,6 +621,8 @@ export class WorldHeroController {
     if (this.disposed) return;
     const width = Math.max(this.container.clientWidth, 300);
     const height = Math.max(this.container.clientHeight, 300);
+    this.viewportWidth = width;
+    this.viewportHeight = height;
     const compact = window.innerWidth < 768;
     const portrait = height > width;
     const frustum = portrait ? 13.8 : compact ? 11.2 : 9.8;
@@ -692,11 +700,9 @@ export class WorldHeroController {
 
   private projectAnchor(anchor: THREE.Vector3): { x: number; y: number } {
     this.scratchProj.copy(anchor).project(this.camera);
-    const width = this.container.clientWidth;
-    const height = this.container.clientHeight;
     return {
-      x: (this.scratchProj.x * 0.5 + 0.5) * width,
-      y: (-this.scratchProj.y * 0.5 + 0.5) * height,
+      x: (this.scratchProj.x * 0.5 + 0.5) * this.viewportWidth,
+      y: (-this.scratchProj.y * 0.5 + 0.5) * this.viewportHeight,
     };
   }
 
@@ -725,9 +731,15 @@ export class WorldHeroController {
     // Update curious endlessly climbing traveler
     this.updateTraveler(dt);
 
-    // Camera smoothly tracks the traveler's rising elevation
-    const desiredFocusY = this.travelerRoot.position.y + 1.15;
-    this.cameraFocusY += (desiredFocusY - this.cameraFocusY) * Math.min(dt * 2.2, 1);
+    // Camera smoothly tracks the active landmark floor when inspecting, otherwise tracks the climbing traveler
+    const activeFloor =
+      this.cardHoldTimer > 0 && this.activeLandmarkFloor !== null
+        ? this.floors.get(this.activeLandmarkFloor)
+        : null;
+    const desiredFocusY = activeFloor
+      ? activeFloor.landmarkAnchor.y - 0.35
+      : this.travelerRoot.position.y + 1.15;
+    this.cameraFocusY += (desiredFocusY - this.cameraFocusY) * Math.min(dt * 3.0, 1);
 
     this.panX += (this.panTargetX - this.panX) * Math.min(dt * 3.0, 1);
     this.panY += (this.panTargetY - this.panY) * Math.min(dt * 3.0, 1);
