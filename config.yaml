@@ -50,7 +50,10 @@ languages:
 
   en:
     languageName: "English"
+    languageCode: "en-us"
     weight: 2
+    params:
+      description: "Practical engineering notes on AI-assisted programming and cloud-native infrastructure."
     taxonomies:
       category: categories
       tag: tags
