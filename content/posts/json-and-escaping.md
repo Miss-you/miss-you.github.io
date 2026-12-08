@@ -6,8 +6,6 @@ author: "[厉辉（Yousa）](https://github.com/Miss-you)"
 tags: ["code"]
 ---
 
-# 为什么 JSON 需要转义？
-
 [TOC]
 
 > 适合人群：入门级

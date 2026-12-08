@@ -6,8 +6,6 @@ author: "[厉辉（Yousa）](https://github.com/Miss-you)"
 tags: ["profile","perf"]
 ---
 
-# perf 使用教程
-
 ## perf 简介
 
 Perf 是 Linux kernel 中的系统性能优化工具，perf 基本原理的话是在 CPU 的 PMU register 中 Get/Set performance counters 来获得诸如 instructions executed，cache-missed suffered，branches mispredicted 等信息。
