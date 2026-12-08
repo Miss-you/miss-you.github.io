@@ -12,9 +12,6 @@ export interface WorldHeroConfig {
   lang: string;
   landmarks: LandmarkConfig[];
   ui: {
-    rotateBridge: string;
-    pauseMotion: string;
-    resumeMotion: string;
     openLink: string;
     fallbackNotice: string;
   };
