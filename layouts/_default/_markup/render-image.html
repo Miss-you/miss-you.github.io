@@ -8,12 +8,12 @@
 
 {{- if not $isExternal -}}
   {{- $cleanPath := strings.TrimPrefix "./" $u.Path -}}
-  {{- $res = .Page.Resources.Get $cleanPath -}}
+  {{- $res = .PageInner.Resources.Get $cleanPath -}}
   {{- if not $res -}}
-    {{- $res = .Page.Resources.Get (strings.TrimPrefix "/" $cleanPath) -}}
+    {{- $res = .PageInner.Resources.Get (strings.TrimPrefix "/" $cleanPath) -}}
   {{- end -}}
-  {{- if and (not $res) (hasPrefix $u.Path .Page.RelPermalink) -}}
-    {{- $res = .Page.Resources.Get (strings.TrimPrefix .Page.RelPermalink $u.Path) -}}
+  {{- if and (not $res) (hasPrefix $u.Path .PageInner.RelPermalink) -}}
+    {{- $res = .PageInner.Resources.Get (strings.TrimPrefix .PageInner.RelPermalink $u.Path) -}}
   {{- end -}}
   {{- if not $res -}}
     {{- $res = resources.Get (strings.TrimPrefix "/" $cleanPath) -}}
@@ -46,6 +46,9 @@
   {{- end -}}
 
   {{- $src = $finalImg.RelPermalink -}}
+  {{- with $u.RawQuery -}}
+    {{- $src = printf "%s?%s" $src . -}}
+  {{- end -}}
   {{- with $u.Fragment -}}
     {{- $src = printf "%s#%s" $src . -}}
   {{- end -}}
@@ -64,7 +67,7 @@
   {{- $reserved := slice "src" "alt" "title" "width" "height" -}}
   {{- range $k, $v := .Attributes -}}
     {{- $lk := lower $k -}}
-    {{- if not (in $reserved $lk) -}}
+    {{- if and (not (in $reserved $lk)) (findRE "^[a-zA-Z_:][a-zA-Z0-9_.:-]*$" $k) -}}
       {{- if eq $lk "loading" }}{{- $hasLoading = true -}}{{- end -}}
       {{- if eq $lk "decoding" }}{{- $hasDecoding = true -}}{{- end -}}
       {{- printf " %s=\"%s\"" $k (htmlEscape (printf "%v" $v)) | safeHTMLAttr -}}
