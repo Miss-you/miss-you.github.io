@@ -6,8 +6,6 @@ author: "[厉辉（Yousa）](https://github.com/Miss-you)"
 tags: ["nginx","golang"]
 ---
 
-# 从 nginx 热更新聊一聊 Golang 中的热更新
-
 > 静态语言在服务器编程时都会遇到这样的问题：如何保证已有的连接服务不中断同时又升级版本？
 > 最近花了点时间看了下 nginx 热更新代码流程，想了下结合之前的经验一并总结下热更新
 
