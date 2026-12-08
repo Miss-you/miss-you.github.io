@@ -7,6 +7,8 @@ export interface ClimbWaypoint {
   nodeKey: string;
   pos: Vec3;
   pauseSeconds: number;
+  pauseKind?: 'cliff' | 'bridge';
+  triggersBridge?: boolean;
   isLandmark: boolean;
 }
 
@@ -275,6 +277,63 @@ export function planFloorClimbRoute(
   }
   spine.reverse();
 
+  const spineSet = new Set(spine);
+
+  /** Collects the full linear dead-end chain starting from a branch neighbor off a spine node. */
+  const collectBranchChain = (spineKey: string, firstBranchKey: string): string[] => {
+    const chain: string[] = [firstBranchKey];
+    let prev = spineKey;
+    let cur = firstBranchKey;
+    while (true) {
+      const next = (adj.get(cur) ?? []).find(
+        (nKey) => nKey !== prev && !spineSet.has(nKey) && nodeMap.get(nKey)?.isDeadEnd
+      );
+      if (!next) break;
+      chain.push(next);
+      prev = cur;
+      cur = next;
+    }
+    return chain;
+  };
+
+  const pushBranchDetour = (junctionKey: string, firstBranchKey: string): void => {
+    const chain = collectBranchChain(junctionKey, firstBranchKey);
+    const junctionNode = nodeMap.get(junctionKey)!;
+    // Walk out along the entire dead-end branch (can include multi-hop stairs & wrong turns)
+    for (let b = 0; b < chain.length; b += 1) {
+      const bKey = chain[b];
+      const bNode = nodeMap.get(bKey)!;
+      const isTip = b === chain.length - 1;
+      route.push({
+        floorIndex: placement.floorIndex,
+        nodeKey: bKey,
+        pos: transformPoint(bNode.pos, placement.anchorPos, placement.quarterTurns),
+        pauseSeconds: isTip ? (bNode.isCliffTip ? 1.05 : 0.75) : 0,
+        pauseKind: isTip ? 'cliff' : undefined,
+        isLandmark: false,
+      });
+    }
+    // Backtrack step-by-step from the cliff tip back to the spine junction
+    for (let b = chain.length - 2; b >= 0; b -= 1) {
+      const bKey = chain[b];
+      const bNode = nodeMap.get(bKey)!;
+      route.push({
+        floorIndex: placement.floorIndex,
+        nodeKey: bKey,
+        pos: transformPoint(bNode.pos, placement.anchorPos, placement.quarterTurns),
+        pauseSeconds: 0,
+        isLandmark: false,
+      });
+    }
+    route.push({
+      floorIndex: placement.floorIndex,
+      nodeKey: junctionKey,
+      pos: transformPoint(junctionNode.pos, placement.anchorPos, placement.quarterTurns),
+      pauseSeconds: 0,
+      isLandmark: Boolean(junctionNode.isLandmark),
+    });
+  };
+
   const route: ClimbWaypoint[] = [];
   for (let i = 0; i < spine.length; i += 1) {
     const key = spine[i];
@@ -292,40 +351,25 @@ export function planFloorClimbRoute(
       });
     }
 
-    const deadEnds = (adj.get(key) ?? []).filter((nKey) => nodeMap.get(nKey)?.isDeadEnd);
+    const deadEnds = (adj.get(key) ?? []).filter((nKey) => !spineSet.has(nKey) && nodeMap.get(nKey)?.isDeadEnd);
     if (exploreAllDeadEnds) {
       for (const sideKey of deadEnds) {
-        const sideNode = nodeMap.get(sideKey)!;
-        route.push({
-          floorIndex: placement.floorIndex,
-          nodeKey: sideKey,
-          pos: transformPoint(sideNode.pos, placement.anchorPos, placement.quarterTurns),
-          pauseSeconds: 0.75,
-          isLandmark: false,
-        });
-        route.push({
-          floorIndex: placement.floorIndex,
-          nodeKey: key,
-          pos: transformPoint(node.pos, placement.anchorPos, placement.quarterTurns),
-          pauseSeconds: 0,
-          isLandmark: Boolean(node.isLandmark),
-        });
+        pushBranchDetour(key, sideKey);
       }
-    } else if (deadEnds.length > 0 && rng() < 0.55) {
+    } else if (deadEnds.length > 0 && rng() < 0.62) {
       const sideKey = deadEnds[Math.floor(rng() * deadEnds.length)];
-      const sideNode = nodeMap.get(sideKey)!;
-      route.push({
-        floorIndex: placement.floorIndex,
-        nodeKey: sideKey,
-        pos: transformPoint(sideNode.pos, placement.anchorPos, placement.quarterTurns),
-        pauseSeconds: 0.75,
-        isLandmark: false,
-      });
+      pushBranchDetour(key, sideKey);
+    }
+
+    // If this spine junction sits in front of a drawbridge, pause here and trigger bridge self-healing
+    if (node.triggersBridge) {
       route.push({
         floorIndex: placement.floorIndex,
         nodeKey: key,
         pos: transformPoint(node.pos, placement.anchorPos, placement.quarterTurns),
-        pauseSeconds: 0,
+        pauseSeconds: 0.9,
+        pauseKind: 'bridge',
+        triggersBridge: true,
         isLandmark: Boolean(node.isLandmark),
       });
     }

@@ -241,6 +241,41 @@ describe('endless Möbius ribbon Monument Valley tower (Socket + Rotation & R1-R
     const directRoute = planFloorClimbRoute(oRing, placement, () => 0.9);
     expect(directRoute.some((wp) => wp.nodeKey === 'atrium_balcony')).toBe(false);
     expect(directRoute[directRoute.length - 1].nodeKey).toBe('exit');
+
+    // Multi-hop ascending false stair cliff detour on golden-l-colonnade
+    const lColonnade = FLOOR_TEMPLATES.find((t) => t.id === 'golden-l-colonnade')!;
+    const lExit = lColonnade.nodes.find((n) => n.isExit)!;
+    const lRoute = planFloorClimbRoute(
+      lColonnade,
+      {
+        floorIndex: 0,
+        templateIndex: 2,
+        anchorPos: { x: 0, y: 0, z: 0 },
+        quarterTurns: 0,
+        exitPos: lExit.pos,
+        exitDir: lColonnade.exitDir,
+      },
+      () => 0.1
+    );
+    expect(lRoute.some((wp) => wp.nodeKey === 'cliff_tip' && wp.pauseKind === 'cliff')).toBe(true);
+    expect(lRoute[lRoute.length - 1].nodeKey).toBe('exit');
+
+    // Drawbridge trigger waypoint on wheel-z-bridge
+    const wheelZ = FLOOR_TEMPLATES.find((t) => t.id === 'wheel-z-bridge')!;
+    const zExit = wheelZ.nodes.find((n) => n.isExit)!;
+    const zRoute = planFloorClimbRoute(
+      wheelZ,
+      {
+        floorIndex: 0,
+        templateIndex: 4,
+        anchorPos: { x: 0, y: 0, z: 0 },
+        quarterTurns: 0,
+        exitPos: zExit.pos,
+        exitDir: wheelZ.exitDir,
+      },
+      () => 0.9
+    );
+    expect(zRoute.some((wp) => wp.triggersBridge && wp.pauseKind === 'bridge')).toBe(true);
   });
 });
 

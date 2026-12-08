@@ -37,6 +37,10 @@ interface FloorInstance {
   landmarkAnchor: THREE.Vector3;
   wheelPivot?: THREE.Group;
   wheelHitbox?: THREE.Mesh;
+  bridgePivot?: THREE.Group;
+  bridgeWorldAnchor?: Vec3;
+  bridgeConnected: boolean;
+  bridgeAnimProgress: number;
   disposables: Array<{ dispose(): void }>;
 }
 
@@ -123,6 +127,7 @@ export class WorldHeroController {
   private travelerYaw = 0;
   private walkStepPhase = 0;
   private pauseTimer = 0;
+  private pauseKind: 'cliff' | 'bridge' | null = null;
   private cameraFocusY = 1.4;
 
   private wheelSpinVelocity = 0;
@@ -486,6 +491,13 @@ export class WorldHeroController {
 
     const worldLm = transformPoint(lmNode.pos, placement.anchorPos, placement.quarterTurns);
     const landmarkAnchor = new THREE.Vector3(worldLm.x, worldLm.y + 0.55, worldLm.z);
+    const bridgeWorldAnchor = built.bridgeAnchor
+      ? transformPoint(built.bridgeAnchor, placement.anchorPos, placement.quarterTurns)
+      : undefined;
+    if (built.bridgePivot) {
+      // Drawbridge starts raised into open air until the traveler (or user) triggers it
+      built.bridgePivot.rotation.z = -Math.PI * 0.44;
+    }
 
     this.scene.add(group);
     this.floors.set(floorIndex, {
@@ -499,6 +511,10 @@ export class WorldHeroController {
       landmarkAnchor,
       wheelPivot: built.wheelPivot,
       wheelHitbox: built.wheelHitbox,
+      bridgePivot: built.bridgePivot,
+      bridgeWorldAnchor,
+      bridgeConnected: !built.bridgePivot,
+      bridgeAnimProgress: built.bridgePivot ? 0 : 1,
       disposables: floorDisposables,
     });
     this.highestFloorSpawned = Math.max(this.highestFloorSpawned, floorIndex);
@@ -736,7 +752,7 @@ export class WorldHeroController {
       this.applyThemeMix(this.currentNightMix);
     }
 
-    // Spin mechanism wheels smoothly
+    // Spin mechanism wheels smoothly & lower any triggered drawbridges with crisp easeOutBack
     if (this.wheelSpinVelocity > 0.01) {
       for (const floor of this.floors.values()) {
         if (floor.wheelPivot) {
@@ -744,6 +760,16 @@ export class WorldHeroController {
         }
       }
       this.wheelSpinVelocity *= Math.max(0, 1 - dt * 3.2);
+    }
+    for (const floor of this.floors.values()) {
+      if (floor.bridgePivot && floor.bridgeConnected && floor.bridgeAnimProgress < 1) {
+        floor.bridgeAnimProgress = Math.min(1, floor.bridgeAnimProgress + dt * 1.45);
+        const t = floor.bridgeAnimProgress;
+        const c1 = 1.70158;
+        const c3 = c1 + 1;
+        const eased = 1 + c3 * Math.pow(t - 1, 3) + c1 * Math.pow(t - 1, 2);
+        floor.bridgePivot.rotation.z = -Math.PI * 0.44 * (1 - eased);
+      }
     }
 
     // Update curious endlessly climbing traveler
@@ -809,14 +835,33 @@ export class WorldHeroController {
     }
   };
 
+  private connectFloorBridge(floorIndex: number): void {
+    const floor = this.floors.get(floorIndex);
+    if (!floor || floor.bridgeConnected || !floor.bridgePivot) return;
+    floor.bridgeConnected = true;
+    this.wheelSpinVelocity = Math.max(this.wheelSpinVelocity, 8.5);
+    if (floor.bridgeWorldAnchor) {
+      this.triggerRipple(floor.bridgeWorldAnchor);
+    }
+  }
+
   private updateTraveler(dt: number): void {
-    // Brief curious look-around pause at dead-end balconies/pavilions
+    // Brief curious look-around at dead-end cliffs or waiting for drawbridge to swing into place
     if (this.pauseTimer > 0) {
       this.pauseTimer = Math.max(0, this.pauseTimer - dt);
       this.leftLeg.rotation.x *= 0.82;
       this.rightLeg.rotation.x *= 0.82;
-      this.travelerBody.position.y = Math.sin(this.elapsed * 2.8) * 0.014;
-      this.travelerRoot.rotation.y = this.travelerYaw + Math.sin(this.elapsed * 3.5) * 0.35;
+      if (this.pauseKind === 'cliff') {
+        // Curious peek left/right + gentle double-bob at the cliff edge before backtracking
+        this.travelerBody.position.y = Math.abs(Math.sin(this.elapsed * 5.2)) * 0.032;
+        this.travelerRoot.rotation.y = this.travelerYaw + Math.sin(this.elapsed * 4.4) * 0.55;
+      } else {
+        this.travelerBody.position.y = Math.sin(this.elapsed * 2.8) * 0.014;
+        this.travelerRoot.rotation.y = this.travelerYaw;
+      }
+      if (this.pauseTimer === 0) {
+        this.pauseKind = null;
+      }
       return;
     }
 
@@ -846,8 +891,19 @@ export class WorldHeroController {
     if (this.segmentProgress >= 1) {
       const arrived = this.climbQueue.shift()!;
       this.ensureFloorsAround(arrived.floorIndex);
-      if (arrived.pauseSeconds > 0) {
+      if (arrived.triggersBridge) {
+        const floor = this.floors.get(arrived.floorIndex);
+        if (floor && !floor.bridgeConnected) {
+          this.connectFloorBridge(arrived.floorIndex);
+          this.pauseTimer = arrived.pauseSeconds;
+          this.pauseKind = 'bridge';
+        }
+      } else if (arrived.pauseSeconds > 0) {
         this.pauseTimer = arrived.pauseSeconds;
+        this.pauseKind = arrived.pauseKind ?? 'cliff';
+        if (this.pauseKind === 'cliff') {
+          this.triggerRipple(arrived.pos);
+        }
       }
       this.advanceNextSegment();
     }
