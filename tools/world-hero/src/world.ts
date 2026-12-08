@@ -5,6 +5,7 @@ import { FLOOR_TEMPLATES, type AABB } from './templates';
 import {
   pickNextFloorPlacement,
   planFloorClimbRoute,
+  pruneDetourWhenBridgeConnected,
   transformBox,
   transformPoint,
   type ClimbWaypoint,
@@ -152,7 +153,7 @@ export class WorldHeroController {
   private activeLandmarkId: string | null = null;
   private activeLandmarkFloor: number | null = null;
   private hoveredLandmarkId: string | null = null;
-  private pointerHoveringWheel = false;
+  private hoveredBridgeFloor: number | null = null;
   private cardHoldTimer = 0;
 
   private panTargetX = 0;
@@ -359,17 +360,37 @@ export class WorldHeroController {
     this.syncLoopState();
   }
 
-  public toggleBridge(): void {
+  public toggleBridge(targetFloorIndex?: number): void {
     this.wheelToggleState = !this.wheelToggleState;
     this.wheelSpinVelocity = 8.5;
     this.callbacks.onBridgeToggle?.(this.wheelToggleState);
+
+    // Connect & lock the clicked floor's drawbridge (or all active unconnected drawbridges via keyboard R)
+    let connectedAny = false;
+    if (targetFloorIndex !== undefined) {
+      connectedAny = this.connectFloorBridge(targetFloorIndex);
+    } else {
+      for (const floor of this.floors.values()) {
+        if (this.connectFloorBridge(floor.floorIndex)) {
+          connectedAny = true;
+        }
+      }
+    }
+
     if (this.isPaused()) {
       for (const floor of this.floors.values()) {
         if (floor.wheelPivot) {
           floor.wheelPivot.rotation.z += Math.PI / 2;
         }
+        if (floor.bridgePivot && floor.bridgeConnected) {
+          floor.bridgeAnimProgress = 1;
+          floor.bridgePivot.rotation.z = 0;
+        }
       }
       this.renderFrame();
+    } else if (connectedAny && this.pauseKind === 'bridge') {
+      // If traveler was already waiting at the gap, let them cross smoothly once the bridge lowers
+      this.pauseTimer = Math.min(this.pauseTimer, 0.55);
     }
   }
 
@@ -519,9 +540,15 @@ export class WorldHeroController {
     const bridgeWorldAnchor = built.bridgeAnchor
       ? transformPoint(built.bridgeAnchor, placement.anchorPos, placement.quarterTurns)
       : undefined;
+    if (built.wheelHitbox) {
+      built.wheelHitbox.userData.floorIndex = floorIndex;
+    }
     if (built.bridgePivot) {
-      // Drawbridge starts raised into open air until the traveler (or user) triggers it
+      // Drawbridge starts raised into open air until the traveler or visitor triggers it
       built.bridgePivot.rotation.z = -Math.PI * 0.44;
+      for (const child of built.bridgePivot.children) {
+        child.userData.floorIndex = floorIndex;
+      }
     }
 
     this.scene.add(group);
@@ -574,7 +601,13 @@ export class WorldHeroController {
     const floor = this.floors.get(nextFloor);
     if (!floor) return;
     const template = FLOOR_TEMPLATES[floor.placement.templateIndex];
-    const waypoints = planFloorClimbRoute(template, floor.placement);
+    const waypoints = planFloorClimbRoute(
+      template,
+      floor.placement,
+      Math.random,
+      false,
+      floor.bridgeConnected
+    );
     this.climbQueue.push(...waypoints);
     this.plannedUpToFloor = nextFloor;
   }
@@ -714,15 +747,15 @@ export class WorldHeroController {
     this.pointer.set(-99, -99);
     this.panTargetX = 0;
     this.panTargetY = 0;
-    this.pointerHoveringWheel = false;
+    this.hoveredBridgeFloor = null;
     this.hoveredLandmarkId = null;
     this.renderer.domElement.style.cursor = 'default';
   };
 
   private readonly handleClick = (): void => {
     this.updateHoverState();
-    if (this.pointerHoveringWheel) {
-      this.toggleBridge();
+    if (this.hoveredBridgeFloor !== null) {
+      this.toggleBridge(this.hoveredBridgeFloor);
       return;
     }
     if (this.hoveredLandmarkId) {
@@ -736,14 +769,18 @@ export class WorldHeroController {
     for (const floor of this.floors.values()) {
       targets.push(floor.landmarkMesh, floor.landmarkRing);
       if (floor.wheelHitbox) targets.push(floor.wheelHitbox);
+      if (floor.bridgePivot) targets.push(...floor.bridgePivot.children);
     }
     const hits = this.raycaster.intersectObjects(targets, false);
 
-    let nextWheel = false;
+    let nextBridgeFloor: number | null = null;
     let nextLandmark: string | null = null;
     for (const hit of hits) {
-      if (hit.object.userData?.isWheel) {
-        nextWheel = true;
+      if (
+        (hit.object.userData?.isWheel || hit.object.userData?.isDrawbridge) &&
+        typeof hit.object.userData?.floorIndex === 'number'
+      ) {
+        nextBridgeFloor = hit.object.userData.floorIndex;
         break;
       }
       if (typeof hit.object.userData?.landmarkId === 'string') {
@@ -752,9 +789,9 @@ export class WorldHeroController {
       }
     }
 
-    this.pointerHoveringWheel = nextWheel;
+    this.hoveredBridgeFloor = nextBridgeFloor;
     this.hoveredLandmarkId = nextLandmark;
-    this.renderer.domElement.style.cursor = nextWheel || nextLandmark ? 'pointer' : 'default';
+    this.renderer.domElement.style.cursor = nextBridgeFloor !== null || nextLandmark ? 'pointer' : 'default';
   }
 
   private projectAnchor(anchor: THREE.Vector3): { x: number; y: number } {
@@ -867,14 +904,17 @@ export class WorldHeroController {
     }
   };
 
-  private connectFloorBridge(floorIndex: number): void {
+  private connectFloorBridge(floorIndex: number): boolean {
     const floor = this.floors.get(floorIndex);
-    if (!floor || floor.bridgeConnected || !floor.bridgePivot) return;
+    if (!floor || floor.bridgeConnected || !floor.bridgePivot) return false;
     floor.bridgeConnected = true;
     this.wheelSpinVelocity = Math.max(this.wheelSpinVelocity, 8.5);
     if (floor.bridgeWorldAnchor) {
       this.triggerRipple(floor.bridgeWorldAnchor);
     }
+    // Prune upcoming unstarted detour & wait on this floor so the traveler takes the newly connected shortcut!
+    this.climbQueue = pruneDetourWhenBridgeConnected(this.climbQueue, floorIndex);
+    return true;
   }
 
   private updateTraveler(dt: number): void {

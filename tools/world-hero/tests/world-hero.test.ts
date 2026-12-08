@@ -8,6 +8,7 @@ import {
   oppositeDir,
   pickNextFloorPlacement,
   planFloorClimbRoute,
+  pruneDetourWhenBridgeConnected,
   rotateDir,
   transformBox,
   transformPoint,
@@ -307,6 +308,31 @@ describe('endless Möbius ribbon Monument Valley tower (Socket + Rotation & R1-R
         ).toBe(false);
       }
     }
+
+    // Phase D: when visitor manually lowers the drawbridge ahead of time, route takes direct shortcut with zero pause
+    const zPlacement: FloorPlacement = {
+      floorIndex: 0,
+      templateIndex: 4,
+      anchorPos: { x: 0, y: 0, z: 0 },
+      quarterTurns: 0,
+      exitPos: zExit.pos,
+      exitDir: wheelZ.exitDir,
+    };
+    const shortcutRoute = planFloorClimbRoute(wheelZ, zPlacement, () => 0.1, false, true);
+    expect(shortcutRoute.some((wp) => wp.nodeKey === 'north_deck')).toBe(false);
+    expect(shortcutRoute.some((wp) => wp.triggersBridge)).toBe(false);
+
+    // Live pruning: unstarted detour is collapsed cleanly; active in-progress detour is NOT teleported
+    const queuedWithDetour = planFloorClimbRoute(wheelZ, zPlacement, () => 0.1, false, false);
+    const prunedBeforeDetour = pruneDetourWhenBridgeConnected(queuedWithDetour, 0);
+    expect(prunedBeforeDetour.some((wp) => wp.nodeKey === 'north_deck')).toBe(false);
+    expect(prunedBeforeDetour.some((wp) => wp.triggersBridge)).toBe(false);
+
+    const midDetourStart = queuedWithDetour.findIndex((wp) => wp.nodeKey === 'north_deck');
+    const activeDetourQueue = queuedWithDetour.slice(midDetourStart);
+    const prunedDuringDetour = pruneDetourWhenBridgeConnected(activeDetourQueue, 0);
+    expect(prunedDuringDetour[0].nodeKey).toBe('north_deck');
+    expect(prunedDuringDetour.some((wp) => wp.triggersBridge)).toBe(false);
   });
 });
 

@@ -246,7 +246,8 @@ export function planFloorClimbRoute(
   template: FloorTemplateDef,
   placement: FloorPlacement,
   rng: () => number = Math.random,
-  exploreAllDeadEnds = false
+  exploreAllDeadEnds = false,
+  bridgeAlreadyConnected = false
 ): ClimbWaypoint[] {
   const nodeMap = new Map(template.nodes.map((n) => [n.key, n]));
   const adj = new Map<string, string[]>();
@@ -356,13 +357,13 @@ export function planFloorClimbRoute(
       for (const sideKey of deadEnds) {
         pushBranchDetour(key, sideKey);
       }
-    } else if (deadEnds.length > 0 && rng() < 0.62) {
+    } else if (deadEnds.length > 0 && !(node.triggersBridge && bridgeAlreadyConnected) && rng() < 0.62) {
       const sideKey = deadEnds[Math.floor(rng() * deadEnds.length)];
       pushBranchDetour(key, sideKey);
     }
 
     // Annotate the trailing junction waypoint in place (no duplicate consecutive waypoint!)
-    if (node.triggersBridge) {
+    if (node.triggersBridge && !bridgeAlreadyConnected) {
       const last = route[route.length - 1];
       if (last && last.floorIndex === placement.floorIndex && last.nodeKey === key) {
         last.pauseSeconds = 0.9;
@@ -383,4 +384,52 @@ export function planFloorClimbRoute(
   }
 
   return route;
+}
+
+/**
+ * Safely prunes an upcoming drawbridge pause and unstarted dead-end detour on `floorIndex`
+ * when a visitor manually lowers the drawbridge ahead of the traveler.
+ * Never alters an active in-progress detour segment (index 0) so the traveler never teleports.
+ */
+export function pruneDetourWhenBridgeConnected(
+  queue: ClimbWaypoint[],
+  floorIndex: number
+): ClimbWaypoint[] {
+  if (queue.length === 0) return queue;
+  // Find the bridge junction waypoint for this floor in the remaining queue
+  const bridgeIdx = queue.findIndex((wp) => wp.floorIndex === floorIndex && wp.triggersBridge);
+  if (bridgeIdx === -1) return queue;
+
+  const firstMidIdx = queue.findIndex(
+    (wp, idx) => idx <= bridgeIdx && wp.floorIndex === floorIndex && wp.nodeKey === queue[bridgeIdx].nodeKey
+  );
+
+  // If the traveler hasn't entered the detour yet (firstMidIdx > 0 or firstMidIdx === bridgeIdx),
+  // collapse `firstMidIdx..bridgeIdx` into a single smooth pass-through junction with zero pause!
+  const result: ClimbWaypoint[] = [];
+  for (let i = 0; i < queue.length; i += 1) {
+    if (firstMidIdx > 0 && i > firstMidIdx && i <= bridgeIdx) {
+      continue;
+    }
+    if (i === firstMidIdx && firstMidIdx > 0) {
+      result.push({
+        ...queue[i],
+        pauseSeconds: 0,
+        pauseKind: undefined,
+        triggersBridge: false,
+      });
+      continue;
+    }
+    if (i === bridgeIdx) {
+      result.push({
+        ...queue[i],
+        pauseSeconds: 0,
+        pauseKind: undefined,
+        triggersBridge: false,
+      });
+      continue;
+    }
+    result.push(queue[i]);
+  }
+  return result;
 }
