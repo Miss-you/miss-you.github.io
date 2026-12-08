@@ -769,7 +769,7 @@ export class WorldHeroController {
     for (const floor of this.floors.values()) {
       targets.push(floor.landmarkMesh, floor.landmarkRing);
       if (floor.wheelHitbox) targets.push(floor.wheelHitbox);
-      if (floor.bridgePivot) targets.push(...floor.bridgePivot.children);
+      if (floor.bridgePivot && !floor.bridgeConnected) targets.push(...floor.bridgePivot.children);
     }
     const hits = this.raycaster.intersectObjects(targets, false);
 

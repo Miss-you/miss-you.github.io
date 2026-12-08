@@ -396,7 +396,6 @@ export function pruneDetourWhenBridgeConnected(
   floorIndex: number
 ): ClimbWaypoint[] {
   if (queue.length === 0) return queue;
-  // Find the bridge junction waypoint for this floor in the remaining queue
   const bridgeIdx = queue.findIndex((wp) => wp.floorIndex === floorIndex && wp.triggersBridge);
   if (bridgeIdx === -1) return queue;
 
@@ -404,23 +403,14 @@ export function pruneDetourWhenBridgeConnected(
     (wp, idx) => idx <= bridgeIdx && wp.floorIndex === floorIndex && wp.nodeKey === queue[bridgeIdx].nodeKey
   );
 
-  // If the traveler hasn't entered the detour yet (firstMidIdx > 0 or firstMidIdx === bridgeIdx),
-  // collapse `firstMidIdx..bridgeIdx` into a single smooth pass-through junction with zero pause!
+  // Collapse any unstarted detour between `firstMidIdx` and `bridgeIdx` (works even when `firstMidIdx === 0`,
+  // while leaving an active mid-detour segment at index 0 untouched because `firstMidIdx === bridgeIdx > 0`).
   const result: ClimbWaypoint[] = [];
   for (let i = 0; i < queue.length; i += 1) {
-    if (firstMidIdx > 0 && i > firstMidIdx && i <= bridgeIdx) {
+    if (i > firstMidIdx && i <= bridgeIdx) {
       continue;
     }
-    if (i === firstMidIdx && firstMidIdx > 0) {
-      result.push({
-        ...queue[i],
-        pauseSeconds: 0,
-        pauseKind: undefined,
-        triggersBridge: false,
-      });
-      continue;
-    }
-    if (i === bridgeIdx) {
+    if (i === firstMidIdx) {
       result.push({
         ...queue[i],
         pauseSeconds: 0,
