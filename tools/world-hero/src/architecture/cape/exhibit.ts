@@ -17,7 +17,8 @@ const mount = document.querySelector<HTMLElement>('#model')!;
 const fallback = document.querySelector<HTMLElement>('#fallback')!;
 
 function showExhibit(renderer: THREE.WebGLRenderer) {
-  const { scene, mats, water, illuminate } = createGallery();
+  const mist = document.documentElement.dataset.look === 'mist';
+  const { scene, mats, water, illuminate } = createGallery(mist);
   const air = coastalAir(water.position.y);
   scene.add(air.shore, air.clouds);
   const castle = buildCapeCastle(mats);
@@ -356,6 +357,7 @@ function showExhibit(renderer: THREE.WebGLRenderer) {
   function theme() {
     illuminate(night);
     air.palette(night);
+    if (mist) plinth.material.color.set(night ? '#4e6074' : '#a0abad');
     surf.set(night ? '#64819a' : '#d4ddd0');
     document.documentElement.dataset.light = night ? 'night' : 'day';
     light.textContent = night ? '日光' : '暮色';

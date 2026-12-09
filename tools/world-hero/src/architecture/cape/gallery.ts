@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { createMistLook } from './mist-look';
 import type { CapeMaterials } from './stonework';
 
 const colors = {
@@ -130,9 +131,10 @@ export function travelerFigure() {
   return { figure, feet };
 }
 
-export function createGallery() {
+export function createGallery(mist = false) {
   const scene = new THREE.Scene();
-  const mats = exhibitMaterials();
+  const look = mist ? createMistLook() : undefined;
+  const mats = look?.mats ?? exhibitMaterials();
   const fill = new THREE.HemisphereLight('#ede6da', '#8b9183', 2.1);
   const sun = new THREE.DirectionalLight('#ffdbab', 3);
   sun.castShadow = true;
@@ -190,6 +192,13 @@ export function createGallery() {
     const position: [number, number, number] = night ? [25, 48, 22] : [-52, 36, 25];
     sun.position.set(...position);
     sun.intensity = night ? 1.7 : 2.82;
+    if (look) {
+      const atmosphere = look.setLight(night);
+      fog.color.set(atmosphere.mistTop);
+      waterMat.uniforms.deep.value.set(atmosphere.waterDeep);
+      waterMat.uniforms.pale.value.set(atmosphere.waterPale);
+      return;
+    }
     fog.color.set(night ? '#5c7087' : '#b3c1bc');
     waterMat.uniforms.deep.value.set(night ? '#294760' : '#547e8d');
     waterMat.uniforms.pale.value.set(night ? '#506982' : '#b2bfb6');
