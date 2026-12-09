@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="zh-CN" data-light="day">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>迎风关堡 · Lab</title>
+<style>
+  :root { --sky: #627789; --haze: #d6c3a2; --ink: #fff5e7; --panel: #202935ec; --hairline: #ead7be42; --gold: #efd2a5; }
+  [data-light="night"] { --panel: #171e30f0; --gold: #f2c59d; }
+  * { box-sizing: border-box; }
+  body { margin: 0; color: var(--ink); background: var(--sky); font: 14px/1.45 system-ui, "PingFang SC", sans-serif; }
+  main { position: relative; min-height: 100vh; min-height: 100svh; isolation: isolate; }
+  #scene { position: absolute; inset: 0; overflow: hidden; background:
+    radial-gradient(ellipse at 73% 61%, color-mix(in srgb, var(--haze) 75%, transparent), transparent 57%),
+    linear-gradient(160deg, var(--sky) 8%, color-mix(in srgb, var(--sky) 84%, var(--haze)) 46%, var(--haze));
+  }
+  canvas { position: absolute; inset: 0; display: block; width: 100%; height: 100%; }
+  .masthead { position: absolute; inset: 28px auto auto 34px; z-index: 1; }
+  .masthead a { color: inherit; text-underline-offset: 4px; font-size: .83rem; }
+  h1 { margin: 12px 0 4px; font: 600 clamp(2rem, 4vw, 4rem)/1.05 Georgia, "Songti SC", serif; }
+  .subtitle { margin: 0; font: italic 1.15rem Georgia, serif; color: #fff3ddd9; }
+  #controls { position: absolute; inset: auto 24px 24px auto; width: min(37rem, calc(100% - 48px));
+    border: 1px solid var(--hairline); background: var(--panel); padding: 15px 17px 12px; border-radius: 14px;
+    box-shadow: 0 14px 38px #10152048; z-index: 1; }
+  .chapter-copy { min-height: 60px; margin-bottom: 8px; }
+  h2 { margin: 0 0 3px; color: var(--gold); font-size: 1.1rem; }
+  #chapter-detail { margin: 0; color: #fff5e4db; font-size: .85rem; max-width: 39em; }
+  .chapters { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 5px; }
+  button { min-height: 36px; padding: 4px 8px; border-radius: 6px; border: 1px solid var(--hairline);
+    background: transparent; color: inherit; font: inherit; cursor: pointer; white-space: nowrap; }
+  button:hover, button[aria-current="step"], button[aria-pressed="true"] { border-color: var(--gold); color: var(--gold); }
+  #play { background: var(--gold); color: #202935; border-color: var(--gold); min-width: 76px; font-weight: 650; }
+  .actions { display: flex; justify-content: flex-end; gap: 7px; margin-top: 6px; }
+  #scrub { width: 100%; margin: 8px 0 0; height: 22px; accent-color: var(--gold); }
+  :focus-visible { outline: 2px solid var(--gold); outline-offset: 3px; }
+  #fallback { position: absolute; z-index: 1; inset: 42% 10% auto; text-align: center;
+    padding: 15px; background: var(--panel); border-radius: 10px; }
+  #fallback a, noscript a { color: var(--gold); }
+  noscript { position: absolute; inset: 42% 1rem auto; text-align: center; }
+  @media (max-width: 700px) {
+    main { display: grid; grid-template-rows: auto 1fr auto; min-height: max(38rem, 100svh); }
+    .masthead { position: relative; inset: auto; padding: 15px 20px 0; }
+    h1 { margin-top: 7px; }
+    .subtitle { font-size: 1rem; }
+    #scene { position: relative; min-height: 17rem; margin-top: 2px; }
+    #controls { position: relative; inset: auto; width: auto; margin: 0 10px 10px; padding: 11px; }
+    .chapter-copy { min-height: 50px; }
+    .chapters { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  }
+  @media (max-height: 500px) and (min-width: 701px) {
+    .masthead { inset: 14px auto auto 18px; }
+    #controls { inset: auto 12px 12px auto; }
+  }
+</style>
+<script defer src="./fortress-assets/windward-fortress.js"></script>
+</head>
+<body>
+<main class="exhibit">
+  <header class="masthead">
+    <a href="../">← 实验室</a>
+    <h1>迎风关堡</h1>
+    <p class="subtitle" lang="en">Windward Fortress</p>
+  </header>
+  <div id="scene" aria-hidden="true"></div>
+  <section id="controls" aria-label="城堡巡游" hidden>
+    <div class="chapter-copy">
+      <h2 id="chapter" aria-live="polite">城堡总览</h2>
+      <p id="chapter-detail">从峡谷上的石桥穿过关楼，再沿城墙和庭院登高。</p>
+    </div>
+    <nav class="chapters" aria-label="巡游章节">
+      <button type="button" data-chapter="approach">飞桥</button>
+      <button type="button" data-chapter="gate">关楼</button>
+      <button type="button" data-chapter="cliff">崖梯</button>
+      <button type="button" data-chapter="court">内院</button>
+      <button type="button" data-chapter="keep">主堡</button>
+      <button type="button" data-chapter="watch">高台</button>
+    </nav>
+    <input type="range" id="scrub" min="0" max="100" value="0" step="any" aria-label="巡游进度">
+    <div class="actions">
+      <button type="button" id="light">切到暮色</button>
+      <button type="button" id="overview">城堡总览</button>
+      <button type="button" id="play">开始巡游</button>
+    </div>
+  </section>
+  <p id="fallback" hidden>当前设备无法开启 3D 视图。<a href="./thumbs/windward-fortress.jpg">查看关堡截图</a></p>
+  <noscript><p>浏览此实验需要 JavaScript。<a href="./thumbs/windward-fortress.jpg">查看关堡截图</a></p></noscript>
+</main>
+</body>
+</html>
