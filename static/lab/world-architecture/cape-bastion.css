@@ -29,6 +29,32 @@
   --air: #637b93;
 }
 
+:root[data-look="mist"] {
+  --paper: #eef0eb;
+  --panel: #e2e8e7;
+  --ink: #253442;
+  --secondary: #526371;
+  --line: #bdc9ca;
+  --selected: #344c61;
+  --selected-ink: #fbf3df;
+  --focus: #82521d;
+  --sky: #8196a6;
+  --air: #d7d8c6;
+}
+
+:root[data-look="mist"][data-light="night"] {
+  --paper: #1f2a3a;
+  --panel: #27374a;
+  --ink: #ebeff1;
+  --secondary: #b9c7d2;
+  --line: #55687b;
+  --selected: #c7d6e4;
+  --selected-ink: #203044;
+  --focus: #ffcf92;
+  --sky: #283d59;
+  --air: #60788e;
+}
+
 *, *::before, *::after { box-sizing: border-box; }
 body { margin: 0; }
 button, select { font: inherit; }
