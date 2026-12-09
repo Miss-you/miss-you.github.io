@@ -18,6 +18,8 @@ function buildRouteGeometry(route, treadMat, curbMat = treadMat) {
   const curbGeo = new THREE.BoxGeometry(0.22, 0.75, 1);
   const treads = new THREE.InstancedMesh(treadGeo, treadMat, count);
   const curbs = new THREE.InstancedMesh(curbGeo, curbMat, count-openRailSteps.size);
+  treads.castShadow = treads.receiveShadow = true;
+  curbs.castShadow = curbs.receiveShadow = true;
   treads.userData.isTerraceLink = true;
   treads.userData.isRearLink = true;
   curbs.userData.isTerraceLink = true;

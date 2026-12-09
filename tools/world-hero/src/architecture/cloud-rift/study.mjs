@@ -1,11 +1,12 @@
 import * as THREE from 'three';
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
-import {addCliffs,west,east} from './heights.mjs';
-import {addFortresses,DISTRICT_CAMERAS} from './forts.mjs';
+import {west,east} from './heights.mjs';
+import {addRiftArchitecture} from './assembly.mjs';
+import {DISTRICT_CAMERAS} from './forts.mjs';
 import {addVerifiedRearLinks} from './rear-links.mjs';
 import rearRoutes from './rear-routes.json';
 import {addCliffStairs, STAIR_VIEWS} from './stairs.mjs';
-import {addSingleArch,deckHeightAt} from './arch.mjs';
+import {deckHeightAt} from './arch.mjs';
 import {addCloudBanks,makeMaterials,mistColor} from './atmosphere.mjs';
 
 const host=document.querySelector('#stage');
@@ -34,15 +35,8 @@ function startScene(){
   scene.add(sun);
 
   const mats=makeMaterials();
-  addCliffs(scene,mats.rock);
-  addFortresses(scene,mats);
+  addRiftArchitecture(scene,mats);
   addCliffStairs(scene,mats);
-  addSingleArch(scene,mats);
-  for(const object of scene.children){
-    if(object.name.startsWith('traveller')&&object.position.y>96){
-      object.position.y+=deckHeightAt(object.position.x)-96;
-    }
-  }
   addVerifiedRearLinks(scene,mats,rearRoutes);
   addCloudBanks(scene);
   const cliffView=rearRoutes[0].view;
@@ -131,6 +125,6 @@ try {
   controls?.dispose();
   renderer?.dispose();
   renderer?.domElement.remove();
-  host.querySelectorAll('.ledge-label').forEach(label=>label.remove());
+  host?.querySelectorAll('.ledge-label').forEach(label=>label.remove());
   console.warn('Cloud Rift 3D scene could not start.', error);
 }

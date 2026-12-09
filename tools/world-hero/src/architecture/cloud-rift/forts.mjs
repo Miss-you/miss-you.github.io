@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import {west,east,remoteBenches} from './heights.mjs';
+import {deckHeightAt} from './arch.mjs';
 
 export const DISTRICT_CAMERAS={
   e2:{position:[102,-2,102],target:[146,-14,62]},
@@ -432,7 +433,8 @@ export function addFortresses(scene,m){
   }
 
   for(const [x,z] of [[-100,2],[-44,-1],[22,1.5],[46,-1],[89,2]]){
-    mesh('traveller cloak',new THREE.CylinderGeometry(.23,.38,1.39,8),m.fabric,x,96.78,z);
-    mesh('traveller cap',new THREE.ConeGeometry(.25,.46,8),m.deepRoof,x,97.63,z);
+    const deckY=deckHeightAt(x);
+    mesh('traveller cloak',new THREE.CylinderGeometry(.23,.38,1.39,8),m.fabric,x,deckY+.78,z);
+    mesh('traveller cap',new THREE.ConeGeometry(.25,.46,8),m.deepRoof,x,deckY+1.63,z);
   }
 }

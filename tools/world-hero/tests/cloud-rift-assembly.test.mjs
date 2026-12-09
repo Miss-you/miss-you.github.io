@@ -1,13 +1,13 @@
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
 import * as THREE from 'three';
-import {addCliffs,west,east,remoteBenches,BRIDGE_HEIGHT} from '../src/architecture/cloud-rift/heights.mjs';
-import {addFortresses} from '../src/architecture/cloud-rift/forts.mjs';
+import {west,east,remoteBenches} from '../src/architecture/cloud-rift/heights.mjs';
+import {addRiftArchitecture} from '../src/architecture/cloud-rift/assembly.mjs';
 import {addCliffStairs} from '../src/architecture/cloud-rift/stairs.mjs';
 import {addVerifiedRearLinks} from '../src/architecture/cloud-rift/rear-links.mjs';
 import rearRoutes from '../src/architecture/cloud-rift/rear-routes.json';
 import {checkEgress} from './cloud-rift-egress.mjs';
-import {addSingleArch,bridgeProfile,deckHeightAt} from '../src/architecture/cloud-rift/arch.mjs';
+import {bridgeProfile,deckHeightAt} from '../src/architecture/cloud-rift/arch.mjs';
 
 import {test} from 'vitest';
 
@@ -15,9 +15,12 @@ test('holds the original terrain and verifies bridge, terrace entrances and stai
   const mat=new THREE.MeshBasicMaterial({side:THREE.DoubleSide});
   const palette=Object.fromEntries(['stone','lightStone','darkStone','copper','road','open','roof','greenRoof','deepRoof','fabric'].map(key=>[key,mat]));
   const scene=new THREE.Scene();
-  addCliffs(scene,mat);
-  const bridge=addSingleArch(scene,palette);
-  addFortresses(scene,palette);
+  const bridge=addRiftArchitecture(scene,{...palette,rock:mat});
+  const travellers=scene.children.filter(o=>o.name==='traveller cloak');
+  assert.equal(travellers.length,5);
+  for(const traveller of travellers){
+    assert(Math.abs(traveller.position.y-deckHeightAt(traveller.position.x)-.78)<.0001,'traveller stands on the cambered deck');
+  }
   const terrain=scene.children.filter(item=>item.name.endsWith(' cliff')||item.name.endsWith(' ledge rock'));
   function geologyDigest(){
     const hash=createHash('sha256');
@@ -116,6 +119,8 @@ test('holds the original terrain and verifies bridge, terrace entrances and stai
       for(const side of [-1,1]) assert(hits(bridge,[x,top+.84,0],[0,0,side],9).length,'covered bridge sides');
     }
   }
+  assert.equal(shelfSamples,51,'all construction benches were sampled');
+  assert.equal(cutPlinths,17,'all paved plinths preserve their clipped corners');
   for(const [i,side] of [-1,1].entries()){
     const gateLedge=scene.getObjectByName((i===0?'w4':'e4')+' ledge rock');
     assert.equal(hits(gateLedge,[side*126,91,14],[0,0,-1],28).length,0,'bridge gate ledge stays clear of arch haunch');
@@ -212,6 +217,7 @@ test('holds the original terrain and verifies bridge, terrace entrances and stai
     }
     traversableEnds+=2;
   }
+  assert.equal(traversableEnds,4,'both short plinth stairs have usable ends');
   for(const id of ['w1','w2','e2']){
     const paving=scene.getObjectByName(id+' level paving');
     const landing=scene.getObjectByName(id+' entry stair landing');

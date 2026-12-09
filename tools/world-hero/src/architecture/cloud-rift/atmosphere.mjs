@@ -9,7 +9,14 @@ export function makeMaterials(){
       shader.uniforms.lowMist={value:new THREE.Color(mistColor)};
       shader.vertexShader=shader.vertexShader
         .replace('#include <common>','#include <common>\nvarying vec3 terrainPoint;')
-        .replace('#include <begin_vertex>','#include <begin_vertex>\nterrainPoint=(modelMatrix*vec4(transformed,1.)).xyz;');
+        .replace('#include <begin_vertex>',`
+          #include <begin_vertex>
+          vec4 terrainPosition = vec4(transformed, 1.0);
+          #ifdef USE_INSTANCING
+            terrainPosition = instanceMatrix * terrainPosition;
+          #endif
+          terrainPoint = (modelMatrix * terrainPosition).xyz;
+        `);
       const detail=surface==='rock'?`
         float narrow = .5 + .5*sin(terrainPoint.z*.47 + terrainPoint.x*.62 + sin(terrainPoint.y*.073)*1.44);
         float strata = .5 + .5*sin(terrainPoint.y*.43 + sin(terrainPoint.z*.048)*2. + terrainPoint.x*.049);
