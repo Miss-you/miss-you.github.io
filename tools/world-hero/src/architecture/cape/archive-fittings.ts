@@ -103,7 +103,7 @@ function addChest(
 
 export function archiveFurniture(mats: CapeMaterials): ArchitectureModel {
   const part = model();
-  addRollRack(part, 'arch_g_rack_w', -0.85, -2.18, 0, 1.4, 0.38, 1.18, mats);
+  addRollRack(part, 'arch_g_rack_w', -0.37, -2.18, 0, 1.1, 0.38, 1.18, mats);
   addRollRack(part, 'arch_g_rack_e', 0.95, -2.18, 0, 1.4, 0.38, 1.18, mats);
   addDesk(part, 'arch_g_desk', 0.72, -1.05, 0, 1.15, 0.54, mats, 1);
   addBench(part, 'arch_g_bench', 0.72, -0.52, 0, 0.92, mats);

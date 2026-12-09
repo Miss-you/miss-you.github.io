@@ -104,7 +104,11 @@ export function storiedRange(mats: CapeMaterials, width: number, depth: number, 
     installPart(range, wallWithOpenings(mats, depth - 0.9, wall, 0.45, sideOpenings),
       [direction * (width / 2 - 0.225), 0, 0], direction < 0 ? 3 : 1);
   }
-  block(range, 'storied masonry footing', [width + 0.065, 0.26, depth + 0.071], [0, 0.13, 0], mats.darkStone);
+  if (serviceDoor) {
+    block(range, 'kitchen stone floor', [width - 0.9, 0.02, depth - 0.9], [0, 0.01, 0], mats.darkStone, true);
+  } else {
+    block(range, 'storied masonry footing', [width + 0.065, 0.26, depth + 0.071], [0, 0.13, 0], mats.darkStone);
+  }
   block(range, 'storied range cornice', [width + 0.3, 0.18, depth + 0.25], [0, wall - 0.01, 0], mats.accentMat);
   installPart(range, pitchedRoof(mats, width + 0.43, depth + 0.16, pitch, finish), [0, wall + 0.08, 0]);
   return range;

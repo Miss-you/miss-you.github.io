@@ -66,6 +66,27 @@ describe('cape castle massing assembly', () => {
     expect(meshes).toHaveLength(1);
   });
 
+  it('keeps the kitchen doorway level with the visitor route', () => {
+    const service = site.stages.find(stage => stage.id === 'service')!;
+    const [, , insideDoor] = site.serviceRoutes.kitchen;
+    const [x, y, z] = insideDoor;
+    const floor = service.boxes.find(box => box.tag === 'kitchen stone floor' &&
+      x > box.minX && x < box.maxX && z > box.minZ && z < box.maxZ)!;
+
+    expect(floor.maxY).toBeCloseTo(y, 1);
+    expect(floor.walkable).toBe(true);
+  });
+
+  it('keeps the ground-floor archive racks clear of the stair turret', () => {
+    const boxes = site.stages.flatMap(stage => stage.boxes);
+    const turret = boxes.filter(box => box.tag === 'archive stair turret backing' || box.tag === 'turret stone arris');
+    const rack = boxes.filter(box => box.tag?.startsWith('arch_g_rack_'));
+
+    expect(turret.length).toBeGreaterThan(0);
+    expect(rack.length).toBeGreaterThan(0);
+    expect(rack.filter(box => turret.some(stone => boxesOverlap3D(box, stone)))).toEqual([]);
+  });
+
   it('seats all four bridge piers on submerged rock', () => {
     const bridge = site.stages.find((s) => s.id === 'bridge')!;
     const footings = bridge.boxes.filter((b) => b.tag === 'bridge footing');
