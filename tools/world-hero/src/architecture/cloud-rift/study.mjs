@@ -8,10 +8,13 @@ import {addCliffStairs, STAIR_VIEWS} from './stairs.mjs';
 import {addSingleArch,deckHeightAt} from './arch.mjs';
 import {addCloudBanks,makeMaterials,mistColor} from './atmosphere.mjs';
 
+const host=document.querySelector('#stage');
+let renderer;
+let controls;
+
 function startScene(){
-  const host=document.querySelector('#stage');
   const scene=new THREE.Scene();
-  const renderer=new THREE.WebGLRenderer({antialias:true,alpha:true});
+  renderer=new THREE.WebGLRenderer({antialias:true,alpha:true});
   renderer.setClearAlpha(0);
   renderer.setPixelRatio(Math.min(devicePixelRatio,1.55));
   renderer.toneMapping=THREE.ACESFilmicToneMapping;
@@ -45,7 +48,7 @@ function startScene(){
   const cliffView=rearRoutes[0].view;
 
   const camera=new THREE.PerspectiveCamera(49,1,.15,2500);
-  const controls=new OrbitControls(camera,renderer.domElement);
+  controls=new OrbitControls(camera,renderer.domElement);
   controls.enableDamping=false;
   controls.enablePan=false;
   controls.minDistance=12;
@@ -113,17 +116,21 @@ function startScene(){
     renderer.setSize(width,height);
     render();
   }
-  for(const button of document.querySelectorAll('[data-view]'))button.addEventListener('click',()=>select(button.dataset.view));
-  controls.addEventListener('change',render);
-  new ResizeObserver(resize).observe(host);
   const mayView=new URLSearchParams(location.search).get('view');
   select(mayView&&Object.hasOwn(views,mayView)?mayView:'group');
   resize();
+  new ResizeObserver(resize).observe(host);
+  for(const button of document.querySelectorAll('[data-view]'))button.addEventListener('click',()=>select(button.dataset.view));
+  controls.addEventListener('change',render);
   host.dataset.ready='true';
 }
 
 try {
   startScene();
 } catch (error) {
+  controls?.dispose();
+  renderer?.dispose();
+  renderer?.domElement.remove();
+  host.querySelectorAll('.ledge-label').forEach(label=>label.remove());
   console.warn('Cloud Rift 3D scene could not start.', error);
 }
