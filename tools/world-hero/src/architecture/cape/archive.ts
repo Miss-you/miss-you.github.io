@@ -55,11 +55,11 @@ export function archiveKeep(mats: CapeMaterials): ArchitectureModel {
   const stair = model();
   const tower = 1.74;
   const tall = level + 0.91;
+  const upper = 2.58;
+  const low = tall - upper;
+  block(stair, 'archive stair turret backing', [tower - 0.19, low, tower - 0.19], [0, low / 2, 0], mats.stoneMat);
   for (const sign of [-1, 1]) {
     const slit: Aperture = { x: 0, span: 0.39, sill: 0.65, spring: 0.79, rise: 0.31, glazing: true };
-    const upper = 2.58;
-    const low = tall - upper;
-    block(stair, 'archive stair turret backing', [tower - 0.19, low, tower - 0.19], [0, low / 2, 0], mats.stoneMat);
     installPart(stair, wallWithOpenings(mats, tower, upper, 0.23, [slit]),
       [0, low, sign * (tower / 2 - 0.115)], sign > 0 ? 0 : 2);
     installPart(stair, wallWithOpenings(mats, tower - 0.46, upper, 0.23, [slit]),

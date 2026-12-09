@@ -53,6 +53,19 @@ describe('cape castle massing assembly', () => {
     expect(overlaps).toEqual([]);
   });
 
+  it('builds one backing for the archive stair turret in the site and the isolated model', () => {
+    const backing = 'archive stair turret backing';
+    const siteBoxes = site.stages.flatMap(stage => stage.boxes.filter(box => box.tag === backing));
+    const archive = site.pieces.find(piece => piece.id === 'archive')!;
+    const meshes: THREE.Object3D[] = [];
+    archive.group.traverse(node => {
+      if (node.name === backing) meshes.push(node);
+    });
+
+    expect(siteBoxes).toHaveLength(1);
+    expect(meshes).toHaveLength(1);
+  });
+
   it('seats all four bridge piers on submerged rock', () => {
     const bridge = site.stages.find((s) => s.id === 'bridge')!;
     const footings = bridge.boxes.filter((b) => b.tag === 'bridge footing');
