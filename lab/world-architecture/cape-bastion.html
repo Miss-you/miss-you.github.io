@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="zh-CN" data-light="day">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <meta name="description" content="一座可巡游、可拆解的原创 3D 海岬城堡。沿八段路线穿过关楼、供给院、礼仪上院、主殿和居住翼。">
+  <title>岬上堡垒 · 建筑实验室</title>
+  <link rel="stylesheet" href="./cape-bastion.css">
+  <script defer src="./cape-assets/cape-castle.js"></script>
+</head>
+<body>
+  <header class="masthead">
+    <a class="back" href="../">← 实验室</a>
+    <span class="collection">云端建筑实验</span>
+  </header>
+  <main>
+    <header class="intro">
+      <div>
+        <h1>岬上堡垒</h1>
+        <p>一座由两重院落、岩壁阶梯和海岸望台连成的城堡。</p>
+      </div>
+    </header>
+    <div class="exhibit" id="workbench" inert hidden>
+      <div class="exhibit-main">
+        <figure aria-labelledby="place">
+          <div id="model" class="viewport" data-mode="site">
+            <div class="view-bar">
+              <div class="views" role="group" aria-label="总览角度">
+                <button type="button" data-view="approach" aria-pressed="true">斜前</button>
+                <button type="button" data-view="plan" aria-pressed="false">俯视</button>
+                <button type="button" data-view="bridge" aria-pressed="false">桥头</button>
+                <button type="button" data-view="coast" aria-pressed="false">北岸</button>
+              </div>
+              <button type="button" id="light">暮色</button>
+            </div>
+            <canvas id="route-map" aria-hidden="true" hidden></canvas>
+            <button type="button" id="survey-control" aria-pressed="true" hidden>动线</button>
+            <p id="keys" class="keys">拖动旋转 · 滚轮或双指缩放</p>
+          </div>
+          <figcaption aria-live="polite">
+            <div class="caption-heading">
+              <p id="purpose">建筑群</p>
+              <h2 id="place">城堡总览</h2>
+            </div>
+            <p id="details">从海桥一侧俯看，由低处的关楼读到主殿、侧翼和最高的钟塔。</p>
+            <button type="button" id="locate" hidden>在总平面中定位</button>
+          </figcaption>
+        </figure>
+      </div>
+      <aside aria-label="城堡导览">
+        <section class="control-section">
+          <h2>沿路巡游</h2>
+          <div class="play-row">
+            <button type="button" id="play">开始巡游</button>
+            <label class="sr-only" for="speed">播放速度</label>
+            <select id="speed">
+              <option value="1">1×</option>
+              <option value="2">2×</option>
+              <option value="4">4×</option>
+            </select>
+          </div>
+          <label class="field-row" for="walk-route">路线
+            <select id="walk-route">
+              <option value="main">城堡主线</option>
+              <option value="kitchen">供给院进厨房</option>
+              <option value="archive">西崖廊进档案塔</option>
+              <option value="chancery">从望台穿过文书廊</option>
+            </select>
+          </label>
+          <label class="field-row" for="walk-view">镜头
+            <select id="walk-view">
+              <option value="stage">分段取景</option>
+              <option value="walk">行者视角</option>
+            </select>
+          </label>
+          <label class="sr-only" for="scrub">巡游进度</label>
+          <div class="scrubber">
+            <input type="range" id="scrub" min="0" max="100" step="0.01" value="0">
+            <span id="meter" aria-hidden="true">0:00</span>
+          </div>
+          <ol class="stages" id="main-stages">
+            <li><button type="button" data-chapter="bridge">跨海飞桥</button></li>
+            <li><button type="button" data-chapter="gate">关楼入城</button></li>
+            <li><button type="button" data-chapter="service">供给下院</button></li>
+            <li><button type="button" data-chapter="climb">贴崖登阶</button></li>
+            <li><button type="button" data-chapter="court">上院与礼拜堂</button></li>
+            <li><button type="button" data-chapter="hall">主殿内部</button></li>
+            <li><button type="button" data-chapter="residence">居住东翼</button></li>
+            <li><button type="button" data-chapter="watch">登上望台</button></li>
+          </ol>
+        </section>
+        <section class="control-section">
+          <h2>建筑拆解</h2>
+          <ul class="pieces">
+            <li><button type="button" data-piece="gate" aria-pressed="false">城门与守卫塔</button></li>
+            <li><button type="button" data-piece="service" aria-pressed="false">厨房与储屋</button></li>
+            <li><button type="button" data-piece="chapel" aria-pressed="false">礼拜堂和钟塔</button></li>
+            <li><button type="button" data-piece="court" aria-pressed="false">上院与蓄水池</button></li>
+            <li><button type="button" data-piece="hall" aria-pressed="false">主殿</button></li>
+            <li><button type="button" data-piece="residence" aria-pressed="false">居住翼</button></li>
+            <li><button type="button" data-piece="archive" aria-pressed="false">档案塔和文书廊</button></li>
+            <li><button type="button" data-piece="watch" aria-pressed="false">海岸望台</button></li>
+          </ul>
+        </section>
+      </aside>
+    </div>
+    <figure id="fallback" class="fallback" hidden>
+      <img src="./thumbs/cape-bastion.jpg" width="960" height="540" alt="岬上堡垒建在三级临海岩台上，城桥通向关楼，主殿和钟塔立在后方高地。">
+      <figcaption>当前无法载入 3D 模型。城堡总览见上图。</figcaption>
+    </figure>
+    <noscript>
+      <p>启用 JavaScript 后可巡游城堡或拆解各功能区。</p>
+      <img src="./thumbs/cape-bastion.jpg" width="960" height="540" alt="岬上堡垒总览">
+    </noscript>
+  </main>
+</body>
+</html>

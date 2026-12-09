@@ -1,0 +1,172 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="day">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>云端王城高堡 · Lab</title>
+<style>
+  :root {
+    color-scheme: light;
+    --sky-top: #8e96bc;
+    --sky-bottom: #efe1dd;
+    --mist: #e6d9e6;
+    --ink: #211c39;
+    --surface: #faf5f1ed;
+    --line: #49385538;
+  }
+  :root[data-theme="night"] {
+    color-scheme: dark;
+    --ink: #f8e9e7;
+    --surface: #17182aea;
+    --line: #e0cae24d;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    color: var(--ink);
+    font: 14px/1.45 ui-sans-serif, system-ui, -apple-system, "PingFang SC", sans-serif;
+    background: linear-gradient(170deg, var(--sky-top), var(--sky-bottom) 78%, var(--mist));
+  }
+  .viewport { position: relative; isolation: isolate; min-height: 100vh; min-height: 100svh; }
+  .scene { position: absolute; inset: 0; pointer-events: none; }
+  .scene::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background:
+      radial-gradient(ellipse at 30% 34%, color-mix(in srgb, var(--sky-bottom) 46%, transparent), transparent 57%),
+      radial-gradient(ellipse at 62% 78%, var(--mist), transparent 55%);
+    opacity: .76;
+  }
+  .scene[data-view="citadel"]::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background: radial-gradient(ellipse 50% 16% at 55% 87%,
+      color-mix(in srgb, var(--sky-bottom) 83%, transparent), transparent 83%);
+  }
+  canvas { display: block; position: absolute; inset: 0; width: 100%; height: 100%; }
+  .caption {
+    position: absolute;
+    inset: max(24px, env(safe-area-inset-top)) auto auto max(28px, env(safe-area-inset-left));
+  }
+  a { color: inherit; text-underline-offset: .28em; }
+  .caption a { font-size: .83rem; }
+  h1 { margin: .55rem 0 0; font: 600 clamp(1.65rem, 3vw, 3rem)/1.1 Georgia, "Songti SC", "Noto Serif CJK SC", serif; }
+  .view-name { margin: .55rem 0 0; font: italic 1rem/1.1 Georgia, serif; }
+  .panel {
+    position: absolute;
+    inset: auto max(24px, env(safe-area-inset-right)) max(24px, env(safe-area-inset-bottom)) auto;
+    width: min(22.5rem, calc(100% - 2.5rem));
+    padding: .85rem 1rem;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: .85rem;
+    box-shadow: 0 12px 34px #2016311d;
+  }
+  .selectors, .adjustments { display: grid; grid-template-columns: 1fr 1fr; gap: .45rem .75rem; align-items: end; }
+  .adjustments { grid-template-columns: repeat(3, 1fr); margin-top: .55rem; }
+  label { display: grid; gap: .18rem; font-size: .8rem; min-width: 0; }
+  select, button {
+    width: 100%;
+    min-height: 36px;
+    font: inherit;
+    color: inherit;
+    background: transparent;
+    border: 1px solid var(--line);
+    border-radius: .4rem;
+    padding: .2rem .38rem;
+  }
+  select { text-overflow: ellipsis; }
+  select option, select optgroup { color: var(--ink); background: var(--surface); }
+  button { cursor: pointer; }
+  button:disabled { cursor: default; opacity: .6; }
+  input[type="range"] { width: 100%; min-height: 23px; margin: 0; accent-color: var(--ink); }
+  :focus-visible { outline: 2px solid currentColor; outline-offset: 3px; }
+  .tour-controls {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: .75rem;
+    align-items: center;
+    border-top: 1px solid var(--line);
+    margin-top: .65rem;
+    padding-top: .6rem;
+  }
+  .tour-controls button { min-width: 6rem; }
+  #stage { font-size: .82rem; }
+  #fallback {
+    position: absolute;
+    inset: 32% 1rem auto;
+    text-align: center;
+  }
+  @media (max-width: 640px) {
+    .viewport { min-height: max(33rem, 100svh); }
+    .scene[data-view="citadel"]::after {
+      background: radial-gradient(ellipse 58% 12% at 53% 68%,
+        color-mix(in srgb, var(--sky-bottom) 80%, transparent), transparent 92%);
+    }
+    .caption { inset: max(16px, env(safe-area-inset-top)) auto auto 20px; }
+    .panel { inset: auto 12px max(12px, env(safe-area-inset-bottom)); width: auto; }
+  }
+  @media (max-height: 490px) and (min-width: 641px) {
+    .panel { inset: auto 12px 12px auto; width: 18rem; padding: .55rem .75rem; }
+    .caption { inset: 14px auto auto 20px; }
+  }
+</style>
+<script defer src="./assets/citadel.js"></script>
+</head>
+<body>
+<main class="viewport">
+  <div class="scene" id="scene" aria-hidden="true"></div>
+  <header class="caption">
+    <a href="../">← 实验室</a>
+    <h1>云端王城高堡</h1>
+    <p class="view-name" id="view-name" lang="en">Cloud Citadel Keep</p>
+  </header>
+  <form class="panel" aria-label="场景控制台" hidden>
+    <div class="selectors">
+      <label>视图
+        <select id="view">
+          <option value="citadel">完整王城</option>
+          <option value="GroundedBase">扎根基座</option>
+          <option value="MonumentArch">纪念碑拱门</option>
+          <option value="FlyingButtress">飞扶壁</option>
+          <option value="ViaductBridge">连拱飞桥</option>
+          <option value="LayeredFacade">层叠立面</option>
+          <option value="SpireCrown">退台尖塔</option>
+        </select>
+      </label>
+      <label>章节色盘
+        <select id="palette">
+          <optgroup label="昼">
+            <option value="day-0">昼 · 翡翠海</option>
+            <option value="day-1">昼 · 杏霞</option>
+            <option value="day-2" selected>昼 · 紫雾</option>
+            <option value="day-3">昼 · 玫瑰晨曦</option>
+          </optgroup>
+          <optgroup label="夜">
+            <option value="night-0">夜 · 午夜海</option>
+            <option value="night-1">夜 · 靛蓝天文台</option>
+            <option value="night-2">夜 · 翡翠深渊</option>
+            <option value="night-3">夜 · 深梅色</option>
+          </optgroup>
+        </select>
+      </label>
+    </div>
+    <div class="adjustments">
+      <label>旋转 <input type="range" id="orbit" min="-180" max="180" value="0"></label>
+      <label>俯仰 <input type="range" id="tilt" min="-22" max="32" value="0"></label>
+      <label>缩放 <input type="range" id="zoom" min="65" max="170" value="100"></label>
+    </div>
+    <div class="tour-controls">
+      <span id="stage" role="status">城门基座</span>
+      <button type="button" id="play">暂停巡游</button>
+    </div>
+  </form>
+  <p id="fallback" role="status" hidden>当前设备无法开启 3D 视图。<a href="./thumbs/citadel-primitives.jpg">查看王城截图</a></p>
+  <noscript><p>此实验需要 JavaScript。<a href="./thumbs/citadel-primitives.jpg">查看王城截图</a></p></noscript>
+</main>
+</body>
+</html>
