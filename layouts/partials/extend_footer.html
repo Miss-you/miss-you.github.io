@@ -1,3 +1,7 @@
+{{- if and (eq .Section "tools") .IsSection (eq .Lang "zh") -}}
+{{- $unixTime := resources.Get "js/unix-time.js" | resources.Minify | fingerprint "sha384" -}}
+<script defer src="{{ $unixTime.RelPermalink }}" integrity="{{ $unixTime.Data.Integrity }}" crossorigin="anonymous"></script>
+{{- end -}}
 {{/* Mermaid.js 支持 - 与博客风格一致的配置 */}}
 <script type="module">
   import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs';
