@@ -39,6 +39,11 @@ cd /Users/lihui/Documents/GitHub/miss-you.github.io/tools/metrics-worker
 npx wrangler d1 execute ydd-tool-metrics --remote --file=queries/ab-report.sql
 ```
 
+## 安全与限流配置
+
+- 生产环境仅允许 `https://yousali.com` 与 `https://www.yousali.com` 的 `Origin`；本地调试时可通过 `npx wrangler dev --var ALLOW_LOCAL_ORIGINS:1` 临时开启 `localhost:1319`。
+- 建议在 Cloudflare Dashboard（Zone → Security → WAF → Rate limiting rules）为 `metrics.yousali.com/v1/event` 配置按 IP 的速率限制（例如 60 秒内超过 60 次 `POST` 返回 `429`），或绑定 Cloudflare Worker `RATE_LIMITER`。
+
 ## 前端 AB 调试方式
 
 - 强制体验完整版：`https://yousali.com/tools/workstyle-quiz/?v=full`
