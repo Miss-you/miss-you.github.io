@@ -1,3 +1,7 @@
+{{- if and (eq .Section "tools") .IsSection (eq .Lang "zh") -}}
+{{- $unixTime := resources.Get "js/unix-time.js" | resources.Minify | fingerprint "sha384" -}}
+<script defer src="{{ $unixTime.RelPermalink }}" integrity="{{ $unixTime.Data.Integrity }}" crossorigin="anonymous"></script>
+{{- end -}}
 {{/* Mermaid.js 支持 - 站内自托管（v11.12.0）+ SRI + 按需加载 */}}
 {{- $mermaid := resources.Get "js/vendor/mermaid.min.js" | fingerprint "sha384" -}}
 <script type="module"
