@@ -12,6 +12,8 @@ export interface ShareState {
 }
 
 const PREFIX = "v1:";
+const MAX_HASH_CHARS = 200_000;
+const MAX_DECOMPRESSED_CHARS = 1_000_000;
 
 export function encodeShare(state: ShareState): string {
   return PREFIX + LZString.compressToEncodedURIComponent(JSON.stringify(state));
@@ -19,10 +21,10 @@ export function encodeShare(state: ShareState): string {
 
 export function decodeShare(hash: string): ShareState | null {
   const h = hash.startsWith("#") ? hash.slice(1) : hash;
-  if (!h.startsWith(PREFIX)) return null;
+  if (!h.startsWith(PREFIX) || h.length > MAX_HASH_CHARS) return null;
   try {
     const json = LZString.decompressFromEncodedURIComponent(h.slice(PREFIX.length));
-    if (!json) return null;
+    if (!json || json.length > MAX_DECOMPRESSED_CHARS) return null;
     const v = JSON.parse(json);
     if (!v || typeof v !== "object" || typeof v.l !== "string" || typeof v.r !== "string") return null;
     const s: ShareState = { l: v.l, r: v.r };
