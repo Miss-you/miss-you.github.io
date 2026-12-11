@@ -1,7 +1,10 @@
-{{/* Mermaid.js 支持 - 与博客风格一致的配置 */}}
-<script type="module">
-  import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs';
-  
+{{/* Mermaid.js 支持 - 站内自托管（v11.12.0）+ SRI + 按需加载 */}}
+{{- $mermaid := resources.Get "js/vendor/mermaid.min.js" | fingerprint "sha384" -}}
+<script type="module"
+  id="mermaid-loader"
+  data-mermaid-src="{{ $mermaid.RelPermalink }}"
+  data-mermaid-integrity="{{ $mermaid.Data.Integrity }}"
+  data-virgil-font="{{ "/fonts/Virgil.woff2" | relURL }}">
   // 检测主题
   const isDarkMode = () => {
     return document.body.classList.contains('dark');
@@ -52,26 +55,60 @@
       accent3: '#d4c59a',   // 柔和的黄褐
     };
   };
-  
-  // 加载 Excalidraw Virgil 手写字体
-  if (!document.getElementById('mermaid-virgil-font')) {
+
+  let mermaidPromise = null;
+  const getLoadedMermaid = () => {
+    if (typeof mermaid !== 'undefined' && mermaid) return mermaid;
+    if (globalThis.mermaid) return globalThis.mermaid;
+    return null;
+  };
+  const loadMermaid = () => {
+    const existing = getLoadedMermaid();
+    if (existing) return Promise.resolve(existing);
+    if (mermaidPromise) return mermaidPromise;
+
+    const loader = document.getElementById('mermaid-loader');
+    const src = loader?.dataset?.mermaidSrc;
+    const integrity = loader?.dataset?.mermaidIntegrity;
+    if (!src) return Promise.reject(new Error('Mermaid asset URL is missing'));
+
+    mermaidPromise = new Promise((resolve, reject) => {
+      const script = document.createElement('script');
+      script.src = src;
+      if (integrity) script.integrity = integrity;
+      script.crossOrigin = 'anonymous';
+      script.onload = () => {
+        if (globalThis.mermaid) resolve(globalThis.mermaid);
+        else reject(new Error('Mermaid loaded without global export'));
+      };
+      script.onerror = () => reject(new Error('Failed to load local Mermaid bundle'));
+      document.head.appendChild(script);
+    });
+    return mermaidPromise;
+  };
+
+  const ensureVirgilFont = () => {
+    if (document.getElementById('mermaid-virgil-font')) return;
+    const loader = document.getElementById('mermaid-loader');
+    const fontUrl = loader?.dataset?.virgilFont || '/fonts/Virgil.woff2';
     const style = document.createElement('style');
     style.id = 'mermaid-virgil-font';
     style.textContent = `
       @font-face {
         font-family: "Virgil";
-        src: url("https://excalidraw.nyc3.cdn.digitaloceanspaces.com/fonts/Virgil.woff2") format("woff2");
+        src: url("${fontUrl}") format("woff2");
         font-display: swap;
       }
     `;
     document.head.appendChild(style);
-  }
+  };
 
-  const initMermaid = () => {
+  const initMermaid = (mermaidApi) => {
     const c = getColors();
     
-    mermaid.initialize({
+    mermaidApi.initialize({
       startOnLoad: false,
+      securityLevel: 'strict',
       theme: 'base',
       themeVariables: {
         // ===== 字体设置 - 增大字号 =====
@@ -201,9 +238,10 @@
     if (painting) return;
     painting = true;
     try {
+      const mermaidApi = getLoadedMermaid() || await loadMermaid();
       while (repaintRequested) {
         repaintRequested = false;
-        initMermaid();
+        initMermaid(mermaidApi);
         const colors = getColors();
         for (const [node, { code, wrapper }] of diagrams) {
           if (!node.isConnected) {
@@ -215,12 +253,14 @@
           node.removeAttribute('data-processed');
           node.textContent = code;
           try {
-            await mermaid.run({ nodes: [node] });
+            await mermaidApi.run({ nodes: [node] });
           } catch (error) {
             console.error('Mermaid error:', error);
           }
         }
       }
+    } catch (error) {
+      console.error('Mermaid load error:', error);
     } finally {
       painting = false;
     }
@@ -238,7 +278,8 @@
     });
     
     if (mermaidBlocks.length === 0) return;
-    
+
+    ensureVirgilFont();
     const c = getColors();
     
     for (const block of mermaidBlocks) {
