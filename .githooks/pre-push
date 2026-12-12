@@ -1,0 +1,30 @@
+#!/bin/bash
+# Refuse a push that updates, force-updates, or deletes main on any remote.
+# Changes reach main through a pull request (gh pr merge), which runs on GitHub
+# and does not pass through this local hook.
+#
+# Install with scripts/install-git-hooks.sh. A person who must push main
+# directly (e.g. an emergency fix) sets BLOG_ALLOW_MAIN_PUSH=1 for that push.
+# Agents never set it and never pass --no-verify.
+set -euo pipefail
+
+[[ ${BLOG_ALLOW_MAIN_PUSH:-} == 1 ]] && exit 0
+
+blocked=0
+while read -r _local_ref local_sha remote_ref _remote_sha; do
+    [[ $remote_ref == refs/heads/main ]] || continue
+    blocked=1
+    if [[ $local_sha =~ ^0+$ ]]; then
+        printf 'pre-push: refusing to delete main on %s.\n' "${1:-remote}" >&2
+    else
+        printf 'pre-push: refusing to push to main on %s.\n' "${1:-remote}" >&2
+    fi
+done
+
+if (( blocked )); then
+    cat >&2 <<'MSG'
+Push a topic branch and open a pull request instead (see blog-pr).
+If a person really must push main directly, rerun with BLOG_ALLOW_MAIN_PUSH=1.
+MSG
+    exit 1
+fi

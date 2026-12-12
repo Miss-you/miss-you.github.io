@@ -2,8 +2,8 @@ public/
 public/*
 resources/_gen/images/
 __pycache__/
-docs/
-docs/*
+/docs/
+/docs/*
 */.DS_Store
 */.idea/*
 */.gitignor
@@ -23,3 +23,5 @@ test-results/
 # Private mapping to the author's separate knowledge repository
 kb/knowledge-pipeline.local.md
 CLAUDE.local.md
+# Local agent workflow outputs (ledgers, AI reviews, verify logs, screenshots)
+output/
