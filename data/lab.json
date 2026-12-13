@@ -3,14 +3,14 @@
     {
       "id": "agent-workflow",
       "title": "Agent 工作流交流",
-      "summary": "拿最近一次开发任务，和同伴对照各自的做法。",
+      "summary": "回顾一次真实任务，看看哪些步骤还需要自己介入。",
       "items": [
         {
           "slug": "orca-multica",
           "title": "Orca × Multica 工作流对照",
-          "summary": "用 12 道快问找出分歧，挑一两个真实案例聊聊，最后记下想试的技巧。",
-          "keywords": ["多 Agent", "任务编排", "交付验收"],
-          "length": "30 分钟 · 12 题",
+          "summary": "带一个问题来。聊聊哪次经历改变了工作方式，以及第 11 个任务为什么没能开起来。",
+          "keywords": ["多 Agent", "使用转折", "并发瓶颈"],
+          "length": "30 分钟 · 4 组",
           "action": "开始对照"
         }
       ]
