@@ -1,6 +1,21 @@
 {
   "groups": [
     {
+      "id": "agent-workflow",
+      "title": "Agent 工作流交流",
+      "summary": "拿最近一次开发任务，和同伴对照各自的做法。",
+      "items": [
+        {
+          "slug": "orca-multica",
+          "title": "Orca × Multica 工作流对照",
+          "summary": "用 12 道快问找出分歧，挑一两个真实案例聊聊，最后记下想试的技巧。",
+          "keywords": ["多 Agent", "任务编排", "交付验收"],
+          "length": "30 分钟 · 12 题",
+          "action": "开始对照"
+        }
+      ]
+    },
+    {
       "id": "risk-lessons",
       "title": "账户风险管理原则",
       "summary": "三课讲一件事：杠杆和仓位的上限，由账户离悬崖还有多远决定。每课 1 分钟左右，可以拖参数看画面怎么变。",
