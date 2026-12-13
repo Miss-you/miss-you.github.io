@@ -69,6 +69,9 @@ def main(argv):
     groups = json.loads((ROOT / 'data' / 'lab.json').read_text(encoding='utf-8'))['groups']
     failed = False
     for g in groups:
+        # Handwritten Lab pages are already in static/. Still validate them with --check.
+        if not only_check and 'teardown_dir' not in g:
+            continue
         for item in g['items']:
             slug = item['slug']
             if prefixes and not slug.startswith(prefixes):

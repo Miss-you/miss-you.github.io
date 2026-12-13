@@ -99,7 +99,7 @@ footer .icon { width:16px }
 #discussion h2,#recap h2 { font-size:25px; margin-bottom:6px; text-wrap:balance }
 #topics { margin:24px 0 }
 details { border-top:1px solid var(--line) }
-summary { cursor:pointer; padding:16px 0; display:flex; align-items:center; gap:14px; font-weight:600 }
+summary { list-style:none; cursor:pointer; padding:16px 0; display:flex; align-items:center; gap:14px; font-weight:600 }
 summary::-webkit-details-marker { display:none }
 summary .icon { margin-left:auto; color:var(--muted) }
 [open] summary .icon { transform:rotate(90deg) }
@@ -154,7 +154,11 @@ dialog p { margin:12px 0 }
   .actions { padding-top:16px }
   footer { margin-top:5px }
 }
-@media (max-width:960px) { nav em { display:none } }
+@media (max-width:1060px) {
+  nav button { position:relative }
+  nav em { position:absolute; right:5px; top:4px; font-size:0 }
+  nav em:not(:empty)::after { content:attr(data-count); font-size:11px; font-weight:700; display:block; width:17px; line-height:17px; border-radius:50%; background:var(--gold); color:#382000; text-align:center }
+}
 @media (max-width:820px) {
   #quiz { grid-template-columns:1fr }
   .question { min-height:0 }
@@ -167,7 +171,8 @@ dialog p { margin:12px 0 }
   header .wrap { min-height:56px }
   .brand { font-size:15px; gap:4px }
   .brand .icon { width:21px }
-  header .small,nav small,nav em { display:none }
+  header .small,nav small { display:none }
+  nav em { top:-6px; right:0 }
   header .row { gap:5px }
   #start { padding:0 9px; min-height:34px; gap:3px; font-size:13px }
   #clock { font-size:16px }
@@ -319,7 +324,7 @@ dialog p { margin:12px 0 }
       <div id="choices" role="group" aria-labelledby="prompt"></div>
       <div class="actions between">
         <button id="prev" class="btn"><svg class="icon"><use href="#back"/></svg>上一题</button>
-        <span class="small">按 A–D 选择 · ← → 切题 · 可跳过</span>
+        <span class="small" id="keys"></span>
         <button id="next" class="primary"></button>
       </div>
     </div>
@@ -510,7 +515,9 @@ const grid = questions.map(([topic],i)=>{
 function updateFlags() {
   for (const i of [1,2]) {
     const count = groups[i].filter(j=>state.marked[j]).length;
-    steps[i].querySelector("em").textContent = count ? count+" 题已标记" : "";
+    const badge = steps[i].querySelector("em");
+    badge.textContent = count ? count+" 题已标记" : "";
+    badge.dataset.count = count;
   }
 }
 function progress() {
@@ -544,6 +551,7 @@ function renderQuestion() {
   $("number").textContent = two(state.at+1)+" / 12";
   $("topic").textContent = topic;
   $("prompt").textContent = prompt;
+  $("keys").textContent = "按 A–"+letters[choices.length-1]+" 选择 · ← → 切题 · 可跳过";
   $("choices").replaceChildren();
   choices.forEach((choice,i)=>{
     const button = document.createElement("button");
@@ -654,15 +662,18 @@ function renderDiscussion(stage) {
   $("heading").textContent = stage===1 ? "任务交出去后，哪一步还得人来？" : "从并行开发到合入，哪里最容易卡住？";
   $("guide").textContent = (stage===1 ? "10 分钟" : "9 分钟") + " · 优先聊标记题。挑一两题，请做法不同的人各讲一次真实经历。";
   $("topics").replaceChildren();
-  const codes = otherCodes();
-  const valid = codes.every(validCode);
+  const lines = otherCodes();
+  const codes = lines.filter(validCode);
+  if (lines.length>codes.length) {
+    $("guide").textContent += " 已忽略 "+(lines.length-codes.length)+" 行无效答案，可回到快速对照修改。";
+  }
   ordered.forEach((i,n)=>{
     const [topic,question,options,follow] = questions[i];
     const details = document.createElement("details");
     details.open = n===0;
     const a = state.answers[i];
     const answer = a==="-" ? "" : "我的选择 · "+a+" "+options[letters.indexOf(a)];
-    const chart = valid ? voteChart(i,codes) : "";
+    const chart = voteChart(i,codes);
     const link = refs[i] ? `<a href="${refs[i][1]}" target="_blank" rel="noopener noreferrer">${refs[i][0]} ↗</a>` : "";
     details.innerHTML = `<summary><span class="num">${two(i+1)}</span>${topic}
       ${state.marked[i] ? "<small>已标记</small>" : ""}${icon("chevron")}</summary>

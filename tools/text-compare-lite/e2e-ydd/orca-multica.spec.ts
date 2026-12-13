@@ -76,3 +76,30 @@ test("meeting clock survives refresh and never forces an agenda change", async (
   await page.locator("#restart").click();
   await expect(page.locator("#clock")).toHaveText("30:00");
 });
+
+test("clipboard fallback, jump to a difference and keep valid responses", async ({ page }) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, "clipboard", { value: { writeText: async () => { throw Error("blocked"); } } });
+  });
+  await page.goto(path);
+  await page.locator("#choices button").first().click();
+  await page.locator("#copyCode").click();
+  await expect(page.locator("#manual textarea")).toHaveValue("A-----------");
+  await page.keyboard.press("Escape");
+  await page.locator("#compare").click();
+  await page.locator("#others").fill("-A----------\n-B----------");
+  await page.locator("#comparison button").click();
+  await expect(page.locator("#topic")).toHaveText("任务编排");
+  await page.locator("#compare").click();
+  await page.locator("#others").fill("-A----------\n-B----------\nabc");
+  await page.keyboard.press("Escape");
+  await page.locator('[data-stage="1"]').click();
+  await expect(page.locator("#guide")).toContainText("1 行");
+  await expect(page.locator("details").first().locator(".bar strong")).toHaveText(["1", "1", "0", "0"]);
+  await page.locator('[data-stage="3"]').click();
+  await page.locator("#copyNotes").click();
+  await expect(page.getByRole("status")).toContainText("先记下");
+  await page.locator("#experiment").fill("记录人工确认次数");
+  await page.locator("#copyNotes").click();
+  await expect(page.locator("#manual textarea")).toHaveValue(/记录人工确认次数/);
+});
