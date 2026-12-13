@@ -125,3 +125,38 @@ test("meeting clock survives refresh and never forces an agenda change", async (
   await page.locator("#restart").click();
   await expect(page.locator("#clock")).toHaveText("30:00");
 });
+
+test("three follow-ups keep prior answers and share one reflection between C04 and C10", async ({ page }) => {
+  await page.goto(path);
+  await page.locator("#choices button").first().click();
+  await page.locator('[data-id="A13"]').click();
+  const note = page.locator("#reflections textarea:visible");
+  await expect(page.locator("#reflections")).toContainText("有没有独立于它自身判断的验证方式？");
+  await note.fill("对比实际下载文件");
+  await page.locator('[data-stage="1"]').click();
+  await page.locator('[data-id="B03"]').click();
+  await expect(page.locator("#reflections")).toContainText("如果没完成，它知道还差什么吗？");
+  await note.fill("交付时逐项自测");
+  await page.locator('[data-stage="2"]').click();
+  await page.locator('[data-id="C04"]').click();
+  await expect(page.locator("#reflections")).toContainText("哪次其实可以让它自己决定？");
+  await note.fill("发布前再问");
+  await page.locator('[data-id="C10"]').click();
+  await expect(note).toHaveValue("发布前再问");
+  await note.fill("发布前再问，排版自行决定");
+  await page.reload();
+  await page.locator('[data-id="C04"]').click();
+  await expect(note).toHaveValue("发布前再问，排版自行决定");
+  await page.click("#results");
+  const download = page.waitForEvent("download");
+  await page.click("#download");
+  const text = await readFile(await (await download).path(), "utf8");
+  for (const value of ["对比实际下载文件", "交付时逐项自测", "发布前再问，排版自行决定", "1～3 个"]) {
+    await expect(page.locator("#report p").filter({ hasText: value })).toHaveCount(1);
+    expect(text.split(value)).toHaveLength(2);
+  }
+  await page.click("#clear");
+  await page.click("#confirm");
+  await expect(page.locator("#reflections textarea")).toHaveCount(3);
+  for (const field of await page.locator("#reflections textarea").all()) await expect(field).toHaveValue("");
+});
