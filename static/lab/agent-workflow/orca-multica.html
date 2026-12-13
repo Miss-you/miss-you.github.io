@@ -116,6 +116,9 @@ dialog p { margin:12px 0 }
 #choices kbd { width:30px; height:30px }
 .follow { padding:15px 0; margin:7px 0; font-size:15px }
 #follow:before { content:"追问"; font-size:13px; font-weight:600; margin-right:9px; color:var(--teal) }
+#reflections label { padding:12px 14px; background:var(--wash); border-radius:12px; margin:12px 0 0; font-weight:500 }
+#reflections span { display:block; color:var(--teal); margin-bottom:4px; font-size:13px; font-weight:650 }
+#reflections textarea { min-height:54px; margin:9px 0 0; padding:8px 10px; font-size:16px }
 #source { font-size:13px; margin-top:5px }
 #free textarea { margin:12px 0 }
 #reveal { margin-bottom:12px; color:var(--teal) }
@@ -394,6 +397,7 @@ input::placeholder { color:var(--muted) }
       <div id="choices" role="group" aria-labelledby="prompt"></div>
       <div class="follow">
         <p id="follow"></p>
+        <div id="reflections"></div>
         <div id="source"></div>
         <button class="link" id="deeper" hidden></button>
       </div>
@@ -530,7 +534,7 @@ const bank = {
 };
 const allIds = Object.keys(bank);
 const recommended = [
-  ["A03","A04","A10","A16"],
+  ["A03","A04","A10","A13","A16"],
   ["B02","B03","B04","B06","B08"],
   ["C01","C03","C02","C04","C05","C08","C10"],
   ["D10"]
@@ -686,6 +690,20 @@ for (const minutes of [10,5,3,1,0.5]) {
   const count = Math.floor(45/minutes);
   $("budget").insertAdjacentHTML("beforeend",`<div class="bar">${minutes===0.5?"30 秒":minutes+" 分钟"}<i><span style="width:${100*count/90}%"></span></i><strong>${count} 个</strong></div>`);
 }
+const reflections = [
+  { ids:["A13"], field:"acceptance", title:"结果验收", question:"AI 说自己做完了，你凭什么相信它？有没有独立于它自身判断的验证方式？" },
+  { ids:["B03"], field:"delegation", title:"任务委派", question:"你怎么让 Agent 自己判断任务已经完成了？如果没完成，它知道还差什么吗？" },
+  { ids:["C04","C10"], field:"intervention", title:"人的介入", question:"回忆最近一次任务，哪次你觉得幸好它停下来问了你？哪次其实可以让它自己决定？" }
+];
+for (const {ids,field,title,question} of reflections) {
+  const label = addText($("reflections"),"label","");
+  addText(label,"span",ids.join("、")+" · "+title);
+  label.append(question);
+  const input = addText(label,"textarea","");
+  input.id = field;
+  input.rows = 2;
+  input.placeholder = ids.length>1 ? "选填，C04 和 C10 共用这份回答" : "记下你的回答（选填）";
+}
 const fields = [...document.querySelectorAll("main input,main textarea")];
 function restoreFields() {
   for (const field of fields) field.value = state.fields[field.id] || "";
@@ -771,6 +789,9 @@ function renderQuestion() {
   $("topic").textContent = topic;
   $("prompt").textContent = prompt;
   $("follow").textContent = follow;
+  for (const {ids,field} of reflections) {
+    $(field).closest("label").hidden = !ids.includes(id);
+  }
   $("source").replaceChildren();
   if (refs[id]) {
     const link = addText($("source"),"a",refs[id][0]+" ↗");
@@ -898,13 +919,17 @@ function scaleRows() {
 function notes() {
   const fields = [
     ["我的问题","mine"],["转折前后","story"],["习惯变化","change"],
+    ...reflections.map(({ids,field,title,question})=>[ids.join("、")+" · "+title,field,question]),
     ["并发瓶颈","limit"],["下一次行动","experiment"]
   ];
-  return fields.filter(([,id])=>fieldValue(id)).map(([name,id])=>[name,fieldValue(id)]);
+  return fields.filter(([,id])=>fieldValue(id)).map(([name,id,question])=>
+    [name,fieldValue(id),question]);
 }
 function reportText(short=false) {
   const lines = ["Orca × Multica 工作流对照"];
-  for (const [label,value] of notes()) lines.push(label+" · "+value);
+  for (const [label,value,question] of notes()) {
+    lines.push(label+" · "+(question ? question+"\n我的回答 · " : "")+value);
+  }
   const sizes = scaleRows();
   if (sizes.length) lines.push("我的任务规模",...sizes.map(row=>row.join(" / ")));
   for (const q of allIds) {
@@ -926,10 +951,13 @@ function renderReport() {
     return;
   }
   addText(report,"p","点题号可回到原题修改。","small");
-  for (const [name,value] of notes()) {
+  for (const [name,value,question] of notes()) {
     const line = addText(report,"p","");
     addText(line,"span",name,"noteLabel");
-    line.append(value);
+    if (question) {
+      line.append(question+"\n");
+      addText(line,"span",value,"response");
+    } else line.append(value);
   }
   const sizes = scaleRows();
   if (sizes.length) {
