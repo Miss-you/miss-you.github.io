@@ -6,6 +6,7 @@
 
 - [知识库](https://yousali.com/kb/): 把零散的小知识，留在下次找得到的地方。
 - [Knowledge Base RSS](https://yousali.com/kb/index.xml): Updates to knowledge base notes
+- [新 Mac 怎么设置插电熄屏后不睡眠？](https://yousali.com/kb/mac-prevent-sleep-on-ac/): 台式机去「能源」，MacBook 去「电池」里的「选项」。也可以把文中的提示词交给 AI 来设置。
 - [用 Antigravity 一周多代理流量暴涨约 100 GB，屏蔽 play.googleapis.com 止住](https://yousali.com/kb/mihomo-block-single-domain/): 使用 Google Antigravity 期间一周多代理总流量约 100 GB，在 Clash/Mihomo 屏蔽 play.googleapis.com 后没有继续飞速上涨。
 - [信号置信度分级：别把模糊冷淡当显性拒绝](https://yousali.com/kb/signal-confidence-grading/): 面对关系里的冷淡或拒绝，先区分信号置信度，再决定直接止损、低成本确认还是先停手冷静。附三档对照表与五道场景练习。
 - [给 Copilot Code Review 配项目知识：一个 iOS 项目的实践](https://yousali.com/kb/copilot-code-review-project-context/): 全仓审查规则，以及分别面向 iOS 和 Room 模块的路径指令。
