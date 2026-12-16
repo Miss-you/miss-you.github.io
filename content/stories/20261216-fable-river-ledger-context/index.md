@@ -30,7 +30,7 @@ draft: false
 
 这则故事对应的概念是 **Context 基础设施**，它正成为个人与组织的隐性护城河。大家用着同样的模型，输入 Context 的质量却会让结果拉开巨大差距。个人在组织中的价值，越来越取决于自己能否为 AI 和团队整理出高质量的 Context，亲手写过多少行代码反而退居其次。组织的护城河同样筑在 Context 基础设施上：谁来持续校对、怎样淘汰旧页并流转给下一棒、如何按场景归档让人和工具直接取用，决定了团队能把先进工具发挥出几分效力。
 
-来源：立正 [《AI Native 的组织形态》](https://www.superlinear.academy/c/ai-resources/ai-native-orgs)（2026-03-26）
+来源：立正 [《AI Native 的组织形态》](https://www.superlinear.academy/c/ai-resources/ai-native-orgs)（2026-03-26）。
 
 ## 隐喻对照
 

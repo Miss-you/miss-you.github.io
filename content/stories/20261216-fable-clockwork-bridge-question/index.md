@@ -24,8 +24,7 @@ draft: false
 
 这个故事对应的是出题与定义边界，也就是从解题转向出题。当执行和解题的成本趋近于零，AI 在给定框架里做优化的能力极强，解题因此越来越便宜，出题却越来越昂贵。于是工程师和知识工作者的核心价值，也从埋头写代码的 Coder，转向定义真正的问题、设计系统约束边界并编排人机协作的 Conductor 或 Orchestrator。
 
-- 立正 [《AI取代的是所有白领工作》](https://www.youtube.com/watch?v=3UhiLwDxGIk&t=674s)（2026-05-02）
-- 立正 [《AI Native 的组织形态》](https://www.superlinear.academy/c/ai-resources/ai-native-orgs)（2026-03-26）
+来源：立正 [《AI取代的是所有白领工作》](https://www.youtube.com/watch?v=3UhiLwDxGIk&t=674s)（2026-05-02）、[《AI Native 的组织形态》](https://www.superlinear.academy/c/ai-resources/ai-native-orgs)（2026-03-26）。
 
 ## 隐喻对照
 

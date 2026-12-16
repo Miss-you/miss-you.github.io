@@ -28,7 +28,7 @@ draft: false
 
 这个故事讲的是**动态良质与品味**（“看一眼就知道好不好”）。AI 在规范、通顺等已定义好的静态良质上极强。人类最不可替代的则是动态良质（Taste），在无法形式化写进规则之前，能做到 `Show, Not Tell`，指着作品说“像这样 / 这 20% 不对”，并敏锐判断昨天的标准是否已经过时。
 
-这一概念见于立正 [《良质与 AI：为什么人类最不可替代的能力，反而是「看一眼才知道好不好」？》](https://www.superlinear.academy/c/ai-resources/quality)（2026-04-15），另可参考 [《Taste是你感受quality的能力，是可以提高的》](https://www.superlinear.academy/c/posts/taste-quality)。
+来源：立正 [《良质与 AI：为什么人类最不可替代的能力，反而是「看一眼才知道好不好」？》](https://www.superlinear.academy/c/ai-resources/quality)（2026-04-15）、[《Taste是你感受quality的能力，是可以提高的》](https://www.superlinear.academy/c/posts/taste-quality)。
 
 ## 隐喻对照
 

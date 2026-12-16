@@ -28,7 +28,9 @@ draft: false
 
 信息、代码和方案泛滥成灾、真假难辨，信任就意味着责任的托付。AI 可以模拟共情，也能迅速写出头头是道的方案，却无法站在现实里为真实后果担责。
 
-过去市场常按单点技能定价，比如前端、后端或某个具体框架。未来越是能靠近真实业务，在理解客户处境的基础上处理冲突，并对最终的业务 Outcome 负责（如前置部署工程师，即 FDE 这类角色），工具就越难替代。相关思考参考立正 [《AI取代的是所有白领工作》](https://www.youtube.com/watch?v=3UhiLwDxGIk&t=674s)、[《AI Agent 时代的 FDE：把模型能力落到真实业务里》](https://www.superlinear.academy/c/main/fde)。
+过去市场常按单点技能定价，比如前端、后端或某个具体框架。未来越是能靠近真实业务，在理解客户处境的基础上处理冲突，并对最终的业务 Outcome 负责（如前置部署工程师，即 FDE 这类角色），工具就越难替代。
+
+来源：立正 [《AI取代的是所有白领工作》](https://www.youtube.com/watch?v=3UhiLwDxGIk&t=674s)（2026-05-02）、[《AI Agent 时代的 FDE：把模型能力落到真实业务里》](https://www.superlinear.academy/c/main/fde)。
 
 ## 隐喻对照
 

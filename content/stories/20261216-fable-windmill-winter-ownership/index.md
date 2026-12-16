@@ -24,7 +24,9 @@ draft: false
 
 ## 故事背后的概念
 
-这个故事对照着软件工程里的两件事：发现真需求与长期负责。AI 把做出能演示的 Demo 这前 90% 的路压缩得很短，却没有同比例压缩剩下的两道关。第一道是通过真实使用和反复试错弄清到底该做什么，因为很多正确的决定，在看到错误的版本之前，根本不存在。第二道是长期维护的代价，Demo 只需在展示那一刻成立，正式投入使用的系统却要在用户、业务和环境不断变化时一直成立。Demo 几乎免费，Production 却极贵。比起能不能做出来，更稀缺的判断力，是分辨什么事情该长期占据你未来的注意力。相关讨论见立正 [《Don't build: 看清demo和production之间的鸿沟》](https://www.superlinear.academy/c/ai-resources/dont-build)（2026-07-29）和 [《从大厂高薪到自己赚钱，中间差的是什么？》](https://www.superlinear.academy/c/recording/ashley-ai-career-real-value)。
+这个故事对照着软件工程里的两件事：发现真需求与长期负责。AI 把做出能演示的 Demo 这前 90% 的路压缩得很短，却没有同比例压缩剩下的两道关。第一道是通过真实使用和反复试错弄清到底该做什么，因为很多正确的决定，在看到错误的版本之前，根本不存在。第二道是长期维护的代价，Demo 只需在展示那一刻成立，正式投入使用的系统却要在用户、业务和环境不断变化时一直成立。Demo 几乎免费，Production 却极贵。比起能不能做出来，更稀缺的判断力，是分辨什么事情该长期占据你未来的注意力。
+
+来源：立正 [《Don't build: 看清demo和production之间的鸿沟》](https://www.superlinear.academy/c/ai-resources/dont-build)（2026-07-29）、[《从大厂高薪到自己赚钱，中间差的是什么？》](https://www.superlinear.academy/c/recording/ashley-ai-career-real-value)。
 
 ## 隐喻对照
 
