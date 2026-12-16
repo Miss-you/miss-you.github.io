@@ -132,7 +132,14 @@
 
 ## Stories
 
-- [一千零一夜](https://yousali.com/stories/): 收一些真实发生过的小故事，不讲大道理，留着慢慢琢磨。
+- [一千零一夜](https://yousali.com/stories/): 收一些真实发生过的小故事与寓言，不讲大道理，留着慢慢琢磨。
+- [造桥机进城那年，老工匠只画了一条红线](https://yousali.com/stories/fable-clockwork-bridge-question/): 一夜成桥的铁兽进了山谷，七座新桥接连荒废，全城最后却重赏了一个未曾动锤的人。
+- [一枚铜板就能求来药方，高烧的人还是敲开了老药铺的门](https://yousali.com/stories/fable-apothecary-seal-trust/): 三张字迹工整、引经据典的方子攥在手里，高烧不退的渔夫却在半夜敲开冷清了半年的老药铺木门。
+- [盐场一夜多出百座，大家还是只认码头那盏绿灯](https://yousali.com/stories/fable-lamp-harbor-attention/): 新晒法让细盐跌成白菜价，偏偏从不吆喝的茶摊卖空了货。
+- [两家船行买进同款蒸汽快船，三年后只有一家没搁浅](https://yousali.com/stories/fable-river-ledger-context/): 东岸船行砸钱换粗蒸汽阀、挖老舵手，西岸掌柜却只逼船工靠岸写几页薄纸。三年后上游改道，江面见了分晓。
+- [集市上转得最快的雪白风车，折在第一场冻雨夜](https://yousali.com/stories/fable-windmill-winter-ownership/): 半天拼出的雪白风车在晴天引来满场订单，另一座泥地里反复拆改的笨重架子却被笑了整整三天。
+- [瓷窑装上测温仪后，老窑主还是敲碎了三只完美白碗](https://yousali.com/stories/fable-porcelain-kiln-taste/): 口径、胎厚和音高分毫不差的白碗被接连敲碎，老窑主只往两只碗里斟满了滚茶。
+- [测风仪每秒报出十个方向，船队最后听的还是哑嗓子的老船长](https://yousali.com/stories/fable-captain-storm-heart/): 精铜仪表越算越快，大船反而在浪谷里打起转来。
 - [照着权威公式造出的滑翔机，升力只有纸面值的三分之一](https://yousali.com/stories/wright-brothers-wind-tunnel/): 1901 年莱特兄弟试飞的滑翔机实测升力只有预期的约三分之一，此后他们依据风筝与滑翔数据推算系数、用自行车比较模型，又在可控气流里开发两套天平实测翼形数据，重写了风洞测值表。
 - [赵王执意换将赵括，赵军在长平断食四十六日](https://yousali.com/stories/zhao-kuo-changping-battle/): 长平之战期间，面对连败与廉颇筑壁固守的僵局，赵王听信秦国反间传话执意起用赵括，不顾蔺相如与赵括母亲的劝阻。赵括上任后更改军令、调换军吏，最终战死，赵军断食四十六日而败。
 - [召回3100万瓶后，强生为何仍停售泰诺胶囊](https://yousali.com/stories/tylenol-recall-1982-trust/): 1982年芝加哥地区7人服用遭污染的泰诺胶囊身亡后，强生在全美召回约3100万瓶并于11月以三重密封包装重返市场。1986年纽约州再现类似致死事件后，强生宣布停产停售其非处方胶囊，改以片剂替换。
