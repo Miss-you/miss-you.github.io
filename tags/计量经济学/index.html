@@ -289,6 +289,9 @@
     
     for (const block of mermaidBlocks) {
       const pre = block.parentElement;
+      const highlight = pre && typeof pre.closest === 'function' ? pre.closest('.highlight') : null;
+      const replaceTarget = highlight || pre;
+      if (!replaceTarget || !replaceTarget.parentNode) continue;
       const code = block.textContent.trim();
       
       
@@ -309,16 +312,17 @@
       container.style.cssText = `
         display: flex;
         justify-content: center;
-        min-width: fit-content;
+        width: 100%;
       `;
       
       const mermaidDiv = document.createElement('div');
       mermaidDiv.className = 'mermaid';
+      mermaidDiv.style.width = '100%';
       mermaidDiv.textContent = code;
       container.appendChild(mermaidDiv);
       wrapper.appendChild(container);
       
-      pre.parentNode.replaceChild(wrapper, pre);
+      replaceTarget.parentNode.replaceChild(wrapper, replaceTarget);
       diagrams.set(mermaidDiv, { code, wrapper });
     }
     await repaintDiagrams();
