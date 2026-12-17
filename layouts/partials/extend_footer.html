@@ -288,8 +288,9 @@
     
     for (const block of mermaidBlocks) {
       const pre = block.parentElement;
-      const highlight = pre.closest('.highlight');
+      const highlight = pre && typeof pre.closest === 'function' ? pre.closest('.highlight') : null;
       const replaceTarget = highlight || pre;
+      if (!replaceTarget || !replaceTarget.parentNode) continue;
       const code = block.textContent.trim();
       
       // 创建与博客风格一致的容器
