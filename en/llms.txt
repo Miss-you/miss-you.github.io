@@ -1,35 +1,35 @@
 # Yousa Driven Development | YDD
 
-> Practical notes on AI-assisted programming, Agent engineering, cloud-native infrastructure, knowledge base entries, conference notes, and developer tools. Author: Yousa Li. Website: https://yousali.com/
+> Practical notes on AI-assisted programming, Agent engineering, cloud-native infrastructure, knowledge base entries, conference notes, and developer tools. Author: Yousa Li. Website: https://yousali.me/
 
 ## Knowledge Base
 
-- [Knowledge base](https://yousali.com/en/kb/): Small notes worth coming back to.
-- [Knowledge Base RSS](https://yousali.com/en/kb/index.xml): Updates to knowledge base notes
-- [How to add a knowledge note](https://yousali.com/en/kb/writing-notes/): Add a Markdown file; topics, navigation and search update when the site builds.
+- [Knowledge base](https://yousali.me/en/kb/): Small notes worth coming back to.
+- [Knowledge Base RSS](https://yousali.me/en/kb/index.xml): Updates to knowledge base notes
+- [How to add a knowledge note](https://yousali.me/en/kb/writing-notes/): Add a Markdown file; topics, navigation and search update when the site builds.
 
 ## Blog Posts
 
-- [Sounding Right Proves Nothing Now](https://yousali.com/posts/20261102-ai-slop-attention-en/): Reality can prove that something happened. Proving why is much harder. How I plan to filter AI slop, what was wrong with my old tests, and the 24 accounts I read.
-- [How Much New AI Compute Comes Online in 2027? Backing It Out from NVIDIA's Revenue](https://yousali.com/posts/20261026-2027-ai-compute-gw/): About 15 GW of new NVIDIA compute (IT basis, range 13–18 GW; about 18 GW grid-side) powers on in 2027, equal to about 23 GW of GB200 or 20 GW of GB300. Derived from NVIDIA's revenue and revenue per GW, cross-checked against TSMC capacity, the supply chain and analyst forecasts.
-- [Working with AI, or, The Amplifier of Thought](https://yousali.com/en/posts/20250719-working-with-ai-or-the-amplifier-of-thought/): The true value of AI isn't in its ability to think independently, but in how it amplifies and accelerates our own thinking. This article explores proper AI collaboration through a real example of writing a recommendation, and discusses the importance of thinking quality in the AI era.
+- [Sounding Right Proves Nothing Now](https://yousali.me/posts/20261102-ai-slop-attention-en/): Reality can prove that something happened. Proving why is much harder. How I plan to filter AI slop, what was wrong with my old tests, and the 24 accounts I read.
+- [How Much New AI Compute Comes Online in 2027? Backing It Out from NVIDIA's Revenue](https://yousali.me/posts/20261026-2027-ai-compute-gw/): About 15 GW of new NVIDIA compute (IT basis, range 13–18 GW; about 18 GW grid-side) powers on in 2027, equal to about 23 GW of GB200 or 20 GW of GB300. Derived from NVIDIA's revenue and revenue per GW, cross-checked against TSMC capacity, the supply chain and analyst forecasts.
+- [Working with AI, or, The Amplifier of Thought](https://yousali.me/en/posts/20250719-working-with-ai-or-the-amplifier-of-thought/): The true value of AI isn't in its ability to think independently, but in how it amplifies and accelerates our own thinking. This article explores proper AI collaboration through a real example of writing a recommendation, and discusses the importance of thinking quality in the AI era.
 
 ## Events
 
-- [Events](https://yousali.com/en/events/): Session-by-session notes from tech conferences. The notes are written in Chinese.
+- [Events](https://yousali.me/en/events/): Session-by-session notes from tech conferences. The notes are written in Chinese.
 
 ## Stories
 
-- [1001 Nights](https://yousali.com/en/stories/): Short real-world stories worth revisiting, without preaching.
+- [1001 Nights](https://yousali.me/en/stories/): Short real-world stories worth revisiting, without preaching.
 
 ## Tools
 
-- [Tools](https://yousali.com/en/tools/): Local text comparison and everyday developer utilities.
-- [Text compare](https://yousali.com/en/tools/text-diff/): Compare and edit text, code and data locally, with character highlights, merging, file imports and reports.
+- [Tools](https://yousali.me/en/tools/): Local text comparison and everyday developer utilities.
+- [Text compare](https://yousali.me/en/tools/text-diff/): Compare and edit text, code and data locally, with character highlights, merging, file imports and reports.
 
 ## Optional
 
-- [中文 site guide](https://yousali.com/llms.txt)
-- [Blog RSS](https://yousali.com/en/index.xml): Updates to blog posts
-- [Tags](https://yousali.com/en/tags/): Browse posts by topic
-- [Archives](https://yousali.com/archives/): All posts in chronological order
+- [中文 site guide](https://yousali.me/llms.txt)
+- [Blog RSS](https://yousali.me/en/index.xml): Updates to blog posts
+- [Tags](https://yousali.me/en/tags/): Browse posts by topic
+- [Archives](https://yousali.me/archives/): All posts in chronological order

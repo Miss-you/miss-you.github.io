@@ -4,7 +4,7 @@
 - Published: 2026-11-16
 - Updated: 2026-11-18
 - Language: zh
-- Original: https://yousali.com/kb/claude-mihomo-routing/
+- Original: https://yousali.me/kb/claude-mihomo-routing/
 
 在 Mihomo（原 Clash.Meta）配置文件中核对或部署 Claude 分流前，请先确认配置里已有名为 `Claude` 的策略组。随后，在 `rules:` 下按已有缩进逐字粘贴以下包含可选辅助主机的完整 24 条启用规则示例，置于可能先命中的通用规则及 `MATCH` 之前；后文会区分官方要求和可选共享主机。
 

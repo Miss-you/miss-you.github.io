@@ -2,7 +2,7 @@ User-agent: *
 Allow: /
 Disallow: /404.html
 
-Sitemap: https://yousali.com/sitemap.xml
+Sitemap: https://yousali.me/sitemap.xml
 
 # =============================================
 # Search Engines
