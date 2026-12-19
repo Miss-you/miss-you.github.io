@@ -24,10 +24,10 @@ function createMockEnv(overrides = {}) {
   return { env, rows };
 }
 
-function makeRequest(body, { origin = 'https://yousali.com', method = 'POST', path = '/v1/event', headers = {} } = {}) {
+function makeRequest(body, { origin = 'https://yousali.me', method = 'POST', path = '/v1/event', headers = {} } = {}) {
   const reqHeaders = new Headers(headers);
   if (origin !== null) reqHeaders.set('Origin', origin);
-  return new Request(`https://metrics.yousali.com${path}`, {
+  return new Request(`https://metrics.yousali.me${path}`, {
     method,
     headers: reqHeaders,
     body: body === undefined ? undefined : body,
@@ -52,7 +52,7 @@ test('metrics-worker accepts valid event and sets security headers', async () =>
   assert.equal(res.status, 204);
   assert.equal(res.headers.get('X-Content-Type-Options'), 'nosniff');
   assert.equal(res.headers.get('Cache-Control'), 'no-store');
-  assert.equal(res.headers.get('Access-Control-Allow-Origin'), 'https://yousali.com');
+  assert.equal(res.headers.get('Access-Control-Allow-Origin'), 'https://yousali.me');
   assert.equal(rows.length, 1);
   assert.equal(rows[0][0], 'workstyle-quiz');
   assert.equal(rows[0][3], 'quiz_view');
@@ -115,4 +115,13 @@ test('metrics-worker enforces optional RATE_LIMITER binding', async () => {
   });
   const res = await worker.fetch(makeRequest(JSON.stringify(VALID_PAYLOAD)), env);
   assert.equal(res.status, 429);
+});
+
+test('metrics-worker supports both blog hosts during migration', async () => {
+  for (const origin of ['https://www.yousali.me', 'https://yousali.com', 'https://www.yousali.com']) {
+    const { env } = createMockEnv();
+    const res = await worker.fetch(makeRequest(JSON.stringify(VALID_PAYLOAD), { origin }), env);
+    assert.equal(res.status, 204);
+    assert.equal(res.headers.get('Access-Control-Allow-Origin'), origin);
+  }
 });

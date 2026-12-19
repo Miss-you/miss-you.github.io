@@ -14,7 +14,7 @@ import xml.etree.ElementTree as ET
 
 
 REPO = Path(__file__).resolve().parents[1]
-BASE_URL = "https://yousali.com"
+BASE_URL = "https://yousali.me"
 MIHOMO_ROUTE = "/kb/claude-mihomo-routing/"
 
 
@@ -163,7 +163,7 @@ class KnowledgeBaseAcceptance(unittest.TestCase):
                 for entry in ("kb/", "kb/index.xml", "index.xml"):
                     url = f"{BASE_URL}/{prefix}{entry}"
                     self.assertIn(f"]({url})", index)
-                for target in re.findall(r"\]\(https://yousali\.com/([^)]*)\)", index):
+                for target in re.findall(r"\]\(https://yousali\.me/([^)]*)\)", index):
                     output = target + "index.html" if target.endswith("/") else target
                     self.assertTrue((self.output / output).is_file(), f"Missing: {target}")
 

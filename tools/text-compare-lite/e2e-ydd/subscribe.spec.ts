@@ -14,7 +14,7 @@ test('RSS navigation opens the localized subscription page and copies each feed 
     await expect(page.locator('#site-menu').getByRole('link', { name: 'RSS', exact: true })).toHaveAttribute('aria-current', 'page');
 
     for (const [index, path] of ['index.xml', 'en/index.xml', 'stories/index.xml'].entries()) {
-      const url = 'https://yousali.com/' + path;
+      const url = 'https://yousali.me/' + path;
       const heading = page.getByRole('heading', { name: locale.feeds[index], exact: true });
       const row = page.getByRole('listitem').filter({ has: heading });
       await expect(row.getByRole('link', { name: url, exact: true })).toHaveAttribute('href', url);
@@ -37,5 +37,5 @@ test('a blocked clipboard leaves the feed address selected for manual copying', 
   await row.getByRole('button', { name: '复制地址', exact: false }).click();
   await expect(row.getByRole('status')).toContainText('请手动复制');
   await expect(row.getByRole('link')).toBeFocused();
-  expect(await page.evaluate(() => window.getSelection()?.toString())).toBe('https://yousali.com/stories/index.xml');
+  expect(await page.evaluate(() => window.getSelection()?.toString())).toBe('https://yousali.me/stories/index.xml');
 });

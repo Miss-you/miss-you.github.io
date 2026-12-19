@@ -9,7 +9,7 @@ import unittest
 
 
 REPO = Path(__file__).resolve().parents[1]
-BASE_URL = "https://yousali.com"
+BASE_URL = "https://yousali.me"
 ANY_LINK_RE = re.compile(r"\]\(([^)]+)\)")
 CJK_RE = re.compile(r"[\u4e00-\u9fff]")
 EXPECTED_SECTIONS = [

@@ -1,4 +1,4 @@
--- Reusable telemetry table for all YDD blog utilities (yousali.com/tools/*)
+-- Reusable telemetry table for all YDD blog utilities (yousali.me/tools/*)
 CREATE TABLE IF NOT EXISTS tool_events (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),

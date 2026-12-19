@@ -1,4 +1,6 @@
 const PROD_ALLOWED_ORIGINS = [
+  "https://yousali.me",
+  "https://www.yousali.me",
   "https://yousali.com",
   "https://www.yousali.com"
 ];
@@ -41,7 +43,7 @@ function getAllowedOrigins(env) {
 }
 
 function responseHeaders(origin, allowedOrigins) {
-  const allow = allowedOrigins.has(origin) ? origin : "https://yousali.com";
+  const allow = allowedOrigins.has(origin) ? origin : PROD_ALLOWED_ORIGINS[0];
   return {
     "Access-Control-Allow-Origin": allow,
     "Access-Control-Allow-Methods": "POST, OPTIONS",

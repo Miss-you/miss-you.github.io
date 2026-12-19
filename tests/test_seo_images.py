@@ -89,7 +89,7 @@ class SeoImagesTest(unittest.TestCase):
         if parsed.scheme not in ("", "http", "https"):
             return None
         if parsed.scheme in ("http", "https"):
-            if parsed.netloc == "yousali.com":
+            if parsed.netloc == "yousali.me":
                 return self.output / unquote(parsed.path).lstrip("/")
             return None
         if not parsed.path:

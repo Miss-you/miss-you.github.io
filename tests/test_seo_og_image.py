@@ -11,7 +11,7 @@ from urllib.parse import unquote, urlparse
 
 
 REPO = Path(__file__).resolve().parents[1]
-DEFAULT_OG_IMAGE = "https://yousali.com/images/og-default.png"
+DEFAULT_OG_IMAGE = "https://yousali.me/images/og-default.png"
 
 
 class SocialMetaParser(HTMLParser):
@@ -81,7 +81,7 @@ class SeoOgImageTest(unittest.TestCase):
         self.assertIn(parsed.scheme, ("http", "https"), f"{rel_path}: non-absolute URL {url!r}")
         self.assertTrue(parsed.netloc, f"{rel_path}: missing host in {url!r}")
         self.assertNotIn("//", parsed.path, f"{rel_path}: double slash in {url!r}")
-        if parsed.netloc == "yousali.com":
+        if parsed.netloc == "yousali.me":
             asset = self.output / unquote(parsed.path).lstrip("/")
             self.assertTrue(asset.is_file(), f"{rel_path}: local OG/Twitter image missing at {asset}")
 
@@ -118,11 +118,11 @@ class SeoOgImageTest(unittest.TestCase):
         cases = [
             (
                 "posts/20261102-ai-slop-attention/index.html",
-                "https://yousali.com/posts/20261102-ai-slop-attention/images/cover.png",
+                "https://yousali.me/posts/20261102-ai-slop-attention/images/cover.png",
             ),
             (
                 "posts/20261102-ai-slop-attention-en/index.html",
-                "https://yousali.com/posts/20261102-ai-slop-attention-en/images/cover.en.png",
+                "https://yousali.me/posts/20261102-ai-slop-attention-en/images/cover.en.png",
             ),
             (
                 "posts/20260405-harness-engineering-guide/index.html",

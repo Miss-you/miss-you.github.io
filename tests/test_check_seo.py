@@ -270,7 +270,7 @@ class CheckSeoSyntheticFixturesTest(unittest.TestCase):
                         '<img src="fallback.png" alt="Compressed webp"></picture>'
                         '<img src="diagram.svg" alt="Large vector">'
                         '<img src="//cdn.example.com/banner.png" alt="External CDN">'
-                        '<img src="https://yousali.com/posts/media-ok/small.webp" alt="Same origin">'
+                        '<img src="https://yousali.me/posts/media-ok/small.webp" alt="Same origin">'
                     )
                 ),
             )
@@ -286,7 +286,7 @@ class CheckSeoSyntheticFixturesTest(unittest.TestCase):
                     main_body=(
                         '<picture><source type="image/webp" srcset="/posts/media-ok/huge.webp">'
                         '<img src="/posts/media-ok/missing-fallback.png" alt="Bad picture"></picture>'
-                        '<img src="//yousali.com/posts/media-ok/missing.png" alt="Missing same origin">'
+                        '<img src="//yousali.me/posts/media-ok/missing.png" alt="Missing same origin">'
                     )
                 ),
             )
