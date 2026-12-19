@@ -594,8 +594,8 @@ export const EASTER_ARCHETYPES = [
       "退路和预案备得太全，真到必须单点押注的时候，心里总惦记着后手，出手反而不够干脆。"
     ],
     readings: [
-      { source: "YDD", title: "《为什么你读了100本书，生活却没什么变化？》：别只背方法论，下场跑通才算数", url: "https://yousali.com/posts/20260307-closed-loop-thinking/" },
-      { source: "YDD", title: "《你不是在选赛道，你是在选标签》：看清阶段与定位，别拿错误标签框死自己", url: "https://yousali.com/posts/20260325-choosing-labels-not-tracks/" },
+      { source: "YDD", title: "《为什么你读了100本书，生活却没什么变化？》：别只背方法论，下场跑通才算数", url: "https://yousali.me/posts/20260307-closed-loop-thinking/" },
+      { source: "YDD", title: "《你不是在选赛道，你是在选标签》：看清阶段与定位，别拿错误标签框死自己", url: "https://yousali.me/posts/20260325-choosing-labels-not-tracks/" },
       { source: "Paul Graham", title: "Founder Mode：公司变大后，怎么兼顾一线体感与体系化运转", url: "https://paulgraham.com/foundermode.html" }
     ],
     image: "/assets/workstyle-quiz/all-domain-ace.jpg",
@@ -628,7 +628,7 @@ export const EASTER_ARCHETYPES = [
       "整天盯着上面风向，久了容易拿内部口径当用户反馈，换个不吃汇报套路的新环境就会水土不服。"
     ],
     readings: [
-      { source: "YDD", title: "《选工作，你在看朋友圈还是体检报告？》：看懂组织信号，也别忘了手里硬仗的体检报告", url: "https://yousali.com/posts/20260214-choose-leader-signal-vs-system/" },
+      { source: "YDD", title: "《选工作，你在看朋友圈还是体检报告？》：看懂组织信号，也别忘了手里硬仗的体检报告", url: "https://yousali.me/posts/20260214-choose-leader-signal-vs-system/" },
       { source: "课代表立正", title: "《职场的权力是幻觉吗》：分清“借来的职权”和离开大平台依然成立的硬本事", url: "https://www.youtube.com/watch?v=_rxUqUvv2Qw" },
       { source: "课代表立正", title: "《职场不再奖励表演式工作》：怎么让扎实产出而不是漂亮周报替你说话", url: "https://share.transistor.fm/s/a8fc0fee" }
     ],

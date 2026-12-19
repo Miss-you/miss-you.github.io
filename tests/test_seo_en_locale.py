@@ -216,10 +216,10 @@ class SeoEnLocaleTest(unittest.TestCase):
         en_alias = self.parse_page("en/posts/20250715-hugo-tutorial/index.html")
         self.assertEqual(
             en_alias.canonical,
-            "https://yousali.com/posts/20250715-hugo-tutorial/",
+            "https://yousali.me/posts/20250715-hugo-tutorial/",
         )
         self.assertIn(
-            "https://yousali.com/posts/20250715-hugo-tutorial/",
+            "https://yousali.me/posts/20250715-hugo-tutorial/",
             en_alias.refresh or "",
         )
 

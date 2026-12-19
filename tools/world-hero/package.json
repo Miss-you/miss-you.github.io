@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "description": "Monument Valley-inspired interactive 3D hero for yousali.com",
+  "description": "Monument Valley-inspired interactive 3D hero for yousali.me",
   "scripts": {
     "dev": "vite",
     "build": "tsc --noEmit && vite build",

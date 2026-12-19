@@ -809,7 +809,7 @@ async function downloadCardPng() {
       ctx.font = `500 22px ${sans}`;
       ctx.fillText("陆军守盘 vs 海军上船", x, footer.subY);
       ctx.font = `500 20px ${mono}`;
-      ctx.fillText("yousali.com/tools/workstyle-quiz/", x, footer.urlY);
+      ctx.fillText("yousali.me/tools/workstyle-quiz/", x, footer.urlY);
 
       ctx.fillStyle = "#ffffff";
       ctx.strokeStyle = palette.border;
@@ -829,7 +829,7 @@ async function downloadCardPng() {
       ctx.textAlign = "center";
       ctx.fillStyle = palette.muted;
       ctx.font = `500 20px ${mono}`;
-      ctx.fillText("测测你是陆军还是海军 → yousali.com/tools/workstyle-quiz/", W / 2, footerY);
+      ctx.fillText("测测你是陆军还是海军 → yousali.me/tools/workstyle-quiz/", W / 2, footerY);
     }
 
     const filename = isEasterEgg
@@ -990,7 +990,7 @@ async function copySummaryText() {
     partner ? `最佳拍档：【${partner.name}】` : "",
     "",
     `打法光谱：${stageDim.shortLeft} ${100 - stageDim.value}% / ${stageDim.shortRight} ${stageDim.value}% · ${infDim.shortLeft} ${100 - infDim.value}% / ${infDim.shortRight} ${infDim.value}%`,
-    `你们来测测看自己是守大盘的陆军，还是爱闯新坑的海军：https://yousali.com/tools/workstyle-quiz/`
+    `你们来测测看自己是守大盘的陆军，还是爱闯新坑的海军：https://yousali.me/tools/workstyle-quiz/`
   ].filter((l, i, arr) => l !== "" || (i > 0 && arr[i - 1] !== ""));
 
   const text = lines.join("\n");

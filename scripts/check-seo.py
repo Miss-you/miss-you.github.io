@@ -271,7 +271,7 @@ def _extract_jsonld_types(data: object) -> list[str]:
 def run_checks(
     public_dir: Path,
     max_image_bytes: int = 500 * 1024,
-    site_host: str = "yousali.com",
+    site_host: str = "yousali.me",
 ) -> list[CheckResult]:
     public_root = public_dir.resolve()
     html_files = sorted(public_root.rglob("*.html"))
@@ -439,8 +439,8 @@ def main(argv: list[str] | None = None) -> int:
     )
     parser.add_argument(
         "--site-host",
-        default="yousali.com",
-        help="Primary site host used to resolve absolute same-origin image URLs (default: yousali.com)",
+        default="yousali.me",
+        help="Primary site host used to resolve absolute same-origin image URLs (default: yousali.me)",
     )
     args = parser.parse_args(argv)
 

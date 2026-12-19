@@ -4,7 +4,7 @@
 <html lang="zh-CN" data-theme="light">
 <head>
   <meta charset="utf-8">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; connect-src https://metrics.yousali.com; img-src 'self' data: blob:; font-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'; media-src 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; connect-src https://metrics.yousali.me; img-src 'self' data: blob:; font-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'; media-src 'none'">
   <meta name="referrer" content="no-referrer">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="{{ .Description }}">
@@ -21,7 +21,7 @@
 <body>
   <a class="skip-link" href="#workspace">{{ .Title }}</a>
   {{ partial "site-header.html" (dict "page" . "isolated" true) }}
-  <main id="workspace" data-metrics-endpoint="https://metrics.yousali.com/v1/event">
+  <main id="workspace" data-metrics-endpoint="https://metrics.yousali.me/v1/event">
     <noscript>
       <p class="notice">此互动测试需要启用 JavaScript 才能在浏览器本地计分与生成结果海报。</p>
     </noscript>

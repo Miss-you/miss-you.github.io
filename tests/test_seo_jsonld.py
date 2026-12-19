@@ -103,7 +103,7 @@ class SeoJsonLdTest(unittest.TestCase):
     def assert_unified_person(self, person, context):
         self.assertEqual(person.get("@type"), "Person", context)
         self.assertEqual(person.get("name"), "Yousa Li", context)
-        self.assertEqual(person.get("url"), "https://yousali.com/", context)
+        self.assertEqual(person.get("url"), "https://yousali.me/", context)
         same_as = person.get("sameAs", [])
         self.assertIn("https://github.com/Miss-you", same_as, context)
         for link in same_as:
@@ -152,8 +152,8 @@ class SeoJsonLdTest(unittest.TestCase):
 
     def test_home_pages_emit_single_website_schema(self):
         cases = [
-            ("index.html", "https://yousali.com/", "zh-CN"),
-            ("en/index.html", "https://yousali.com/en/", "en-US"),
+            ("index.html", "https://yousali.me/", "zh-CN"),
+            ("en/index.html", "https://yousali.me/en/", "en-US"),
         ]
         for rel, expected_url, expected_lang in cases:
             with self.subTest(page=rel):
@@ -193,7 +193,7 @@ class SeoJsonLdTest(unittest.TestCase):
                 for item in items:
                     self.assertTrue(item.get("name"), f"Empty breadcrumb name on {rel}")
                     self.assertTrue(
-                        item.get("item", "").startswith("https://yousali.com/"),
+                        item.get("item", "").startswith("https://yousali.me/"),
                         f"Invalid breadcrumb item URL on {rel}: {item}",
                     )
 
@@ -207,7 +207,7 @@ class SeoJsonLdTest(unittest.TestCase):
                 self.assertGreater(post["wordCount"], 0)
                 self.assertEqual(post.get("mainEntityOfPage", {}).get("@type"), "WebPage")
                 self.assertTrue(
-                    post.get("mainEntityOfPage", {}).get("@id", "").startswith("https://yousali.com/")
+                    post.get("mainEntityOfPage", {}).get("@id", "").startswith("https://yousali.me/")
                 )
                 self.assert_unified_person(post.get("author", {}), f"{rel} author")
                 self.assert_unified_person(post.get("publisher", {}), f"{rel} publisher")
@@ -227,7 +227,7 @@ class SeoJsonLdTest(unittest.TestCase):
 
         self.assertEqual(
             post.get("image"),
-            "https://yousali.com/posts/20261102-ai-slop-attention/images/cover.png",
+            "https://yousali.me/posts/20261102-ai-slop-attention/images/cover.png",
         )
         self.assertEqual(post.get("inLanguage"), "zh-CN")
         self.assertIn("AI", post.get("keywords", []))
