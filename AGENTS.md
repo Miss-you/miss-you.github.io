@@ -18,7 +18,7 @@
 ./scripts/verify.sh # Canonical local verification (posts, node tests, Hugo build, python tests, wordcount)
 ```
 
-`./scripts/verify.sh` mirrors `.github/workflows/deploy.yml` plus the post/wordcount checks, prints total/passed/failed/skipped counts, and writes logs and `summary.json` under `output/verify/`. Pass `--with-browser` to also run the Playwright blog acceptance suite (`npm --prefix tools/text-compare-lite run test:blog`).
+`./scripts/verify.sh` installs dependencies with `npm ci --ignore-scripts` when a tool has no `node_modules/`. It tests and builds `text-compare-lite` and `world-hero` before running Hugo, SEO and Python checks. It runs the post and word-count checks with `--strict` so missing language metadata and conflicting rendered units fail verification. Language guesses remain warnings. Logs and `summary.json` go under `output/verify/`. Pass `--with-browser` to also run the Playwright blog acceptance suite (`npm --prefix tools/text-compare-lite run test:blog`).
 
 Run `scripts/install-git-hooks.sh` once per clone. It sets `core.hooksPath` to the tracked `.githooks/`. The `pre-push` hook refuses to push, force-push, or delete `main`, so changes reach `main` through a merged pull request (for an emergency manual push, a human may set `BLOG_ALLOW_MAIN_PUSH=1`; agents never set it and never pass `--no-verify`). `scripts/verify.sh` warns when the hooks are not installed.
 
@@ -156,7 +156,7 @@ Use `blog-dev` to take a code, layout, CSS, tool, or site-structure requirement 
 
 ## Deployment Notes
 - GitHub Actions (.github/workflows/deploy.yml) builds on each `main` push and publishes `public/` to `gh-pages`. Do not commit `public/`, `docs/`, or `output/`; all three are ignored.
-- Custom domain is handled through CNAME on `gh-pages`; verify `yousali.com` after major releases.
+- Custom domain is handled through CNAME on `gh-pages`. Verify `yousali.me` after major releases.
 
 ## References
 

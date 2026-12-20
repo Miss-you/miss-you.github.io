@@ -24,8 +24,8 @@
 #   GH_REPO             Target repository for --pr (default: Miss-you/miss-you.github.io).
 #   AI_REVIEW_PROXY     Proxy for agy. Default: $HTTPS_PROXY, else http://127.0.0.1:7890.
 #                       Set to "none" to connect directly.
-#   AI_REVIEW_TEMPLATE  Prompt template. Default:
-#                       ~/.agents/skills/superpowers/requesting-code-review/code-reviewer.md
+#   AI_REVIEW_TEMPLATE  Prompt template. Defaults to a local Superpowers template
+#                       when available, otherwise the built-in review template.
 #                       Placeholders may be written {NAME} or [NAME]: DESCRIPTION (or
 #                       WHAT_WAS_IMPLEMENTED), PLAN_OR_REQUIREMENTS, PLAN_REFERENCE,
 #                       BASE_SHA, HEAD_SHA. Without a requirements placeholder, the
@@ -44,7 +44,14 @@ repo_root=$(pwd)
 repo=${GH_REPO:-Miss-you/miss-you.github.io}
 
 die() { printf 'ai-review: %s\n' "$1" >&2; exit "${2:-1}"; }
-arg_text() { if [[ $1 == @* ]]; then cat "${1#@}"; else printf '%s' "$1"; fi; }
+arg_text() {
+    if [[ $1 == @* ]]; then
+        [[ -f ${1#@} && -r ${1#@} ]] || die "cannot read file: ${1#@}" 2
+        cat -- "${1#@}"
+    else
+        printf '%s' "$1"
+    fi
+}
 
 pr='' expect_head='' what='' requirements='' dry_run=0 positional=()
 while [[ $# -gt 0 ]]; do
@@ -97,7 +104,7 @@ if [[ -n $pr ]]; then
             || die "unknown --expect-head ${expect_head:-HEAD}; pass the full 40-character SHA" 2
     fi
     read_pr() {
-        pr_json=$(gh pr view "$pr" -R "$repo" --json baseRefName,headRefOid,title,body) \
+        pr_json=$(gh pr view "$pr" -R "$repo" --json baseRefName,headRefOid,title,body,url) \
             || die "cannot read PR $pr with gh"
     }
     pr_field() { python3 -c 'import json,sys; print(json.load(sys.stdin).get(sys.argv[1]) or "")' "$1" <<<"$pr_json"; }
@@ -120,10 +127,17 @@ if [[ -n $pr ]]; then
     fi
     printf 'ai-review: PR #%s head %s matches the expected head\n' "$pr" "$head" >&2
     base_branch=$(pr_field baseRefName)
-    git fetch -q origin "+refs/heads/$base_branch:refs/remotes/origin/$base_branch" "pull/$pr/head" \
-        || die "cannot fetch PR $pr from origin"
-    base=$(git merge-base "refs/remotes/origin/$base_branch" "$head") \
-        || die "cannot find a merge base between origin/$base_branch and the PR head"
+    # The checkout's origin may be a fork. Fetch both refs together from the
+    # repository that owns the PR without updating the fork's tracking refs.
+    pr_url=$(pr_field url)
+    git fetch -q --no-tags "${pr_url%/pull/*}.git" "refs/heads/$base_branch" "refs/pull/$pr/head" \
+        || die "cannot fetch PR $pr from $repo"
+    fetch_file=$(git rev-parse --git-path FETCH_HEAD)
+    fetched_base=$(awk 'NR == 1 {print $1}' "$fetch_file")
+    fetched_head=$(awk 'NR == 2 {print $1}' "$fetch_file")
+    [[ $fetched_head == "$head" ]] || die "PR #$pr changed during fetch; confirm its current head and rerun"
+    base=$(git merge-base "$fetched_base" "$head") \
+        || die "cannot find a merge base between $repo/$base_branch and the PR head"
     [[ -n $what ]] || what="PR #$pr: $(pr_field title)"
     [[ -n $requirements ]] || requirements=$(pr_field body)
 else

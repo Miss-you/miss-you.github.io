@@ -2,6 +2,7 @@
 # Canonical local verification entrypoint for miss-you.github.io.
 # Mirrors .github/workflows/deploy.yml plus post/wordcount checks, and writes
 # logs and summary.json under output/verify/.
+# Installs missing tool dependencies with npm ci --ignore-scripts.
 #
 #   ./scripts/verify.sh                run core checks (posts, node tests, Hugo build, python tests, wordcount)
 #   ./scripts/verify.sh --with-browser also run Playwright blog acceptance tests
@@ -43,10 +44,12 @@ run_step() {
     total=$((total + 1))
     printf '==> %s\n' "$name"
     if "$@" </dev/null >"$log" 2>&1; then
+        step_ok=1
         passed=$((passed + 1))
         printf '%s\tpass\t%s\n' "$name" "$log" >>"$results_file"
         printf '    PASS (%s)\n' "$log"
     else
+        step_ok=0
         failed=$((failed + 1))
         printf '%s\tfail\t%s\n' "$name" "$log" >>"$results_file"
         printf '    FAIL (%s)\n' "$log" >&2
@@ -54,8 +57,8 @@ run_step() {
     fi
 }
 
-# For legacy scripts (check-posts.py, check-wordcount.sh) that exit 0 even when
-# reporting ❌/⚠️ warnings: report `warn` instead of a misleading `pass`.
+# Strict checks fail on missing metadata or actual unit mismatches.
+# Keep heuristic language suggestions visible as warnings.
 run_advisory_step() {
     local name=$1
     shift
@@ -89,32 +92,50 @@ skip_step() {
     printf '==> %s\n    SKIP (%s)\n' "$name" "$reason"
 }
 
-run_advisory_step "check-posts" python3 check-posts.py
+check_tool() {
+    local name=$1 dir=$2
+    if [[ ! -d $dir/node_modules ]]; then
+        run_step "$name-install" npm --prefix "$dir" ci --ignore-scripts
+        if (( ! step_ok )); then
+            skip_step "$name-test" "$name-install failed"
+            skip_step "$name-typecheck" "$name-install failed"
+            skip_step "build-$name" "$name-install failed"
+            assets_ready=0
+            return
+        fi
+    fi
+    run_step "$name-test" npm --prefix "$dir" test
+    run_step "$name-typecheck" npm --prefix "$dir" run typecheck
+    run_step "build-$name" node "scripts/build-$name.mjs"
+    if (( ! step_ok )); then assets_ready=0; fi
+}
+
+run_advisory_step "check-posts" python3 check-posts.py --strict
 run_step "node-tests" node --test tests/*.test.mjs
 
-if [[ -d tools/text-compare-lite/node_modules ]]; then
-    run_step "text-compare-test" npm --prefix tools/text-compare-lite test
-    run_step "text-compare-typecheck" npm --prefix tools/text-compare-lite run typecheck
-    run_step "build-text-compare" node scripts/build-text-compare.mjs
+assets_ready=1
+check_tool text-compare tools/text-compare-lite
+check_tool world-hero tools/world-hero
+
+if (( assets_ready )); then
+    run_step "hugo-build" hugo --minify --buildFuture
 else
-    skip_step "text-compare-test" "tools/text-compare-lite/node_modules missing (run npm --prefix tools/text-compare-lite ci --ignore-scripts)"
-    skip_step "text-compare-typecheck" "tools/text-compare-lite/node_modules missing"
-    skip_step "build-text-compare" "tools/text-compare-lite/node_modules missing"
+    skip_step "hugo-build" "required tool assets unavailable"
 fi
 
-run_step "hugo-build" hugo --minify --buildFuture
-run_step "python-tests" python3 -m unittest discover -s tests -p 'test_*.py'
-run_advisory_step "check-wordcount" ./check-wordcount.sh
-
-if [[ $with_browser -eq 1 ]]; then
-    if [[ -d tools/text-compare-lite/node_modules ]]; then
+if (( assets_ready && step_ok )); then
+    run_step "seo" python3 scripts/check-seo.py --dir public
+    run_step "python-tests" python3 -m unittest discover -s tests -p 'test_*.py'
+    run_advisory_step "check-wordcount" ./check-wordcount.sh --strict
+    if (( with_browser )); then
         run_step "browser-acceptance" npm --prefix tools/text-compare-lite run test:blog
-    else
-        total=$((total + 1))
-        failed=$((failed + 1))
-        reason="tools/text-compare-lite/node_modules missing (required for --with-browser; run npm --prefix tools/text-compare-lite ci --ignore-scripts)"
-        printf '%s\tfail\t%s\n' "browser-acceptance" "$reason" >>"$results_file"
-        printf '==> browser-acceptance\n    FAIL (%s)\n' "$reason" >&2
+    fi
+else
+    for name in seo python-tests check-wordcount; do
+        skip_step "$name" "Hugo build unavailable"
+    done
+    if (( with_browser )); then
+        skip_step "browser-acceptance" "Hugo build unavailable"
     fi
 fi
 
