@@ -5,6 +5,9 @@
 #
 
 set -e
+strict=0
+[[ ${1:-} != --strict ]] || strict=1
+errors=0
 
 echo "=========================================="
 echo "Hugo 字数统计本地检查"
@@ -33,10 +36,11 @@ if [ ! -d "themes/PaperMod/layouts" ]; then
     git submodule update --init --recursive
 fi
 
-# 构建站点（使用内存文件系统避免污染 public/）
+# 并行工作树各自构建，避免覆盖其他会话的检查结果。
 echo "🔄 构建站点..."
-rm -rf /tmp/hugo-check
-hugo --destination /tmp/hugo-check --buildFuture --quiet
+check_dir=$(mktemp -d "${TMPDIR:-/tmp}/hugo-check.XXXXXXXX")
+trap 'rm -rf -- "$check_dir"' EXIT
+hugo --destination "$check_dir" --buildFuture --quiet
 
 echo "✅ 构建完成"
 echo ""
@@ -51,7 +55,7 @@ cd content/posts
 for dir in */; do
     if [ -f "${dir}index.md" ]; then
         slug="${dir%/}"
-        html_file="/tmp/hugo-check/posts/${slug}/index.html"
+        html_file="$check_dir/posts/${slug}/index.html"
         
         if [ -f "$html_file" ]; then
             # BSD grep (macOS) does not support -P; POSIX ERE is sufficient here.
@@ -63,18 +67,14 @@ for dir in */; do
             # 判断状态
             if [ "$lang" = "未设置" ]; then
                 status="❌ 缺少 lang"
-            elif echo "$word_count" | grep -q "字"; then
-                if [ "$lang" = "zh" ]; then
-                    status="✅"
-                else
-                    status="⚠️  lang=en 但显示'字'"
-                fi
+                errors=$((errors + 1))
+            elif [[ $word_count == 未找到 ]]; then
+                status="⚠️  未找到字数"
+            elif [[ $lang == en && $word_count == *字 || $lang == zh && $word_count == *words ]]; then
+                status="⚠️  lang=$lang 与字数单位不符"
+                errors=$((errors + 1))
             else
-                if [ "$lang" = "en" ]; then
-                    status="✅"
-                else
-                    status="⚠️  lang=zh 但显示'words'"
-                fi
+                status="✅"
             fi
             
             printf "%-40s lang=%-4s count=%-12s %s\n" "$slug" "$lang" "$word_count" "$status"
@@ -82,6 +82,10 @@ for dir in */; do
     fi
 done
 cd ../..
+
+if (( strict && errors )); then
+    exit 1
+fi
 
 echo ""
 echo "=========================================="

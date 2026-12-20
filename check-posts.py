@@ -105,6 +105,9 @@ def main():
     print(f"总计: {len(results)} 篇文章")
     print()
     
+    for error in errors:
+        print(f"❌ {error['file']}: {error['error']}")
+
     # 显示问题文章
     issues = [r for r in results if not r['lang_ok'] or r['lang'] == 'NOT SET']
     
@@ -118,7 +121,7 @@ def main():
             print(f"     建议 lang: {r['detected']}")
             print(f"     预估字数: {r['should_show']}")
             print()
-    else:
+    elif not errors:
         print("✅ 所有文章的 lang 参数都正确！")
         print()
     
@@ -141,6 +144,12 @@ def main():
     print("  - 如果 lang=en，Hugo 应显示 'XXX words'")
     print("  - 运行 'hugo server -D' 可以在浏览器中预览实际效果")
     print("=" * 80)
+
+    # 短中文文章也可能被启发式规则识别为英文，语言建议只作提示。
+    if '--strict' in sys.argv[1:] and (
+        errors or any(r['lang'] in ('', 'NOT SET') for r in results)
+    ):
+        sys.exit(1)
 
 if __name__ == '__main__':
     main()
