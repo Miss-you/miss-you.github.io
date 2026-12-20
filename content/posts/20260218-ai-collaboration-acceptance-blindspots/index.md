@@ -8,8 +8,6 @@ categories: ["技术", "工程实践"]
 description: "169 个测试全过，功能却完全失效。本文解剖一个真实任务的四层验收漏斗，揭示多层架构中横向传播遗漏的本质问题——以及不同 Prompt 策略如何决定验收效率。"
 ---
 
-# 不要让 AI 批改自己的试卷 —— 一次 16 处遗漏的协作复盘
-
 > [Tokscale](https://github.com/synaptic-dev/tokscale) 是一个开源的 AI 编程助手用量统计工具。它扫描本地各 AI 编程助手（Claude Code、Codex CLI、Gemini CLI 等）的会话文件，解析每次对话的 token 消耗量并汇总成本。技术上，Rust Core 负责解析各家助手的本地会话格式并提取 token 数据，TypeScript CLI/TUI/Frontend 负责过滤、展示和提交统计结果。
 
 TypeScript 编译零错误，`clippy` 零 warning，CLI 返回正确数据。AI 报告「代码完成」。

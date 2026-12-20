@@ -8,8 +8,6 @@ categories: ["技术"]
 description: "METR 实验显示 AI 辅助编码客观慢 19% 但主观觉得快 20%。本文从约束理论、Spec/Rule/Skill 架构、验证闭环、并发策略四个维度拆解效率悖论，论证 AI Coding 的真正红利不在加速，而在能力进化。"
 ---
 
-# 为什么 AI 写代码更快但交付没变，以及我怎么把它扳回来的
-
 ## 一、你以为快了 20%，实验说你慢了 19%
 
 ![AI 辅助编码效率悖论：交付速度 -19% vs 编码速度感受 +20%](https://raw.githubusercontent.com/Miss-you/img/master/blog/20260303-ai-coding-efficiency-to-evolution/01-efficiency-paradox.png)

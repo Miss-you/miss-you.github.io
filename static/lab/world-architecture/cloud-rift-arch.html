@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <link rel="icon" href="data:,">
+  <title>云峡单拱</title>
+  <style>
+    :root{color:#172b3c;background:#aabac6;font:15px/1.5 system-ui,sans-serif}
+    body{margin:0}
+    main{position:relative}
+    #stage{height:100svh;min-height:390px;background:radial-gradient(ellipse at 57% 40%,#f3d1db 0%,#d9bfd8 48%,#b1a8cb 92%)}
+    #stage[data-ready=true] .scene-fallback{display:none}
+    #stage:not([data-ready=true])~nav{visibility:hidden}
+    .scene-fallback{margin:0;padding:clamp(120px,20vh,190px) 16px 16px;text-align:center}
+    .scene-fallback img{display:block;width:min(100%,960px);height:auto;margin:auto}
+    canvas{display:block;touch-action:none;cursor:grab}
+    .ledge-label{position:absolute;z-index:1;transform:translate(-50%,-50%);pointer-events:none;
+      border:1px solid #d0d9db;background:#253c50;color:#f9f4e7;border-radius:2px;
+      white-space:nowrap;padding:2px 7px;font-size:12px}
+    [hidden]{display:none}
+    header{position:absolute;z-index:1;left:clamp(16px,4vw,62px);top:clamp(15px,4vh,46px);pointer-events:none;
+      color:#fff8e8;text-shadow:0 2px 5px #152636,0 0 16px #34475a}
+    header a{display:inline-block;margin-bottom:8px;color:inherit;pointer-events:auto;text-decoration-thickness:1px;text-underline-offset:.2em}
+    h1{margin:0;font:650 clamp(28px,4vw,58px)/1.12 "Songti SC","Noto Serif CJK SC",serif;letter-spacing:.08em}
+    p{margin:.55em 0 0}
+    nav{display:flex;flex-wrap:wrap;gap:5px;position:absolute;z-index:2;right:clamp(12px,4vw,62px);bottom:clamp(12px,4vh,46px)}
+    button{font:inherit;padding:8px 15px;border:1px solid #253b50;color:#253b50;background:#f0ece2;cursor:pointer}
+    button[aria-pressed=true]{background:#243c51;color:#fbf2dc}
+    button:focus-visible{outline:2px solid #e7b575;outline-offset:3px}
+    @media(max-width:580px){header p{font-size:13px}nav{right:12px;left:12px;justify-content:center;gap:4px}button{padding:8px 8px;font-size:12px}.ledge-label{font-size:10px;padding:2px 3px}}
+  </style>
+  <script defer src="./cloud-rift-assets/cloud-rift-arch.js"></script>
+</head>
+<body>
+  <main>
+    <header>
+      <a href="../">← 实验室</a>
+      <h1>云峡单拱</h1>
+      <p>西岸主堡 · 东岸修道院</p>
+    </header>
+    <div id="stage" aria-label="绝壁山道、居民街和单跨石拱桥的三维模型">
+      <figure class="scene-fallback">
+        <img src="./thumbs/cloud-rift-arch.jpg" width="960" height="540" alt="单拱石桥连接两侧高耸绝壁，主堡与修道院分立于上层台地。">
+        <figcaption>云峡单拱总览</figcaption>
+      </figure>
+    </div>
+    <nav aria-label="模型视角">
+      <button data-view="group" type="button">双堡总览</button>
+      <button data-view="ledges" type="button">层叠台地</button>
+      <button data-view="stairs" type="button">西堡石梯</button>
+      <button data-view="east-stairs" type="button">东院石梯</button>
+      <button data-view="cliff-path" type="button">后峡山道</button>
+      <button data-view="west-cliff-entry" type="button">西后峡入口</button>
+      <button data-view="cliff-rest" type="button">岩梯歇脚台</button>
+      <button data-view="east-cliff-route" type="button">东后峡山道</button>
+      <button data-view="entry-stairs" type="button">入户石阶</button>
+      <button data-view="wards" type="button">居民街</button>
+      <button data-view="bridge" type="button">登桥</button>
+      <button data-view="drop" type="button">桥栏俯望</button>
+      <button data-view="underside" type="button">云底仰看</button>
+    </nav>
+  </main>
+</body>
+</html>

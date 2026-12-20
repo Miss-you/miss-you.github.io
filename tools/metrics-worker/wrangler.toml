@@ -2,8 +2,9 @@ name = "ydd-tool-metrics"
 main = "src/index.js"
 compatibility_date = "2026-01-01"
 
-# Bind custom domain on your Cloudflare zone (yousali.com)
+# Keep both bindings during the domain migration.
 routes = [
+  { pattern = "metrics.yousali.me", custom_domain = true },
   { pattern = "metrics.yousali.com", custom_domain = true }
 ]
 

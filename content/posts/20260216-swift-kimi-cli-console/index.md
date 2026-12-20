@@ -8,8 +8,6 @@ categories: ["技术", "AI"]
 description: "用约 300 行 Swift 代码，零第三方依赖，把 iPhone 变成功能完备的 Kimi CLI 控制台。详解 Web UI 架构、Wire 协议和 iOS 封装实现。"
 ---
 
-# 用 300 行 Swift 让 iPhone 变成 Kimi CLI 控制台
-
 你在咖啡馆喝完拿铁，突然想起 Mac 上挂着的 Kimi CLI 正在跑一个代码分析任务。你掏出手机，打开一个原生 App，看到 Agent 的输出正在实时滚动，已经跑完三分之二。你追加一条新指令，然后继续刷朋友圈。
 
 这不是科幻场景。只需要约 300 行 Swift 代码，零第三方依赖，就能把 iPhone 变成功能完备的 Kimi CLI 控制台。手机端并不是把 CLI 跑在手机上，而是给 Kimi 已有的 Web UI 套一层原生壳，借助 WebView 直接复用现有界面。这个项目的特点是代码量少，更多时间花在理解架构和拆解任务上。

@@ -1,0 +1,1041 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Orca × Multica 工作流对照 · Yousa Lab</title>
+<meta name="description" content="带上自己的问题，聊聊使用 Agent 的转折点、5～10 个任务后的并发瓶颈和下一次实验。">
+<style>
+:root {
+  color-scheme: light;
+  --paper:#f6f8f7; --card:#fff; --ink:#132e39; --muted:#526b73; --line:#dce5e5;
+  --teal:#00776f; --wash:#e5f5f1; --sea:#21aa9e; --hint:#f2f6f6; --soft:#fcfdfd;
+  --amber:#a25909; --gold:#f4ad43; --shadow:0 6px 20px #0b3a4206;
+}
+:root[data-theme=dark] {
+  color-scheme:dark;
+  --paper:#0e1c23; --card:#162932; --ink:#ecf5f5; --muted:#a7bec4; --line:#304650;
+  --teal:#69ded0; --wash:#183f40; --sea:#37cbbc; --hint:#223740; --soft:#172c36;
+  --amber:#ffcc78; --shadow:none;
+}
+* { box-sizing:border-box }
+[hidden] { display:none !important }
+body { margin:0; background:var(--paper); color:var(--ink); font:16px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif; -webkit-font-smoothing:antialiased }
+button,textarea { font:inherit; color:inherit }
+button,a { -webkit-tap-highlight-color:transparent; touch-action:manipulation }
+button { display:inline-flex; align-items:center; justify-content:center; gap:7px; padding:0; background:none; border:0; cursor:pointer; border-radius:9px; transition:background .15s,border-color .15s,color .15s }
+a { color:var(--teal); text-underline-offset:4px }
+button:disabled { opacity:.44; cursor:default }
+:focus-visible { outline:3px solid var(--sea); outline-offset:3px }
+h1,h2,p { margin:0 }
+svg { display:block }
+.icon { width:19px; height:19px; flex:none; fill:none; stroke:currentColor; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round }
+.row,.between { display:flex; align-items:center; gap:10px }
+.between { justify-content:space-between }
+.wrap { width:min(1120px,92%); margin:auto }
+.small,footer { color:var(--muted); font-size:14px }
+.num,time,kbd { font-family:ui-monospace,"SFMono-Regular",Consolas,monospace; font-variant-numeric:tabular-nums }
+.btn,.primary,.square { min-height:42px; font-size:14px; font-weight:550; padding:0 16px; border:1px solid var(--line); background:var(--card) }
+.primary { color:white; background:#00786f; border-color:transparent }
+.square { padding:0; width:40px; min-height:40px; color:var(--muted); background:transparent }
+.link { font-size:14px; min-height:38px; color:var(--muted) }
+header { border-bottom:1px solid var(--line); background:var(--card); position:sticky; top:0; z-index:2 }
+header .wrap { min-height:68px }
+.brand { color:var(--ink); font-size:17px; font-weight:660; text-decoration:none; gap:9px }
+.brand .icon { width:25px; height:25px; color:var(--teal) }
+header .small { border-left:1px solid var(--line); padding-left:16px; margin-left:7px }
+#clock { font-size:20px; letter-spacing:.02em; font-weight:600 }
+#start { background:var(--wash); color:var(--teal); border:none; min-height:38px }
+#start .icon { width:15px; fill:currentColor }
+#restart { width:32px; min-height:36px; border:0 }
+#theme { margin-left:8px; border-radius:100% }
+.hero { position:relative; display:flex; flex-direction:column; justify-content:center; min-height:168px; isolation:isolate }
+.art { width:35%; max-height:99%; position:absolute; right:0; bottom:0; z-index:-1; overflow:visible }
+.eyebrow { color:var(--teal); font-size:12px; font-weight:700; letter-spacing:.135em }
+.eyebrow:before { content:""; width:26px; height:2px; background:currentColor }
+h1 { font-size:clamp(32px,3.6vw,46px); letter-spacing:-.035em; line-height:1.25; margin:10px 0 12px; font-weight:740 }
+h1 span { color:var(--teal); font-weight:500 }
+.hero p { color:var(--muted); font-size:16px }
+nav { display:grid; grid-template-columns:repeat(4,1fr); gap:7px; margin:0 0 22px; scroll-margin-top:78px }
+nav button { flex-direction:column; gap:4px; align-items:stretch; text-align:left; padding:15px 16px 14px; border-radius:3px 3px 10px 10px; border-top:4px solid var(--line); color:var(--muted) }
+nav button[aria-current] { border-color:var(--teal); background:var(--wash); color:var(--teal) }
+nav time { font-size:13px; font-weight:500 }
+nav b { font-size:17px; font-weight:630 }
+nav em { font-style:normal; font-size:12px; color:var(--amber); margin-left:7px }
+nav small { font-size:13px }
+nav .running time:after { content:""; display:inline-block; width:7px; height:7px; background:var(--sea); border-radius:100%; margin:0 0 2px 8px }
+#quiz { display:grid; grid-template-columns: minmax(0,1fr) 340px; gap:22px }
+.panel,dialog { min-width:0; background:var(--card); border:1px solid var(--line); border-radius:18px; box-shadow:var(--shadow); padding:30px 34px; color:var(--ink) }
+.question { display:flex; flex-direction:column; min-height:0; align-self:start }
+.counter { color:var(--teal); font-weight:650; font-size:15px; gap:14px }
+.counter .num { background:var(--wash); padding:5px 11px; border-radius:7px; font-size:15px }
+#mark { padding:0 10px; margin-right:-10px }
+#mark[aria-pressed=true],.flag { color:var(--amber) }
+#mark[aria-pressed=true] .icon { fill:var(--gold) }
+#prompt { font-size:clamp(22px,2vw,28px); line-height:1.45; margin:16px 0 16px; letter-spacing:-.01em; text-wrap:balance }
+#choices { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; margin-bottom:0 }
+#choices button { padding:11px 14px; gap:10px; min-height:62px; justify-content:flex-start; border:1.5px solid var(--line); background:var(--soft); text-align:left; font-size:16px; font-weight:520; border-radius:12px }
+kbd { display:grid; place-items:center; background:var(--hint); color:var(--muted); border-radius:8px; font-size:16px; font-weight:600; width:34px; height:34px; flex:none }
+#choices button[aria-pressed=true],#grid button[aria-current] { border-color:var(--teal); background:var(--wash); color:var(--teal); box-shadow:inset 0 0 0 1px var(--teal) }
+#choices [aria-pressed=true] kbd { background:var(--teal); color:var(--card) }
+.actions { padding-top:16px; border-top:1px solid var(--line); margin-top:auto }
+.actions .primary { min-width:116px }
+.actions .small { font-size:13px }
+h2 { font-size:19px; font-weight:650 }
+#grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:7px; margin:10px 0 16px }
+#grid button { position:relative; flex-direction:column; gap:1px; min-height:52px; font-size:13px; background:var(--hint); color:var(--muted); border:1px solid transparent; border-radius:8px }
+#grid .num { font-size:13px; font-weight:630 }
+#grid .done { color:var(--teal); background:var(--wash) }
+#grid .flag { width:9px; position:absolute; top:0; right:7px; height:12px; background:var(--gold); clip-path:polygon(0 0,100% 0,100% 100%,50% 72%,0 100%) }
+footer { margin:14px 0 24px; font-size:13px }
+footer .icon { width:16px }
+#clear { font-size:13px }
+details { border-top:1px solid var(--line) }
+summary { list-style:none; cursor:pointer; padding:16px 0; display:flex; align-items:center; gap:14px; font-weight:600 }
+summary::-webkit-details-marker { display:none }
+summary .icon { margin-left:auto; color:var(--muted) }
+[open] summary .icon { transform:rotate(90deg) }
+details p { margin:0 0 20px 32px; line-height:1.7 }
+details .small { margin-bottom:8px }
+.bar { display:grid; grid-template-columns:185px 1fr 28px; align-items:center; gap:10px; font-size:14px }
+.bar i { height:8px; border-radius:4px; background:var(--hint); overflow:hidden }
+.bar i span { display:block; height:100%; border-radius:4px; background:var(--sea) }
+.bar strong { font-size:14px; font-weight:600 }
+:root[data-theme=dark] .whale { stroke:#86c6c6; stroke-width:1.3 }
+label { display:block; font-weight:600; margin-top:20px }
+textarea { display:block; width:100%; margin:8px 0 18px; padding:14px; background:var(--soft); border:1px solid var(--line); border-radius:10px; resize:vertical; min-height:86px }
+textarea::placeholder { color:var(--muted) }
+dialog { max-height:90dvh; width:min(520px,94vw); box-shadow:0 16px 75px #0b28393d }
+dialog::backdrop { background:#05161f71 }
+dialog p { margin:12px 0 }
+#toast { position:fixed; left:50%; bottom:26px; transform:translateX(-50%); z-index:3; background:var(--ink); color:var(--card); box-shadow:var(--shadow); border-radius:10px; padding:10px 20px; width:max-content; max-width:90vw; font-size:14px; pointer-events:none }
+#toast:empty { display:none }
+#results { margin-left:6px }
+.panel { padding:24px 28px }
+#choices button:last-child:nth-child(odd) { grid-column:1/-1 }
+#choices kbd { width:30px; height:30px }
+.follow { padding:15px 0; margin:7px 0; font-size:15px }
+#follow:before { content:"追问"; font-size:13px; font-weight:600; margin-right:9px; color:var(--teal) }
+#reflections label { padding:12px 14px; background:var(--wash); border-radius:12px; margin:12px 0 0; font-weight:500 }
+#reflections span { display:block; color:var(--teal); margin-bottom:4px; font-size:13px; font-weight:650 }
+#reflections textarea { min-height:54px; margin:9px 0 0; padding:8px 10px; font-size:16px }
+#source { font-size:13px; margin-top:5px }
+#free textarea { margin:12px 0 }
+#reveal { margin-bottom:12px; color:var(--teal) }
+#free { margin-bottom:5px }
+.rail { display:grid; gap:16px; align-content:start }
+.rail .panel { padding:19px 20px }
+input { width:100%; min-width:0; color:var(--ink); font:inherit; font-size:14px; background:var(--soft); border-radius:8px; padding:9px; border:1px solid var(--line) }
+input::placeholder { color:var(--muted) }
+.rail h2 { font-size:17px }
+#grid.few { grid-template-columns:repeat(2,minmax(0,1fr)) }
+#hint { display:block; margin:0 0 10px; font-size:13px }
+#review { width:100%; color:var(--teal); background:var(--wash); border:none }
+#focus label { margin:0 }
+#mine { margin:10px 0 0; min-height:64px; padding:10px 12px; font-size:15px }
+#myQuestion { white-space:pre-wrap; overflow-wrap:anywhere }
+#recap textarea { margin-bottom:18px }
+#report .response { font-weight:600; color:var(--teal) }
+#report .resultGrid { grid-template-columns:1.35fr 1fr; max-width:650px; gap:5px }
+#all { color:var(--teal); font-weight:550 }
+.extra { margin-top:18px }
+.tag { color:var(--teal); font-size:14px; font-weight:600 }
+.extra h2 { margin:10px 0; font-size:20px }
+.extra textarea { margin-bottom:0 }
+#scale { border:none }
+#capacity { padding-top:9px }
+#capacity summary { font-size:18px }
+#capacity label { border-top:1px solid var(--line); padding-top:16px; margin-top:0 }
+#capacity p { margin-left:0 }
+#sizes,.resultGrid { display:grid; grid-template-columns:1.35fr 1fr; gap:8px; align-items:center; font-size:15px; margin:14px 0 20px }
+#sizes { max-width:680px }
+#sizes b { color:var(--teal) }
+.budget { max-width:680px; margin:12px 0 20px }
+.budget .bar { grid-template-columns:80px 1fr 50px; margin-block:7px }
+#resultBox { scroll-margin-top:85px }
+#resultTitle { font-size:24px; outline:0 }
+#stats { margin:8px 0 16px }
+.resultActions { flex-wrap:wrap; margin-bottom:18px }
+#report { overflow-wrap:anywhere; white-space:pre-wrap }
+#report h3 { margin:18px 0 6px; color:var(--teal); font-size:18px }
+#report h4 { margin:0 0 6px; font-size:16px }
+#report p { margin:5px 0 }
+#report article { padding:14px 0; border-bottom:1px solid var(--line) }
+#report article .link { min-height:30px; color:var(--teal); font-weight:600 }
+#report .resultGrid span { padding:5px; background:var(--hint) }
+#warning { color:var(--amber); margin-bottom:14px; font-weight:600 }
+#resultStorage { margin:-6px 0 15px }
+#deeper { color:var(--teal); text-align:left; margin-top:3px; min-height:28px }
+#capacity details,#bridge { scroll-margin-top:85px }
+#report .noteLabel { color:var(--muted); margin-right:12px }
+@media (hover:hover) {
+  button:not(:disabled):hover, #grid button:hover, #choices button:hover, #start:hover { background:var(--wash); color:var(--teal); border-color:var(--teal) }
+  .primary:not(:disabled):hover { background:#005f58; color:white }
+  summary:hover { color:var(--teal) }
+}
+@media (min-width:821px) and (max-height:830px) {
+  header .wrap { min-height:54px }
+  h1 { font-size:35px; margin:4px 0 7px }
+  .hero p { font-size:14px }
+  nav { margin-bottom:14px }
+  nav button { padding:8px 12px; gap:1px }
+  footer { margin-top:5px }
+  .hero { min-height:122px }
+  .question { padding:17px 22px }
+  .rail { gap:10px }
+  .rail .panel { padding:12px 18px }
+  #prompt { font-size:24px; margin:10px 0 12px }
+  #choices button { min-height:55px }
+  .follow { margin:0; padding:12px 0 }
+  #grid button { min-height:48px }
+}
+@media (max-width:1060px) {
+  nav button { position:relative }
+  nav em { position:absolute; right:5px; top:4px; font-size:0 }
+  nav em:not(:empty)::after { content:attr(data-count); font-size:11px; font-weight:700; display:block; width:17px; line-height:17px; border-radius:50%; background:var(--gold); color:#382000; text-align:center }
+}
+@media (max-width:1020px) {
+  #quiz { grid-template-columns:minmax(0,1fr) 290px; gap:14px }
+  .actions .small { display:none }
+  .hero p { font-size:14px }
+  #choices button { font-size:15px; padding:10px }
+  .rail .panel { padding:16px }
+}
+@media (max-width:820px) {
+  #quiz { grid-template-columns:1fr }
+  .hero p { max-width:62% }
+  nav button { padding:10px }
+  nav b { font-size:15px }
+  .rail { display:contents }
+  #focus { grid-row:1 }
+  #mine { min-height:58px; padding:10px }
+  #grid,#grid.few { grid-template-columns:repeat(4,minmax(0,1fr)) }
+  #grid button { font-size:12px }
+  #choices button { font-size:16px }
+  #theme { margin-left:0 }
+  header .small { display:none }
+  .hero { min-height:148px }
+}
+@media (max-width:650px) {
+  header .wrap { min-height:56px }
+  .brand { font-size:15px; gap:4px }
+  .brand .icon { width:21px }
+  header .small,nav small { display:none }
+  nav em { top:-6px; right:0 }
+  header .row { gap:5px }
+  #start { padding:0 9px; min-height:34px; gap:3px; font-size:13px }
+  #clock { font-size:16px }
+  #theme { margin-left:0; width:32px; min-height:34px; border:0 }
+  .art { width:40%; bottom:auto; top:21px }
+  .eyebrow { font-size:10px; letter-spacing:.08em; gap:5px }
+  .eyebrow:before { width:16px }
+  h1 { font-size:clamp(22px,6.3vw,32px); margin:6px 0 10px; line-height:1.25 }
+  h1 strong { display:block; font-weight:inherit }
+  .hero p { max-width:none; font-size:13px }
+  nav { margin-bottom:10px; gap:4px; scroll-margin-top:65px }
+  nav button { text-align:center; padding:8px 0; gap:1px; border-top-width:3px }
+  nav .between { justify-content:center }
+  nav time { font-size:12px }
+  nav b { font-size:clamp(12px,3.5vw,14px) }
+  nav .running time:after { margin-left:3px; width:5px; height:5px }
+  .panel,dialog { padding:16px; border-radius:14px }
+  #mark { font-size:13px }
+  .counter { gap:8px; font-size:14px }
+  .counter .num { font-size:13px; padding:4px 8px }
+  #choices { grid-template-columns:1fr; gap:7px; margin-bottom:9px }
+  kbd { width:29px; height:29px; font-size:15px }
+  .btn,.primary { font-size:14px; padding:0 11px }
+  details p { margin-left:0 }
+  footer.between { gap:0; flex-wrap:wrap }
+  footer .row { gap:4px }
+  .wrap { width:93% }
+  .hero { min-height:0; padding:18px 0 15px }
+  .hero .art { width:44%; top:18px; max-height:72% }
+  .brand span { display:none }
+  #results { min-height:34px; padding:0 9px; font-size:13px; margin-left:0 }
+  #restart { width:25px }
+  #quiz { gap:10px }
+  .panel,.rail .panel { padding:14px }
+  #focus h2 { font-size:15px }
+  #mine { font-size:16px; padding:8px 10px; margin-top:5px; min-height:45px; height:45px }
+  #prompt { margin:8px 0 12px; font-size:20px }
+  #choices button { min-height:46px; padding:7px 11px; gap:12px }
+  #choices.compact { grid-template-columns:repeat(2,minmax(0,1fr)) }
+  #choices.compact button { font-size:14px; gap:6px; padding:7px 8px }
+  #choices.compact kbd { width:23px; height:24px; font-size:13px }
+  #choices kbd { width:27px; height:27px; font-size:14px }
+  .follow { margin:0; font-size:14px; padding:12px 0 }
+  .actions { padding-top:12px }
+  .extra { margin-top:12px }
+  .extra h2,#capacity summary,#recap h2 { font-size:17px }
+  #sizes,.resultGrid { grid-template-columns:1.25fr 1fr; font-size:13px }
+  #sizes input { font-size:16px; padding:8px 4px }
+  #resultBox { scroll-margin-top:66px }
+  #resultTitle { font-size:20px }
+  #report p { font-size:15px }
+}
+@media (max-height:740px) and (max-width:650px) {
+  .hero .eyebrow { display:none }
+}
+@media (max-width:390px) {
+  .brand { font-size:0; gap:0 }
+  #start { font-size:12px; padding:0 7px }
+  #clock { font-size:14px }
+  #results { padding:0 7px }
+  #theme { width:26px }
+  .hero p { font-size:12px }
+}
+@media (max-width:370px) {
+  .brand span { display:none }
+  .hero p { font-size:12px }
+  nav b { font-size:13px }
+  .small,footer,#clear { font-size:12px }
+  .actions .primary { min-width:0 }
+}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="lab" viewBox="0 0 24 24"><path d="M8 3h8m-6 0v7L4 19a1.4 1.4 0 0 0 1.2 2h13.6a1.4 1.4 0 0 0 1.2-2l-6-9V3M8 14q2-2 4 0t4 0"/><circle cx="12" cy="17.5" r=".6"/></symbol>
+    <symbol id="play" viewBox="0 0 24 24"><path d="m6 4 13 8-13 8z"/></symbol>
+    <symbol id="pause" viewBox="0 0 24 24"><path d="M6 4h3v16H6zm9 0h3v16h-3z"/></symbol>
+    <symbol id="reset" viewBox="0 0 24 24"><path d="M3 11a9 9 0 1 1 2 7M3 5v6h6"/></symbol>
+    <symbol id="sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19m0-14-1.5 1.5m-11 11L5 19"/></symbol>
+    <symbol id="moon" viewBox="0 0 24 24"><path d="M20.8 14A9 9 0 0 1 10 3.2 9 9 0 1 0 20.8 14Z"/></symbol>
+    <symbol id="bookmark" viewBox="0 0 24 24"><path d="M5 5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16l-7-5-7 5Z"/></symbol>
+    <symbol id="back" viewBox="0 0 24 24"><path d="M20 12H4m7-7-7 7 7 7"/></symbol>
+    <symbol id="forward" viewBox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"/></symbol>
+    <symbol id="copy" viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="13" rx="2"/><path d="M15 5V3H5a1 1 0 0 0-1 1v12h1"/></symbol>
+    <symbol id="lock" viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3m-4 5v2"/></symbol>
+    <symbol id="close" viewBox="0 0 24 24"><path d="m6 6 12 12M6 18 18 6"/></symbol>
+    <symbol id="chevron" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></symbol>
+  </defs>
+</svg>
+<header>
+  <div class="wrap between">
+    <div class="row">
+      <a class="brand row" href="/lab/" aria-label="返回实验室"><svg class="icon"><use href="#lab"/></svg>Lab<span>实验室</span></a>
+      <span class="small">20:00 – 20:30</span>
+    </div>
+    <div class="row">
+      <span id="clock" class="num" role="timer" aria-label="会议剩余时间">30:00</span>
+      <button id="start" class="btn"></button>
+      <button id="restart" class="square" title="重置计时" aria-label="重置计时"><svg class="icon"><use href="#reset"/></svg></button>
+      <button class="btn" id="results">查看结果</button>
+      <button class="square" id="theme" aria-label="切换明暗模式"></button>
+    </div>
+  </div>
+</header>
+<main class="wrap">
+  <section class="hero">
+    <div class="eyebrow row">AGENT WORKFLOW</div>
+    <h1>Orca <span>×</span> Multica <strong>工作流对照</strong></h1>
+    <p>带一个问题来，聊聊使用转折和并发瓶颈。基础题可跳过。</p>
+    <svg class="art" viewBox="0 0 460 198" aria-hidden="true">
+      <defs>
+        <linearGradient id="mist" x2="0" y2="1">
+          <stop stop-color="#a5e6dc" stop-opacity=".75"/><stop offset="1" stop-color="#a5e6dc" stop-opacity=".05"/>
+        </linearGradient>
+        <linearGradient id="fin" x2=".4" y2="1">
+          <stop stop-color="#153844"/><stop offset="1" stop-color="#0c222e"/>
+        </linearGradient>
+        <linearGradient id="surf">
+          <stop stop-color="#3ebcad" stop-opacity=".1"/><stop offset=".4" stop-color="#139990"/><stop offset="1" stop-color="#74cdbf" stop-opacity=".1"/>
+        </linearGradient>
+      </defs>
+      <circle cx="226" cy="102" r="89" fill="url(#mist)"/>
+      <circle cx="148" cy="75" r="42" fill="#ffbd5a"/>
+      <g fill="none" stroke="var(--teal)" stroke-linecap="round">
+        <path d="M52 107C116 134 119 3 246 19S333 130 418 81" stroke-dasharray="3 6" opacity=".65"/>
+        <circle cx="63" cy="109" r="4" fill="var(--paper)" stroke-width="2"/><circle cx="396" cy="91" r="4" fill="var(--paper)" stroke-width="2"/>
+        <path d="M89 50q8-2 13 5 2-8 9-8m210 6q9-5 16 1 1-9 11-12m-3 23q5-3 10 1 1-6 7-7" stroke-width="2"/>
+        <path d="M67 82h43m-27-7h37m-4 7h14m190 6h45m-29 6h17" opacity=".42"/>
+      </g>
+      <path fill="#83d6c9" opacity=".55" d="M26 152q35-4 55-12t54-3q24 7 51 1 43-16 84-10t48 11q29 4 53-1t60 13Z"/>
+      <path fill="#349e9a" d="M115 140q51 5 99-14 47-18 85 5 29 18 86 15l-103 18Z"/>
+      <path class="whale" fill="url(#fin)" d="M119 87C112 66 149 44 198 44Q227 41 248 27Q261 18 275 23Q259 38 263 58C302 74 308 115 349 129Q366 131 377 122Q371 109 381 94Q383 108 393 114Q410 108 428 115Q408 119 397 130Q388 138 379 131C345 157 303 146 261 125C226 109 187 118 151 107Q124 100 119 87Z"/>
+      <path fill="#31545d" d="M121 76Q142 44 203 46Q244 48 268 64Q194 34 121 76Z"/>
+      <path fill="#e7faf6" d="M121 90Q134 92 156 86C183 78 208 88 239 106Q270 121 304 141Q273 132 254 126C204 109 144 128 121 90Z"/>
+      <path fill="#fff" d="M167 73C173 60 196 58 208 61Q193 74 170 76Q166 76 167 73Z"/>
+      <path fill="#83b9bb" d="M261 69Q283 73 302 104Q276 79 264 79Q252 77 261 69Z"/>
+      <path fill="#102936" d="M182 93Q192 132 234 139Q245 140 238 132L212 99Q198 86 182 93Z"/>
+      <path fill="#30515b" d="M184 99Q199 125 233 137Q202 134 184 99Z"/>
+      <circle cx="158" cy="81" r="3.3" fill="#05191f"/><circle cx="157" cy="80" r="1.2" fill="white"/>
+      <path d="M117 99q-10 8-13 22m7-31q-9 0-18 9m169 38q-5-13-15-15m42 8q10-26 29-25m-15 34q11-16 23-15m-226 8q-6-10-19-9" stroke="#40b8ab" stroke-width="3" stroke-linecap="round" fill="none"/>
+      <g fill="#49b9ac">
+        <circle cx="78" cy="111" r="3"/><circle cx="105" cy="128" r="2"/><circle cx="317" cy="114" r="3"/>
+        <circle cx="329" cy="103" r="2"/><circle cx="341" cy="119" r="3"/><circle cx="272" cy="119" r="2"/>
+      </g>
+      <path fill="url(#surf)" d="M3 152Q64 151 94 141T174 140Q224 155 274 144T358 144Q404 156 458 152Q328 181 241 169T3 152Z"/>
+      <path d="M42 157Q113 139 181 154T299 152Q339 141 384 155" fill="none" stroke="#fff" stroke-linecap="round" stroke-width="2.5"/>
+      <path d="M69 164q48-8 104 2t121 1m-131 10q42 5 69 2m66-9 57-5" fill="none" stroke="#42aea6" stroke-linecap="round" stroke-width="2"/>
+      <g fill="var(--teal)"><path d="m73 57 2 7 7 2-7 2-2 7-2-7-7-2 7-2zm215-32 2 8 8 2-8 2-2 8-2-8-8-2 8-2z"/></g>
+      <path fill="#f5ac38" d="m379 47 3 9 9 3-9 3-3 9-3-9-9-3 9-3Z"/>
+    </svg>
+  </section>
+  <nav aria-label="会议议程">
+    <button data-stage="0"><time>20:00</time><span class="between"><b>A 基础对齐<em></em></b><small>5 分钟</small></span></button>
+    <button data-stage="1"><time>20:05</time><span class="between"><b>B 使用转折<em></em></b><small>10 分钟</small></span></button>
+    <button data-stage="2"><time>20:15</time><span class="between"><b>C 并发瓶颈<em></em></b><small>12 分钟</small></span></button>
+    <button data-stage="3"><time>20:27</time><span class="between"><b>D 开放收尾<em></em></b><small>3 分钟</small></span></button>
+  </nav>
+  <p id="warning" class="small" role="alert" hidden></p>
+  <section id="quiz" aria-label="我的工作流">
+    <div class="panel question">
+      <div class="between">
+        <div class="counter row"><span class="num" id="number"></span><span id="topic"></span></div>
+        <button id="mark" class="link"></button>
+      </div>
+      <h2 id="prompt" aria-live="polite"></h2>
+      <div id="free" hidden>
+        <p class="small">先讲一件真事。之前怎么做？那天遇到了什么？后来改了哪个习惯？</p>
+        <textarea aria-label="使用转折" id="story" rows="2" placeholder="可以记下转折前后各一个动作"></textarea>
+        <button id="reveal" class="btn" aria-controls="choices">讲完了，再看选项</button>
+      </div>
+      <span class="small" id="hint"></span>
+      <div id="choices" role="group" aria-labelledby="prompt"></div>
+      <div class="follow">
+        <p id="follow"></p>
+        <div id="reflections"></div>
+        <div id="source"></div>
+        <button class="link" id="deeper" hidden></button>
+      </div>
+      <div class="actions between">
+        <button id="prev" class="btn"><svg class="icon"><use href="#back"/></svg>上一题</button>
+        <span class="small" id="keys"></span>
+        <button id="next" class="primary"></button>
+      </div>
+    </div>
+    <div class="rail">
+      <section class="panel" id="focus">
+        <h2><label for="mine">我最想聊的一个问题</label></h2>
+        <textarea id="mine" rows="2" placeholder="例如，为什么并发卡在 5～10 个？"></textarea>
+      </section>
+      <aside class="panel">
+        <div class="between">
+          <h2 id="listTitle"></h2>
+          <button id="all" class="link"></button>
+        </div>
+        <div id="grid"></div>
+        <button id="review" class="btn"></button>
+      </aside>
+    </div>
+  </section>
+  <section id="bridge" class="panel extra" hidden>
+    <span class="tag">从使用转折聊到并发瓶颈</span>
+    <h2>你有没有经历过这样一个阶段，Agent 的能力已经足够强了，但你自己成了整个系统最大的瓶颈？如果有，你是怎么走出这个阶段的？</h2>
+    <textarea aria-label="工作方式的变化" id="change" rows="2" placeholder="哪一次改变，真的让你能同时多做几件事？"></textarea>
+  </section>
+  <section class="panel extra" id="capacity" hidden>
+    <details id="scale">
+      <summary>同时在跑的任务，和等你处理的各有多少？<svg class="icon"><use href="#chevron"/></svg></summary>
+      <p class="small">填同一时点的数量或大致范围。长期任务可能也在执行，各行不相加。</p>
+      <div id="sizes"><b>任务规模</b><b>我的数量</b></div>
+    </details>
+    <details id="attention">
+      <summary>每个 Agent 要占用你多久？<svg class="icon"><use href="#chevron"/></svg></summary>
+      <p class="small">假设每小时有 45 分钟能用来答疑、决策和验收。先忽略任务依赖、集中到达和切换成本，看看时间够分给几个 Agent。</p>
+      <div class="budget" id="budget"></div>
+      <p>哪些问题可以批量处理？哪些情况必须马上找人？</p>
+    </details>
+    <label for="limit">第 11 个任务卡在哪一步？</label>
+    <textarea id="limit" rows="2" placeholder="记下最近一次没能再开一个任务的原因，以及想验证的办法"></textarea>
+  </section>
+  <section class="panel extra" id="recap" hidden>
+    <h2>回到开场，我准备试什么？</h2>
+    <p id="myQuestion" class="small"></p>
+    <label for="experiment">下一次行动</label>
+    <textarea id="experiment" rows="2" placeholder="我会试什么？怎么判断有没有用？"></textarea>
+    <div class="between">
+      <button id="copyNotes" class="btn"><svg class="icon"><use href="#copy"/></svg>复制小结</button>
+      <button class="primary" id="finish">查看我的结果</button>
+    </div>
+  </section>
+  <section class="panel" id="resultBox" hidden>
+    <div class="between">
+      <h2 tabindex="-1" id="resultTitle">我的结果</h2>
+      <button class="btn" id="resume">回到原题</button>
+    </div>
+    <p class="small" id="stats"></p>
+    <p class="small" id="resultStorage"></p>
+    <div class="row resultActions">
+      <button id="download" class="primary">下载结果 .txt</button>
+      <button id="copyAll" class="btn">复制全部</button>
+    </div>
+    <div id="report"></div>
+  </section>
+  <footer class="between">
+    <span class="row"><svg class="icon"><use href="#lock"/></svg><span id="privacy"></span></span>
+    <button id="clear" class="link"><svg class="icon"><use href="#reset"/></svg>清空记录</button>
+  </footer>
+  <noscript>请开启 JavaScript 使用互动题卡。</noscript>
+</main>
+<dialog id="resetBox" aria-labelledby="resetTitle">
+  <h2 id="resetTitle">清空本机的会议记录？</h2>
+  <p>本机保存的问题、答案、标记和笔记都会删除，计时也会重置。建议先下载结果。</p>
+  <div class="between">
+    <button class="btn" data-close>取消</button><button id="confirm" class="primary">清空并重置</button>
+  </div>
+</dialog>
+<dialog id="manual" aria-labelledby="manualTitle">
+  <h2 id="manualTitle">请手动复制</h2>
+  <textarea readonly aria-label="待复制内容"></textarea>
+  <button class="btn" data-close>完成</button>
+</dialog>
+<div id="toast" role="status"></div>
+<script>
+"use strict";
+const bank = {
+  A01: ["常用入口", "日常主要使用什么入口？", ["Terminal", "Chat", "Bots", "混合"], "这样用最顺手的地方是什么，什么情况下会换别的方式？"],
+  A02: ["调度方式", "谁负责调度 Agent？", ["人", "Agent", "混合"], "实际干活时，通常怎么决定哪件事现在做、由谁来做？"],
+  A03: ["并发规模", "日常同时运行几个 Agent？", ["1～3 个", "4～10 个", "11～20 个", "21 个及以上"], "这个数量是每天的常态，还是赶工时才会出现的上限？"],
+  A04: ["并行粒度", "并行的粒度是什么？", ["多项目", "多需求", "单需求拆解"], "上一次把任务拆开并行，你是按什么切分的？"],
+  A05: ["复杂任务", "复杂需求如何处理？", ["单 Agent", "多模型竞争", "多 Agent 分工"], "事情变复杂后，你一般靠什么来决定接下来怎么分派？"],
+  A06: ["模型选择", "如何选择模型？", ["固定主力", "按任务选择", "动态切换"], "什么情况下你会坚持用一个，什么情况下会马上换掉？"],
+  A07: ["上下文管理", "如何管理上下文？", ["长会话", "短会话＋文档", "自动记忆"], "上一次中途重开对话，你把哪部分信息带了过去？"],
+  A08: ["需求来源", "需求从哪里进入？", ["Prompt", "Issue", "Spec", "即时消息"], "上一次接到新任务，你是直接转发还是改写后才发？"],
+  A09: ["环境隔离", "如何隔离工作环境？", ["Worktree", "容器", "独立机器"], "你专门隔开工作环境，最想防住哪一种失误？"],
+  A10: ["运行位置", "Agent 运行在哪里？", ["本机", "多台机器", "共享资源池"], "放在这里运行最看重什么，有没有哪类任务非换个地方不可？"],
+  A11: ["无人值守", "能否长时间无人值守？", ["不能", "小时级", "整夜", "持续运行"], "决定你放手多久才看一次的，最主要看什么条件？"],
+  A12: ["异常决策", "Agent 遇到问题由谁决策？", ["人", "主 Agent", "按风险分级"], "怎么划定哪些事可以直接往下做、哪些事必须先停下来问？"],
+  A13: ["结果验收", "如何验收结果？", ["人工", "AI Review", "自动测试", "独立 Agent"], "上一次验收成果时，你最看重哪一项检查结果？"],
+  A14: ["经验积累", "是否自动积累经验？", ["没有", "手动维护", "自动沉淀"], "上一次踩过的坑，后来怎么确保下次不会重犯？"],
+  A15: ["模型接力", "是否能够跨模型接力？", ["没有", "手动", "自动"], "同一件事做到一半时，你会考虑换模型接着做吗，为什么？"],
+  A16: ["工具分工", "Multica 与 Orca 如何分工？", ["各自独立", "管理与执行", "部分替代", "其他"], "最近一次同时用这两个工具，你是怎么分工的？"],
+  B01: ["使用初衷", "最开始使用 Orca，想解决什么问题？", ["管理窗口", "并行做事", "自动化", "团队协作", "其他"], "用上之前，你原本靠什么办法应付那个老问题？"],
+  B02: ["使用转折", "第一次觉得 Orca 或 Multica 改变了你的工作方式，当时发生了什么？", ["同时推进多个任务", "第一次离开电脑后仍有产出", "Agent 开始管理其他 Agent", "团队开始复用", "没有明显转折"], "从那以后，你每天少做了哪一步？"],
+  B03: ["任务粒度", "现在你通常给 Agent 多大的任务？", ["一个操作", "一个步骤", "一个完整目标", "一类长期职责"], "跟刚开始用时比，你现在交给它的范围变大还是变小了，为什么？"],
+  B04: ["开机习惯", "你现在每天打开电脑，第一件事是什么？", ["自己想今天做什么", "给 Agent 派任务", "处理 Agent 的问题", "验收昨天的结果"], "对比以前开机先忙的那一步，现在最大的不同是什么？"],
+  B05: ["省去动作", "哪个动作是以前每天做，现在基本不用做了？", ["写具体指令", "拆任务", "跟进进度", "检查结果", "整理信息"], "每天省下这段时间以后，你现在拿它去做什么了？"],
+  B06: ["习惯依赖", "如果明天不能使用 Orca 或 Multica，你最难适应什么？", ["并行管理", "自动调度", "上下文管理", "团队协作", "长期自动化"], "一旦退回以前的做法，每天的节奏最先会卡在哪一步？"],
+  B07: ["方法来源", "你真正的使用方法是从哪里学来的？", ["官方教程", "别人演示", "自己摸索", "让 AI 研究工具"], "从那里学来的做法里，哪一招成了你的固定习惯？"],
+  B08: ["关键提升", "什么东西对你提升最大？", ["更强的模型", "更好的工具", "更明确的任务定义", "更可靠的验收", "工作习惯的改变"], "有了这个提升之后，你自己的工作顺序改了哪一步？"],
+  C01: ["并发定义", "你说的「并发」，具体指什么？", ["同时打开的 Agent 会话数量", "同时正在执行的 Agent 数量", "同时推进的独立任务数量", "可以持续管理、最终完成交付的任务数量"], "就拿此刻手头来说，真正还在往下推的任务有几个？"],
+  C02: ["性能上限", "如果机器性能不再受限，你的并发度能提升多少？", ["几乎不变", "大约翻倍", "可以提升到几十个", "不知道，没试过"], "再往上加任务量，你自己最先跟不上的是哪一环？"],
+  C03: ["并发卡点", "当第 11 个任务出现时，你为什么没有继续开？", ["机器资源不够", "模型额度不够", "没有足够多可以并行的任务", "已经记不清其他任务在做什么", "没时间回答 Agent 提出的问题", "没时间验收已经完成的结果", "任务之间存在依赖或冲突"], "回到上一次没开第 11 个任务的那一刻，你手头在忙什么？"],
+  C04: ["介入次数", "一个 Agent 从开始到完成，平均需要你介入几次？", ["0 次", "1～2 次", "3～5 次", "6 次及以上", "基本一直盯着"], "通常做到哪一步最容易需要人拿主意，是开始、中间还是收尾？"],
+  C05: ["关注顺序", "同时有 10 个 Agent 在工作，你怎么知道现在应该关注谁？", ["挨个检查", "看状态和通知", "只处理需要我决策的事项", "由另一个 Agent 筛选、汇总后告诉我"], "任务一多起来，你怎么判断哪个真急、哪个可以先放着不管？"],
+  C06: ["离线进展", "如果你现在离开电脑两个小时，回来会发生什么？", ["大部分任务已经停下来等我", "一部分完成，一部分等待", "大部分都能完成，等我验收", "已经完成验收，并自动推进后续任务"], "上一次离开电脑两小时回来，你花了多久理顺进度？"],
+  C07: ["任务恢复", "你如何恢复一个三天前的任务？", ["靠记忆", "翻聊天记录", "看 Issue、Spec 或工作文档", "让 Agent 自动总结现状和下一步"], "上一次翻出几天前的旧任务，你先重新确认了什么？"],
+  C08: ["重复比例", "目前你管理的 Agent 任务，有多少是重复性的？", ["几乎没有", "不到 25%", "25%～50%", "超过一半"], "重复类和一次性这两类任务，哪一类更耗你日常精力？"],
+  C09: ["首要瓶颈", "如果把并发度从 10 提升到 50，最先崩溃的环节是什么？", ["算力与额度", "任务供给与拆解", "工作区与环境管理", "人的注意力", "测试与验收", "团队协作与集成"], "在同时开五到十个任务时，这个苗头出现过吗？"],
+  C10: ["减少介入", "你有没有专门设计过减少自己介入次数的机制？", ["没有", "写好 Rules、Skills 和默认决策", "由主 Agent 处理普通问题", "只在重大决策或异常时通知我"], "眼下最频繁、还非得由你亲自出面的环节是哪一个？"],
+  D01: ["状态掌握", "我可以随时说清楚所有正在进行的任务分别处于什么状态。", ["是", "否", "部分做到"], "同时超过几个任务后，你必须翻记录才能报出进度？"],
+  D02: ["自主派活", "我经常让 Agent 自己创建和管理其他 Agent。", ["是", "否", "部分做到"], "哪一类事情你愿意让它接着往下派，哪一类绝对会亲自来？"],
+  D03: ["自主推进", "即使我不回复，大部分任务也能继续推进。", ["是", "否", "部分做到"], "上一次你没空回复时，任务最后停在了哪一步？"],
+  D04: ["长期托管", "我已经把部分日常工作变成了长期运行的 Agent 职责。", ["是", "否", "部分做到"], "每天重复要做的事里，你已经彻底交出去的是哪件？"],
+  D05: ["快速恢复", "我能在一分钟内恢复一个几天前搁置的任务。", ["是", "否", "部分做到"], "上一次捡起几天前的旧任务，你第一眼先看了哪里？"],
+  D06: ["提问方式", "Agent 向我提出问题时，通常已经给出了选项和推荐方案。", ["是", "否", "部分做到"], "遇到它没给备选、直接来问你的情况，你通常怎么回应？"],
+  D07: ["减少打扰", "我有意识地让 Agent 减少对我的打扰。", ["是", "否", "部分做到"], "为了少被打扰又不出错，你给它划了哪条边界线？"],
+  D08: ["验收耗时", "我每天花在验收上的时间已经超过了派发任务的时间。", ["是", "否", "部分做到"], "如果把验收时间砍掉一半，你最怕漏掉哪一类隐患？"],
+  D09: ["主动控量", "我会主动限制并发数量，即使还有剩余算力。", ["是", "否", "部分做到"], "每次让你忍住不再多开的，最核心的顾虑是什么？"],
+  D10: ["改进空间", "如果明天所有模型能力不再进步，我仍然有办法显著提高自己的并发度。", ["是", "否", "部分做到"], "下一次，你最想先改哪一步？"]
+};
+const allIds = Object.keys(bank);
+const recommended = [
+  ["A03","A04","A10","A13","A16"],
+  ["B02","B03","B04","B06","B08"],
+  ["C01","C03","C02","C04","C05","C08","C10"],
+  ["D10"]
+];
+const refs = {
+  A02: ["Orca · Orchestration", "https://orca.dev/docs/cli/orchestration"],
+  A09: ["Orca · Worktrees", "https://orca.dev/docs/model/worktrees"],
+  A15: ["Orca · 会话接力", "https://orca.dev/changelog/1-4-304"],
+  A16: ["Multica · Workflows", "https://multica.ai/docs/workflows"],
+  C02: ["Multica · 团队共享智能体池", "https://multica.ai/docs/zh/team-agent-pool"],
+  C08: ["Orca · Bots", "https://orca.dev/docs/bots"]
+};
+const metrics = ["正在管理的任务总数","此刻正在执行","等我做决定","等我验收","长期自动运行","每天实际完成"];
+const letters = "ABCDEFG";
+const key = "lab.orca-multica.solo.v1";
+const $ = id => document.getElementById(id);
+const icon = name => `<svg class="icon" aria-hidden="true"><use href="#${name}"/></svg>`;
+const two = n => String(n).padStart(2,"0");
+const steps = [...document.querySelectorAll("nav button")];
+const stepName = i => steps[i].querySelector("b").firstChild.textContent;
+const groupOf = id => "ABCD".indexOf(id[0]);
+const blank = () => ({
+  id:"A03", answers:{}, marked:[], expanded:[false,false,false,false],
+  fields:{}, revealed:false, results:false, left:1800000, deadline:0
+});
+function validAnswer(id,value) {
+  return Object.hasOwn(bank,id) && typeof value==="string" && value.length>0 &&
+    value.length<=(id==="C03"?2:1) && new Set(value).size===value.length &&
+    [...value].every(a=>letters.slice(0,bank[id][2].length).includes(a));
+}
+function load(data) {
+  try {
+    const s = JSON.parse(data);
+    if (s && allIds.includes(s.id) && s.answers && typeof s.answers==="object" &&
+        !Array.isArray(s.answers) && Object.entries(s.answers).every(([id,v])=>validAnswer(id,v)) &&
+        Array.isArray(s.marked) && s.marked.every(id=>allIds.includes(id)) &&
+        Array.isArray(s.expanded) && s.expanded.length===4 && s.fields && typeof s.fields==="object" &&
+        Object.values(s.fields).every(v=>typeof v==="string") &&
+        Number.isFinite(s.left) && Number.isFinite(s.deadline)) return s;
+  } catch {}
+}
+let storage, state;
+for (const type of ["localStorage","sessionStorage"]) {
+  try {
+    const candidate = window[type];
+    const saved = load(candidate.getItem(key));
+    if (saved) state = saved;
+    candidate.setItem(key+".probe","1");
+    candidate.removeItem(key+".probe");
+    storage = candidate;
+    $("privacy").textContent = type==="localStorage" ? "自动保存在此浏览器，不上传" : "仅在此标签页保存，请下载结果";
+    if (type==="sessionStorage") {
+      $("warning").hidden = false;
+      $("warning").textContent = "此浏览器限制了保存。请在关页前点「查看结果」下载文本。";
+    }
+    break;
+  } catch {
+    if (state) break;
+  }
+}
+state ||= blank();
+function storageWarning() {
+  storage = null;
+  $("privacy").textContent = "本机保存不可用，请在离开前下载结果";
+  $("warning").hidden = false;
+  $("warning").textContent = $("privacy").textContent;
+  $("resultStorage").textContent = $("privacy").textContent;
+  notify("无法自动保存，请在查看结果时下载文本");
+}
+function save() {
+  if (!storage) return;
+  try { storage.setItem(key,JSON.stringify(state)); }
+  catch { storageWarning(); }
+}
+let messageTimeout;
+function notify(message) {
+  clearTimeout(messageTimeout);
+  $("toast").textContent = message;
+  messageTimeout = setTimeout(()=>$("toast").textContent = "", 3200);
+}
+function setTheme(dark) {
+  document.documentElement.dataset.theme = dark ? "dark" : "light";
+  $("theme").innerHTML = icon(dark ? "sun" : "moon");
+}
+let dark = matchMedia("(prefers-color-scheme:dark)").matches;
+try {
+  const pref = localStorage.getItem("pref-theme");
+  if (pref === "light" || pref === "dark") dark = pref === "dark";
+  if (sessionStorage.getItem("orca-theme")) dark = sessionStorage.getItem("orca-theme") === "dark";
+} catch {}
+setTheme(dark);
+$("theme").onclick = () => {
+  setTheme(document.documentElement.dataset.theme !== "dark");
+  try { sessionStorage.setItem("orca-theme", document.documentElement.dataset.theme); } catch {}
+};
+
+const remaining = () => state.deadline ? Math.max(0,state.deadline-Date.now()) : state.left;
+let timedStage;
+function tick() {
+  const seconds = Math.min(1800,Math.ceil(remaining()/1000));
+  const i = seconds > 1500 ? 0 : seconds > 900 ? 1 : seconds > 180 ? 2 : 3;
+  $("clock").textContent = two(Math.floor(seconds/60)) + ":" + two(seconds%60);
+  if (state.deadline && !seconds) {
+    state.left = state.deadline = 0;
+    save();
+    notify("30 分钟到，可以查看结果了");
+  } else if (state.deadline && timedStage !== undefined && timedStage !== i) {
+    notify("按议程进入「" + stepName(i) + "」");
+  }
+  timedStage = i;
+  steps.forEach((step,j)=>step.classList.toggle("running", !!state.deadline && j===i));
+  const label = state.deadline ? "暂停" : !seconds ? "重新计时" : seconds===1800 ? "开始计时" : "继续";
+  if ($("start").textContent !== label) $("start").innerHTML = icon(state.deadline ? "pause" : "play") + label;
+}
+$("start").onclick = () => {
+  if (state.deadline) {
+    state.left = remaining();
+    state.deadline = 0;
+  } else {
+    state.deadline = Date.now() + (state.left || 1800000);
+    timedStage = undefined;
+  }
+  tick();
+  save();
+};
+$("restart").onclick = () => {
+  state.left = 1800000;
+  state.deadline = 0;
+  tick();
+  save();
+  notify("计时已重置，答题记录保留");
+};
+setInterval(tick,500);
+
+
+
+function addText(parent,tag,text,cls) {
+  const el = document.createElement(tag);
+  if (cls) el.className = cls;
+  el.textContent = text;
+  parent.append(el);
+  return el;
+}
+metrics.forEach((name,i)=>{
+  addText($("sizes"),"span",name);
+  const input = document.createElement("input");
+  input.id = "size"+i;
+  input.placeholder = "—";
+  input.setAttribute("aria-label",name);
+  $("sizes").append(input);
+});
+for (const minutes of [10,5,3,1,0.5]) {
+  const count = Math.floor(45/minutes);
+  $("budget").insertAdjacentHTML("beforeend",`<div class="bar">${minutes===0.5?"30 秒":minutes+" 分钟"}<i><span style="width:${100*count/90}%"></span></i><strong>${count} 个</strong></div>`);
+}
+const reflections = [
+  { ids:["A13"], field:"acceptance", title:"结果验收", question:"AI 说自己做完了，你凭什么相信它？有没有独立于它自身判断的验证方式？" },
+  { ids:["B03"], field:"delegation", title:"任务委派", question:"你怎么让 Agent 自己判断任务已经完成了？如果没完成，它知道还差什么吗？" },
+  { ids:["C04","C10"], field:"intervention", title:"人的介入", question:"回忆最近一次任务，哪次你觉得幸好它停下来问了你？哪次其实可以让它自己决定？" }
+];
+for (const {ids,field,title,question} of reflections) {
+  const label = addText($("reflections"),"label","");
+  addText(label,"span",ids.join("、")+" · "+title);
+  label.append(question);
+  const input = addText(label,"textarea","");
+  input.id = field;
+  input.rows = 2;
+  input.placeholder = ids.length>1 ? "选填，C04 和 C10 共用这份回答" : "记下你的回答（选填）";
+}
+const fields = [...document.querySelectorAll("main input,main textarea")];
+function restoreFields() {
+  for (const field of fields) field.value = state.fields[field.id] || "";
+}
+fields.forEach(el=>el.oninput = ()=>{
+  state.fields[el.id] = el.value;
+  if (el.id==="mine") $("myQuestion").textContent = el.value;
+  save();
+});
+function groupIds(stage) {
+  return allIds.filter(id=>groupOf(id)===stage);
+}
+function route(stage) {
+  return state.expanded[stage] ? groupIds(stage) : recommended[stage];
+}
+function answer(id) {
+  const value = state.answers[id];
+  if (!value) return "未答";
+  return [...value].map(a=>a+" · "+bank[id][2][letters.indexOf(a)]).join("，");
+}
+function updateFlags() {
+  steps.forEach((step,i)=>{
+    const count = state.marked.filter(id=>groupOf(id)===i).length;
+    const badge = step.querySelector("em");
+    badge.textContent = count ? count+" 题已标记" : "";
+    badge.dataset.count = count;
+    if (!state.results && groupOf(state.id)===i) step.setAttribute("aria-current","step");
+    else step.removeAttribute("aria-current");
+  });
+}
+function progress() {
+  const id = state.id;
+  const stage = groupOf(id);
+  const series = route(stage);
+  updateFlags();
+  const flagged = state.marked.includes(id);
+  $("mark").setAttribute("aria-pressed",String(flagged));
+  $("mark").innerHTML = icon("bookmark")+(flagged?"已标记":"标记讨论");
+  const chosen = state.answers[id] || "";
+  [...$("choices").children].forEach((button,i)=>{
+    button.setAttribute("aria-pressed",String(chosen.includes(letters[i])));
+  });
+  const answeredCount = series.filter(q=>state.answers[q]).length;
+  $("review").textContent = "查看结果 · 已答 "+Object.keys(state.answers).length+" 题";
+  $("listTitle").textContent = (state.expanded[stage]?"全部":stage===3?"收尾":"精选")+" · "+answeredCount+"/"+series.length;
+  $("all").textContent = state.expanded[stage]?"只看精选":"全部 "+groupIds(stage).length+" 题";
+  $("grid").classList.toggle("few",series.length<=4);
+  for (const button of $("grid").children) {
+    const q = button.dataset.id;
+    const marked = state.marked.includes(q);
+    const answered = !!state.answers[q];
+    button.classList.toggle("done",answered);
+    button.innerHTML = `<span class="num">${q}${answered?" ✓":""}</span>${bank[q][0]}${marked?'<span class="flag"></span>':""}`;
+    button.setAttribute("aria-label",[q,bank[q][0],answered?"有回答":"未答",marked?"已标记":""].join(" "));
+    if (q===id) button.setAttribute("aria-current","step");
+  }
+
+}
+function choose(i) {
+  const id = state.id;
+  if ($("choices").hidden || i<0 || i>=bank[id][2].length) return;
+  const answers = state.answers;
+  const a = letters[i];
+  const current = answers[id] || "";
+  if (current.includes(a)) {
+    answers[id] = current.replace(a,"");
+    if (!answers[id]) delete answers[id];
+  } else if (id!=="C03") answers[id] = a;
+  else if (current.length<2) answers[id] = [...current,a].sort().join("");
+  else return notify("最多选两项，再点已选项可取消");
+  progress();
+  save();
+}
+function renderQuestion() {
+  const id = state.id;
+  const stage = groupOf(id);
+  const [topic,prompt,choices,follow] = bank[id];
+  const series = route(stage);
+  const blind = id==="B02" && !state.revealed;
+  $("free").hidden = id!=="B02";
+  $("reveal").hidden = !blind;
+  $("number").textContent = id;
+  $("topic").textContent = topic;
+  $("prompt").textContent = prompt;
+  $("follow").textContent = follow;
+  for (const {ids,field} of reflections) {
+    $(field).closest("label").hidden = !ids.includes(id);
+  }
+  $("source").replaceChildren();
+  if (refs[id]) {
+    const link = addText($("source"),"a",refs[id][0]+" ↗");
+    link.href = refs[id][1];
+    link.target = "_blank";
+    link.rel = "noopener noreferrer";
+  }
+  const extra = stage===1 ? ["bridge","转折之后，人的瓶颈是什么？"] :
+    id==="C01" ? ["scale","填一下我的任务规模"] :
+    ["C03","C04","C05","C10"].includes(id) ? ["attention","算一算，人的时间能分给几个 Agent？"] : null;
+  $("deeper").hidden = !extra;
+  if (extra) {
+    $("deeper").textContent = extra[1]+" ↓";
+    $("deeper").onclick = ()=>{
+      const el = $(extra[0]);
+      if (el.tagName==="DETAILS") el.open = true;
+      el.scrollIntoView({block:"start"});
+    };
+  }
+  $("hint").textContent = id==="C03" ? "多选 · 最多两项" : stage===3 ? "判断题" : "单选 · 可跳过";
+  $("keys").textContent = blind ? "先自由回忆" : "按 A–"+letters[choices.length-1]+" 选择 · ← → 切题";
+  $("choices").hidden = $("hint").hidden = blind;
+  $("choices").classList.toggle("compact",["A03","A01","A02","A06","A10","A11","A15"].includes(id));
+  $("choices").replaceChildren();
+  choices.forEach((choice,i)=>{
+    const button = document.createElement("button");
+    button.innerHTML = `<kbd>${letters[i]}</kbd>${choice}`;
+    button.onclick = () => choose(i);
+    $("choices").append(button);
+  });
+  $("prev").disabled = stage===0 && id===series[0];
+  const end = series.at(-1)===id;
+  $("next").innerHTML = (end ? ["聊使用转折","聊并发瓶颈","进入收尾","写下行动"][stage] : "下一题")+icon("forward");
+  $("grid").replaceChildren();
+  for (const q of series) {
+    const button = document.createElement("button");
+    button.dataset.id = q;
+    button.onclick = ()=>go(q);
+    $("grid").append(button);
+  }
+
+  $("bridge").hidden = stage!==1;
+  $("capacity").hidden = stage!==2;
+  $("recap").hidden = stage!==3;
+  $("myQuestion").textContent = fieldValue("mine") || "可以先写下最想聊的一个问题。";
+
+  progress();
+}
+function render() {
+  $("quiz").hidden = state.results;
+  $("resultBox").hidden = !state.results;
+  $("results").textContent = state.results?"继续答题":"查看结果";
+  renderQuestion();
+  if (state.results) {
+    for (const id of ["bridge","capacity","recap"]) $(id).hidden = true;
+    renderReport();
+  }
+}
+function go(id) {
+  state.id = id;
+  state.results = false;
+  if (!route(groupOf(id)).includes(id)) state.expanded[groupOf(id)] = true;
+  render();
+  save();
+  const nav = document.querySelector("nav");
+  if (nav.getBoundingClientRect().top<48) nav.scrollIntoView();
+}
+function move(delta) {
+  const stage = groupOf(state.id);
+  const series = route(stage);
+  const q = series[series.indexOf(state.id)+delta];
+  if (q) go(q);
+  else if (delta===1 && stage===3) {
+    $("recap").scrollIntoView({block:"center"});
+    $("experiment").focus({preventScroll:true});
+  } else if (delta===1) go(recommended[stage+1][0]);
+  else if (stage) go(route(stage-1).at(-1));
+}
+$("prev").onclick = ()=>move(-1);
+$("next").onclick = ()=>move(1);
+steps.forEach((step,i)=>step.onclick = ()=>go(recommended[i][0]));
+$("all").onclick = ()=>{
+  const i = groupOf(state.id);
+  state.expanded[i] = !state.expanded[i];
+  go(route(i).includes(state.id)?state.id:recommended[i][0]);
+};
+$("mark").onclick = ()=>{
+  const id = state.id;
+  if (state.marked.includes(id)) state.marked = state.marked.filter(q=>q!==id);
+  else state.marked.push(id);
+  progress();
+  save();
+};
+$("reveal").onclick = ()=>{ state.revealed = true; renderQuestion(); save(); };
+document.addEventListener("keydown",e=>{
+  if (state.results || document.querySelector("dialog[open]") || e.altKey || e.metaKey ||
+      e.ctrlKey || e.repeat || e.isComposing || e.target.matches("input,textarea")) return;
+  if (e.key==="ArrowLeft") $("prev").click();
+  else if (e.key==="ArrowRight") $("next").click();
+  else if (/^[A-G]$/i.test(e.key)) choose(letters.indexOf(e.key.toUpperCase()));
+  else return;
+  e.preventDefault();
+});
+
+async function copyText(text,success) {
+  try {
+    await navigator.clipboard.writeText(text);
+    notify(success);
+  } catch {
+    const field = $("manual").querySelector("textarea");
+    field.value = text;
+    $("manual").showModal();
+    field.select();
+  }
+}
+function hasRecord(q) {
+  return state.marked.includes(q) || state.answers[q];
+}
+function fieldValue(id) {
+  return (state.fields[id]||"").trim();
+}
+function scaleRows() {
+  return metrics.map((name,i)=>[name,fieldValue("size"+i)]).filter(row=>row[1]);
+}
+function notes() {
+  const fields = [
+    ["我的问题","mine"],["转折前后","story"],["习惯变化","change"],
+    ...reflections.map(({ids,field,title,question})=>[ids.join("、")+" · "+title,field,question]),
+    ["并发瓶颈","limit"],["下一次行动","experiment"]
+  ];
+  return fields.filter(([,id])=>fieldValue(id)).map(([name,id,question])=>
+    [name,fieldValue(id),question]);
+}
+function reportText(short=false) {
+  const lines = ["Orca × Multica 工作流对照"];
+  for (const [label,value,question] of notes()) {
+    lines.push(label+" · "+(question ? question+"\n我的回答 · " : "")+value);
+  }
+  const sizes = scaleRows();
+  if (sizes.length) lines.push("我的任务规模",...sizes.map(row=>row.join(" / ")));
+  for (const q of allIds) {
+    if (!hasRecord(q) || (short && !state.marked.includes(q) && q!=="C03")) continue;
+    const title = q+" "+bank[q][1]+(state.marked.includes(q)?" [标记]":"");
+    lines.push("",title,answer(q));
+  }
+  if (short && lines.length===1) return reportText();
+  return lines.join("\n");
+}
+function renderReport() {
+  const report = $("report");
+  report.replaceChildren();
+  const records = allIds.filter(hasRecord);
+  $("resultStorage").textContent = $("warning").hidden ? "已保存在此浏览器。清理浏览器数据前请下载备份。" : $("warning").textContent;
+  $("stats").textContent = "已答 "+Object.keys(state.answers).length+" 题 · 标记 "+state.marked.length+" 题 · 未作答且未标记的题目已省略";
+  if (!records.length && !notes().length && !scaleRows().length) {
+    addText(report,"p","还没有记录。答过或标记的题、你的问题与行动都会出现在这里。");
+    return;
+  }
+  addText(report,"p","点题号可回到原题修改。","small");
+  for (const [name,value,question] of notes()) {
+    const line = addText(report,"p","");
+    addText(line,"span",name,"noteLabel");
+    if (question) {
+      line.append(question+"\n");
+      addText(line,"span",value,"response");
+    } else line.append(value);
+  }
+  const sizes = scaleRows();
+  if (sizes.length) {
+    const grid = addText(report,"div","","resultGrid");
+    for (const cell of ["任务规模","我的数量",...sizes.flat()]) addText(grid,"span",cell);
+  }
+  for (let i=0;i<4;i++) {
+    const group = records.filter(q=>groupOf(q)===i);
+    if (!group.length) continue;
+    addText(report,"h3",stepName(i));
+    for (const q of group) {
+      const row = addText(report,"article","");
+      const title = addText(row,"h4","");
+      const jump = addText(title,"button",q+" "+bank[q][0],"link");
+      jump.onclick = ()=>go(q);
+      if (state.marked.includes(q)) addText(title,"span","　标记","flag");
+      addText(row,"p",bank[q][1]);
+      addText(row,"p",answer(q),"response");
+    }
+  }
+}
+function showResults() {
+  state.results = true;
+  render();
+  save();
+  $("resultBox").scrollIntoView();
+  $("resultTitle").focus({preventScroll:true});
+}
+$("results").onclick = ()=>state.results?go(state.id):showResults();
+$("resume").onclick = ()=>go(state.id);
+$("review").onclick = $("finish").onclick = showResults;
+$("copyAll").onclick = ()=>copyText(reportText(),"已复制全部记录");
+$("copyNotes").onclick = ()=>copyText(reportText(true),"已复制小结");
+$("download").onclick = ()=>{
+  const link = document.createElement("a");
+  link.href = URL.createObjectURL(new Blob(["\ufeff",reportText()],{type:"text/plain;charset=utf-8"}));
+  const today = new Date();
+  link.download = "Orca-Multica-"+today.getFullYear()+"-"+two(today.getMonth()+1)+"-"+two(today.getDate())+".txt";
+  document.body.append(link);
+  link.click();
+  link.remove();
+  setTimeout(()=>URL.revokeObjectURL(link.href),30000);
+};
+document.querySelectorAll("[data-close]").forEach(b=>b.onclick = ()=>b.closest("dialog").close());
+$("clear").onclick = ()=>$("resetBox").showModal();
+$("confirm").onclick = ()=>{
+  $("resetBox").close();
+  let erased = true;
+  for (const container of ["localStorage","sessionStorage"]) {
+    try {
+      window[container].removeItem(key);
+    } catch {
+      if (container==="localStorage") erased = false;
+    }
+  }
+  state = blank();
+  $("manual").querySelector("textarea").value = "";
+  $("scale").open = $("attention").open = false;
+  restoreFields();
+  $("report").replaceChildren();
+  $("stats").textContent = "";
+  go("A03");
+  tick();
+  notify(erased ? "已清空本次记录" : "已清空当前页面，浏览器限制了本机存储");
+};
+window.addEventListener("storage",e=>{
+  if (e.storageArea!==storage || e.key!==key) return;
+  const updated = e.newValue===null ? blank() : load(e.newValue);
+  if (!updated) return;
+  state = updated;
+  restoreFields();
+  render();
+  tick();
+});
+restoreFields();
+render();
+tick();
+if (!storage) storageWarning();
+</script>
+</body>
+</html>

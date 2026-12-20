@@ -114,6 +114,7 @@ const zh: Record<string, string> = {
   "{0} couldn't be opened as an image.": "无法将 {0} 作为图片打开。", "Drop or open the {0} image": "拖入或打开{0}图片", "original image": "原始图片", "changed image": "修改后图片", "Open an image on each side to compare.": "请在两侧各打开一张图片。",
   "line {0}": "第 {0} 行", "Moved to {0}": "移动到{0}", "Moved from {0}": "从{0}移动", "Moved from original {0}": "从原始文本{0}移动", "Original text": "原始文本", "Changed text": "修改后文本",
   "Paste the original text here, or drop a file": "在此粘贴原始文本，或拖入文件", "Paste the changed text here, or drop a file": "在此粘贴修改后文本，或拖入文件", "Copy this block to the right side": "将此块复制到右侧", "Copy this block to the left side": "将此块复制到左侧", "Accept": "接受", "Reject": "拒绝",
+  "This file is too large to open safely.": "该文件过大，无法安全打开。", "This spreadsheet is too large to open safely.": "该表格过大，无法安全打开。",
 };
 
 export function isChinese(): boolean {

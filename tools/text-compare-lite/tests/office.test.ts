@@ -18,6 +18,19 @@ describe("extractDocx", () => {
   it("throws a clear error when the file is not a Word document", () => {
     expect(() => extractDocx(zipSync({ "x.txt": strToU8("x") }))).toThrow(/Word/);
   });
+
+  it("handles out-of-range XML numeric entities without throwing", () => {
+    const xml = '<w:document><w:body><w:p><w:r><w:t>ok &#x110000; &#9999999; &#65;</w:t></w:r></w:p></w:body></w:document>';
+    const zip = zipSync({ "word/document.xml": strToU8(xml) });
+    expect(extractDocx(zip)).toBe("ok &#x110000; &#9999999; A\n");
+  });
+
+  it("rejects archives with excessive entry counts", () => {
+    const entries: Record<string, Uint8Array> = { "word/document.xml": strToU8("<w:document><w:body/></w:document>") };
+    for (let i = 0; i < 520; i++) entries[`extra/${i}.txt`] = strToU8("x");
+    const zip = zipSync(entries);
+    expect(() => extractDocx(zip)).toThrow(/too large/i);
+  });
 });
 
 describe("extractXlsx", () => {
@@ -51,5 +64,21 @@ describe("extractXlsx", () => {
       "xl/worksheets/sheet2.xml": strToU8('<worksheet><sheetData><row r="1"><c r="A1"><v>2</v></c></row></sheetData></worksheet>'),
     });
     expect(extractXlsx(zip)).toBe("# Sheet: One\n1\n\n# Sheet: Two\n2\n");
+  });
+
+  it("rejects sparse sheets with out-of-bounds row or column indices", () => {
+    const hugeRowZip = zipSync({
+      "xl/workbook.xml": strToU8(workbook(["Huge"])),
+      "xl/_rels/workbook.xml.rels": strToU8(rels(1)),
+      "xl/worksheets/sheet1.xml": strToU8('<worksheet><sheetData><row r="99999999"><c r="A99999999"><v>1</v></c></row></sheetData></worksheet>'),
+    });
+    expect(() => extractXlsx(hugeRowZip)).toThrow(/too large/i);
+
+    const hugeColZip = zipSync({
+      "xl/workbook.xml": strToU8(workbook(["Wide"])),
+      "xl/_rels/workbook.xml.rels": strToU8(rels(1)),
+      "xl/worksheets/sheet1.xml": strToU8('<worksheet><sheetData><row r="1"><c r="ZZZZ1"><v>1</v></c></row></sheetData></worksheet>'),
+    });
+    expect(() => extractXlsx(hugeColZip)).toThrow(/too large/i);
   });
 });

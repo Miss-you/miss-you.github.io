@@ -474,6 +474,7 @@ const actions: Record<string, () => void | Promise<void>> = {
     const frame = document.createElement("iframe");
     frame.className = "print-frame";
     frame.setAttribute("aria-hidden", "true");
+    frame.setAttribute("sandbox", "allow-modals allow-same-origin");
     frame.srcdoc = html;
     frame.onload = () => {
       frame.contentWindow?.focus();

@@ -1,0 +1,10 @@
+{{- $page := .page -}}
+{{- $url := .url | default $page.Permalink -}}
+{{- $prefix := strings.TrimSpace (replaceRE "\\s+" " " (or .prefix "")) -}}
+{{- $title := strings.TrimSpace (replaceRE "\\s+" " " $page.Title) -}}
+{{- $desc := strings.TrimSpace (replaceRE "\\s+" " " (or (strings.TrimSpace (or $page.Description "")) (strings.TrimSpace (or $page.Params.summary "")))) -}}
+{{- $label := $title -}}
+{{- with $prefix }}{{- $label = printf "%s · %s" . $title -}}{{- end -}}
+{{- $line := printf "- [%s](%s)" $label $url -}}
+{{- with $desc }}{{- $line = printf "%s: %s" $line . -}}{{- end -}}
+{{- return $line -}}

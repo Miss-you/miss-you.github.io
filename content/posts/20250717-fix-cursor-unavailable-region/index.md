@@ -13,8 +13,6 @@ cover:
     relative: true
 ---
 
-# 解决Cursor AI编程助手"地区不可用"错误：完整的VPN代理配置指南
-
 > **文章摘要**：Cursor AI编程助手显示"Model not available"或"地区不可用"？本文提供详细的代理配置解决方案，包括Clash、V2Ray等工具的具体设置步骤，让你重新使用AI编程功能。
 
 ## 解决方案总览

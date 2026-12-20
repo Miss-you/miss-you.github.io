@@ -50,12 +50,13 @@ export const QUESTIONS = [
   {
     id: 1,
     topic: "刚上线只有 12 人",
-    prompt: "内部新项目上线一月，日活才 12 人。先干嘛？",
+    prompt: "公司新孵化的产品上线一月，日活才 12 人。先干嘛？",
     options: [
       {
         label: "A",
         text: "加这 12 人微信，先手把手带熟",
-        weights: { stage: 2, execution: 2 }
+        weights: { stage: 2, execution: 2 },
+        tags: ["stage_switcher"]
       },
       {
         label: "B",
@@ -81,8 +82,9 @@ export const QUESTIONS = [
     options: [
       {
         label: "A",
-        text: "留八成人保营收，抽俩人跟外组碰方案",
-        weights: { stage: -2, execution: -2 }
+        text: "八成人稳老盘，抽俩人找老板定新方案",
+        weights: { stage: -2, execution: -2 },
+        tags: ["upward_radar"]
       },
       {
         label: "B",
@@ -114,7 +116,8 @@ export const QUESTIONS = [
       {
         label: "B",
         text: "拿 AI 拼两版扔群里，不好用就删",
-        weights: { stage: 2, risk: 2 }
+        weights: { stage: 2, risk: 2 },
+        tags: ["stage_switcher"]
       },
       {
         label: "C",
@@ -146,7 +149,8 @@ export const QUESTIONS = [
       {
         label: "C",
         text: "延期 3 天，补齐兜底和回退再发",
-        weights: { stage: -2, risk: -2 }
+        weights: { stage: -2, risk: -2 },
+        tags: ["stage_switcher"]
       },
       {
         label: "D",
@@ -189,8 +193,9 @@ export const QUESTIONS = [
     options: [
       {
         label: "A",
-        text: "在大厂带过两回新业务落地",
-        weights: { stage: 2, bet: -2 }
+        text: "在大厂带过重点新业务落地，上面认可度高",
+        weights: { stage: 2, bet: -2 },
+        tags: ["upward_radar"]
       },
       {
         label: "B",
@@ -249,7 +254,8 @@ export const QUESTIONS = [
       {
         label: "B",
         text: "先找老板通气，聊出下周两个新试法",
-        weights: { execution: -2, risk: 2 }
+        weights: { execution: -2, risk: 2 },
+        tags: ["upward_radar"]
       },
       {
         label: "C",
@@ -271,7 +277,8 @@ export const QUESTIONS = [
       {
         label: "A",
         text: "同步全改文档，只留要拍板的会",
-        weights: { execution: -2, bet: 2 }
+        weights: { execution: -2, bet: 2 },
+        tags: ["stage_switcher"]
       },
       {
         label: "B",
@@ -297,8 +304,9 @@ export const QUESTIONS = [
     options: [
       {
         label: "A",
-        text: "找几个老员工私聊摸底，先别乱动排期",
-        weights: { execution: -2, bet: -2 }
+        text: "先找老员工和上级摸清底细，不乱动排期",
+        weights: { execution: -2, bet: -2 },
+        tags: ["upward_radar"]
       },
       {
         label: "B",
@@ -334,8 +342,9 @@ export const QUESTIONS = [
       },
       {
         label: "C",
-        text: "按原排期把卡点补齐，先不折腾",
-        weights: { risk: -2, bet: -2 }
+        text: "按老板排期稳住预期，先交差再说",
+        weights: { risk: -2, bet: -2 },
+        tags: ["upward_radar", "upward_anchor"]
       },
       {
         label: "D",
@@ -356,7 +365,7 @@ export const QUESTIONS = [
       },
       {
         label: "B",
-        text: "砍一半常规活，赌输垫底也要试一把",
+        text: "砍一半常规活，扛着考核风险试一把",
         weights: { risk: 2, bet: 2 }
       },
       {
@@ -367,7 +376,8 @@ export const QUESTIONS = [
       {
         label: "D",
         text: "先算好大活退路，再砍杂活死磕它",
-        weights: { risk: -2, bet: 2 }
+        weights: { risk: -2, bet: 2 },
+        tags: ["stage_switcher", "switcher_anchor"]
       }
     ]
   }
@@ -397,9 +407,9 @@ export const ARCHETYPES = [
       "AI 把写代码成本打下来后，容易还按老习惯省着写，错过先扔原型试水的窗口。"
     ],
     readings: [
-      { source: "Paul Graham", title: "Do Things That Don't Scale：为什么 0→1 阶段得先放下优雅和复用" },
-      { source: "课代表立正", title: "《AI 原生思维》：代码便宜得像铝箔纸后，哪些活该从“省着写”改成“挥霍着试”" },
-      { source: "Bezos", title: "单向门与双向门：改得回来的小决定，别按大事故的流程来审" }
+      { source: "Paul Graham", title: "Do Things That Don't Scale：为什么 0→1 阶段得先放下优雅和复用", url: "https://paulgraham.com/ds.html" },
+      { source: "课代表立正", title: "《AI 原生思维》：代码便宜得像铝箔纸后，哪些活该从“省着写”改成“挥霍着试”", url: "https://www.youtube.com/watch?v=3ddMhzWgMgs" },
+      { source: "Bezos", title: "单向门与双向门：改得回来的小决定，别按大事故的流程来审", url: "https://www.sec.gov/Archives/edgar/data/1018724/000119312516530910/d168744dex991.htm" }
     ],
     image: "/assets/workstyle-quiz/heavy-infantry.jpg",
     imageAlt: "戴迷彩头盔、穿迷彩背心、举手喊停并拿着检查清单的红围巾企鹅"
@@ -427,9 +437,9 @@ export const ARCHETYPES = [
       "老盯着新方向，有时反而忘了手里已经跑顺的业务其实最赚钱。"
     ],
     readings: [
-      { source: "课代表立正", title: "《想成功，要做“不可规模化”的事情》：Statsig 早期怎么靠笨办法服务出独角兽" },
-      { source: "课代表立正", title: "《我亲历的 Meta 电商失败史》：为什么资源足、人努力，还是没跑出真实留存" },
-      { source: "Bezos", title: "单向门决策：规模上来之后，认出那 10% 改不回来的关键决定" }
+      { source: "课代表立正", title: "《想成功，要做“不可规模化”的事情》：Statsig 早期怎么靠笨办法服务出独角兽", url: "https://www.youtube.com/watch?v=iUaN-PxB0fo" },
+      { source: "课代表立正", title: "《我亲历的 Meta 电商失败史》：为什么资源足、人努力，还是没跑出真实留存", url: "https://www.youtube.com/watch?v=uLFkQheksgI" },
+      { source: "Bezos", title: "单向门决策：规模上来之后，认出那 10% 改不回来的关键决定", url: "https://www.sec.gov/Archives/edgar/data/1018724/000119312516530910/d168744dex991.htm" }
     ],
     image: "/assets/workstyle-quiz/ocean-fleet.jpg",
     imageAlt: "戴白色海军军官帽、穿水手服、拿着望远镜得意斜眼笑并指向前方的红围巾企鹅"
@@ -457,9 +467,9 @@ export const ARCHETYPES = [
       "太顾着稳步交差，有时会在该押注 10% 大胜负的节点上选了折中。"
     ],
     readings: [
-      { source: "Paul Graham", title: "Founder Mode：公司变大后，怎么用好职业化团队又不丢掉一线体感" },
-      { source: "课代表立正", title: "《成熟打工人，多谈得失，少谈对错》：两栖协作里怎么用得失化解立场打架" },
-      { source: "课代表立正", title: "《用“长期竞争力”战胜内卷》：分清什么时候借大盘的力，什么时候埋头攒本事" }
+      { source: "Paul Graham", title: "Founder Mode：公司变大后，怎么用好职业化团队又不丢掉一线体感", url: "https://paulgraham.com/foundermode.html" },
+      { source: "课代表立正", title: "《成熟打工人，多谈得失，少谈对错》：两栖协作里怎么用得失化解立场打架", url: "https://www.youtube.com/watch?v=wo_DPVH89os" },
+      { source: "课代表立正", title: "《用“长期竞争力”战胜内卷》：分清什么时候借大盘的力，什么时候埋头攒本事", url: "https://www.youtube.com/watch?v=yFqaJcIk-xY" }
     ],
     image: "/assets/workstyle-quiz/amphibious.jpg",
     imageAlt: "穿海魂衫拼接迷彩背心、戴水手帽架战术护目镜、拿着对讲机和金扳手眨眼笑的红围巾企鹅"
@@ -487,9 +497,9 @@ export const ARCHETYPES = [
       "待在大平台久了，容易把“借来的职权”当成自己的本事，偶尔得盘盘离开这里还能带走什么。"
     ],
     readings: [
-      { source: "课代表立正", title: "《职场的权力是幻觉吗》：分清“借来的职权”和离开平台依然成立的本事" },
-      { source: "课代表立正", title: "《“二手叙事”正在锁死你的世界观》：为什么每周都得留点时间看一手现场" },
-      { source: "Paul Graham", title: "Maker's Schedule, Manager's Schedule：怎么保护组里核心干活人的整块时间" }
+      { source: "课代表立正", title: "《职场的权力是幻觉吗》：分清“借来的职权”和离开平台依然成立的本事", url: "https://www.youtube.com/watch?v=_rxUqUvv2Qw" },
+      { source: "课代表立正", title: "《“二手叙事”正在锁死你的世界观》：为什么每周都得留点时间看一手现场", url: "https://www.youtube.com/watch?v=yXLMZbcr6wU" },
+      { source: "Paul Graham", title: "Maker's Schedule, Manager's Schedule：怎么保护组里核心干活人的整块时间", url: "https://paulgraham.com/makersschedule.html" }
     ],
     image: "/assets/workstyle-quiz/air-force.jpg",
     imageAlt: "戴蓝白飞行员头盔与下拉墨镜、穿空军蓝夹克、手拿发光雷达屏挑眉指挥全局的红围巾企鹅"
@@ -517,9 +527,9 @@ export const ARCHETYPES = [
       "单干太顺手，有时忘了带人或借团队的力；碰到非得十个人合力的硬仗，一个人硬扛容易撞墙。"
     ],
     readings: [
-      { source: "Paul Graham", title: "Schlep Blindness：为什么最值钱的机会常藏在没人愿干的麻烦事里" },
-      { source: "课代表立正", title: "《如何找到 10% 高价值工作》：怎么把精力砸在最值钱的那 10% 上" },
-      { source: "课代表立正", title: "《简历正飞速贬值，如何优雅地 Career Signaling》：怎么让硬作品被看见" }
+      { source: "Paul Graham", title: "Schlep Blindness：为什么最值钱的机会常藏在没人愿干的麻烦事里", url: "https://paulgraham.com/schlep.html" },
+      { source: "课代表立正", title: "《如何找到 10% 高价值工作》：怎么把精力砸在最值钱的那 10% 上", url: "https://www.youtube.com/watch?v=_Z-hHbGI3pg" },
+      { source: "课代表立正", title: "《简历正飞速贬值，如何优雅地 Career Signaling》：怎么让硬作品被看见", url: "https://www.youtube.com/watch?v=YfKojtSSavg" }
     ],
     image: "/assets/workstyle-quiz/rocket-force.jpg",
     imageAlt: "戴火箭徽章大檐帽与战术护目镜、淡定抱着小火箭并将手悬在红色发射按钮上的红围巾企鹅"
@@ -547,11 +557,84 @@ export const ARCHETYPES = [
       "只顾埋头修桥补洞、不爱对外讲价值，升职加薪时容易被当成“理所当然的工具人”。"
     ],
     readings: [
-      { source: "课代表立正", title: "《AI 时代，应该避免成为“有用的人”？》：区分纯工具人和不可替代的判断力" },
-      { source: "Paul Graham", title: "How to Do Great Work：深耕专业的同时，怎么保持对新问题的敏感" },
-      { source: "课代表立正", title: "《职场不再奖励表演式工作》：怎么让扎实产出变成大家看得见的结果" }
+      { source: "课代表立正", title: "《AI 时代，应该避免成为“有用的人”？》：区分纯工具人和不可替代的判断力", url: "https://www.youtube.com/watch?v=JYEJlvbsUvA" },
+      { source: "Paul Graham", title: "How to Do Great Work：深耕专业的同时，怎么保持对新问题的敏感", url: "https://paulgraham.com/greatwork.html" },
+      { source: "课代表立正", title: "《职场不再奖励表演式工作》：怎么让扎实产出变成大家看得见的结果", url: "https://share.transistor.fm/s/a8fc0fee" }
     ],
     image: "/assets/workstyle-quiz/bastion-keeper.jpg",
     imageAlt: "戴橄榄绿安全帽与护目镜、穿帆布工具围裙、手拿保温杯和大金扳手淡定微笑的红围巾企鹅"
   }
 ];
+
+export const EASTER_ARCHETYPES = [
+  {
+    id: "all-domain-ace",
+    isEasterEgg: true,
+    easterKind: "positive",
+    rarityBadge: "HIDDEN · SSR",
+    rarityHint: "隐藏彩蛋 · 触发率 < 1%",
+    name: "全域特种兵",
+    english: "ALL-DOMAIN ACE · 跨阶段多面手",
+    bestStage: "隐藏适配：0→1 探路与 100→1000 守盘都能接",
+    bubble: "看准阶段再切打法",
+    catchphrase: "“刚立项别跟我聊高可用，等跑出量了我比谁都先加监控。”",
+    motto: "别跟我争什么方法论，业务到了哪一步，我就换哪一套打法。",
+    shareHook: "测出隐藏款【全域特种兵】（概率 < 1%）：新业务催着快跑是我，老系统补回滚还是我，哪头缺人往哪头塞。",
+    bestPartner: { id: "bastion-keeper", note: "你负责看准阶段定节奏、拆硬骨头，他帮你把跑通后的核心地基守牢。" },
+    clashWith: { id: "heavy-infantry", note: "新项目刚冒头你想先拉个丑版试水，他已经掏出上一季度的审批清单让你走流程了。" },
+    summary: "你不太把某一种工作方法当信仰，更看重眼下这摊事实际处在什么阶段。东西还没影的时候你敢用土办法先跑通，真上了正轨又懂得老老实实补齐兜底和边界，很少拿同一个标准去硬套两件完全不同的事。",
+    tags: ["分阶段出招", "能冲也能守", "隐藏彩蛋"],
+    strengths: [
+      "新项目刚起步时拉得下身段，哪怕手动导表、写一次性脚本也能先把闭环跑出来，不把时间耗在搭空架子上。",
+      "遇到改不回来的线上大决定会主动踩刹车，上线前把降级、回滚和灰度方案准备妥当再放量。",
+      "拉得动跨团队合作，也能自己卷起袖子下场改代码或调数据，很少卡在谁该干这活的扯皮上。"
+    ],
+    pitfalls: [
+      "很容易在心里嫌死守流程的同事太笨、嫌盲目乱冲的队友太莽，嘴上懒得解释清楚，结果两边都觉得你立场飘忽、不好共事。",
+      "退路和预案备得太全，真到必须单点押注的时候，心里总惦记着后手，出手反而不够干脆。"
+    ],
+    readings: [
+      { source: "YDD", title: "《为什么你读了100本书，生活却没什么变化？》：别只背方法论，下场跑通才算数", url: "https://yousali.me/posts/20260307-closed-loop-thinking/" },
+      { source: "YDD", title: "《你不是在选赛道，你是在选标签》：看清阶段与定位，别拿错误标签框死自己", url: "https://yousali.me/posts/20260325-choosing-labels-not-tracks/" },
+      { source: "Paul Graham", title: "Founder Mode：公司变大后，怎么兼顾一线体感与体系化运转", url: "https://paulgraham.com/foundermode.html" }
+    ],
+    image: "/assets/workstyle-quiz/all-domain-ace.jpg",
+    imageAlt: "戴深蓝贝雷帽与护目镜、穿海陆混搭战术背心、手持发光金色罗盘平板自信微笑的红围巾企鹅"
+  },
+  {
+    id: "dixi-goose",
+    isEasterEgg: true,
+    easterKind: "negative",
+    rarityBadge: "SECRET · VIP",
+    rarityHint: "隐藏彩蛋 · 大厂工位特供（约 1%）",
+    name: "嫡系鹅",
+    english: "INSIDER PENGUIN · 组织气压首席雷达",
+    bestStage: "隐藏适配：大厂核心汇报链路 / 老板预期管理",
+    bubble: "先找老板对齐下预期",
+    catchphrase: "“别光闷头赶进度，先摸准上面最近在夸谁、盯什么。”",
+    motto: "需求文档才写两行，我先摸清了周会上老板最想看哪张 PPT。",
+    shareHook: "坏了，测出隐藏彩蛋【嫡系鹅】了！刚把周报改完第三版就测出这个，建议旁边工位也测一下。",
+    bestPartner: { id: "spec-ops", note: "他埋头把最硬的骨头砸穿，你帮他翻译成老板一眼看懂的战功周报。" },
+    clashWith: { id: "ocean-fleet", note: "他没打招呼就先发了粗糙版上线，你看着周会风向冷汗直冒。" },
+    summary: "会议室里谁在客套、谁真拍板、老板下周会问哪个数字，你不用打听就门儿清。业务本身可能还在水里扑腾，但你的汇报材料和预期管理已经率先上岸了。",
+    tags: ["向上雷达拉满", "周报闭环大师", "隐藏彩蛋"],
+    strengths: [
+      "老板随口提的一句想法，你当场就能听出是真要立项还是顺嘴聊聊，很少在假需求上白熬通宵。",
+      "跨组推不动或者资源卡死时，知道去找哪位拍板人借一句话，比自己干喊半个月管用。",
+      "再零碎的日常杂活，到你手里都能攒成一条有始有终的项目故事线，汇报时不会干瞪眼。"
+    ],
+    pitfalls: [
+      "花太多心思包装半成品，久了连自己都信了那套漂亮说辞，真出纰漏时早就错过了动手修的时机。",
+      "整天盯着上面风向，久了容易拿内部口径当用户反馈，换个不吃汇报套路的新环境就会水土不服。"
+    ],
+    readings: [
+      { source: "YDD", title: "《选工作，你在看朋友圈还是体检报告？》：看懂组织信号，也别忘了手里硬仗的体检报告", url: "https://yousali.me/posts/20260214-choose-leader-signal-vs-system/" },
+      { source: "课代表立正", title: "《职场的权力是幻觉吗》：分清“借来的职权”和离开大平台依然成立的硬本事", url: "https://www.youtube.com/watch?v=_rxUqUvv2Qw" },
+      { source: "课代表立正", title: "《职场不再奖励表演式工作》：怎么让扎实产出而不是漂亮周报替你说话", url: "https://share.transistor.fm/s/a8fc0fee" }
+    ],
+    image: "/assets/workstyle-quiz/dixi-goose.jpg",
+    imageAlt: "穿西装戴红围巾与 VIP 工牌、头顶银色信号小天线、手拿上升曲线平板和外带咖啡得意斜眼笑的企鹅"
+  }
+];
+
+export const ALL_ARCHETYPES = [...ARCHETYPES, ...EASTER_ARCHETYPES];

@@ -15,18 +15,18 @@ tags: ["blog","essay"]
 3. 一个人的成功不仅要靠自身的努力和天分，还要考虑历史的进程以及找对师父。要有天分，很多大家早在十几岁二十几岁其绘画天赋便锋芒毕露；要靠个人努力，大部分在展上的画师无一不是耗费了巨大的精力投入在艺术创作中，年少成名的画师也是十一二岁便要在画师家里当学徒，兢兢业业；要站在巨人的肩膀上，要师从名师/大家，名画家的师父往往也很有名，自学成才的很少，比如高更（月亮与六便士的主角）。
 4. 画作充满美感。个人艺术细胞不足，对于艺术性的感受就是，不论是端庄严谨的教会画、轻松愉快的田园画、栩栩如生的肖像画和风景画、百花齐放百家争鸣的现实主义、浪漫主义、象征主义画作，都很美。在场看跟在网上或书上看的感觉完全不一样。
 
-![](https://cdn.jsdelivr.net/gh/Miss-you/img/picgo/westpaint-1.jpg)
-![](https://cdn.jsdelivr.net/gh/Miss-you/img/picgo/westpaint-2.jpg)
-![](https://cdn.jsdelivr.net/gh/Miss-you/img/picgo/westpaint-3.jpg)
-![](https://cdn.jsdelivr.net/gh/Miss-you/img/picgo/westpaint-4.jpg)
-![](https://cdn.jsdelivr.net/gh/Miss-you/img/picgo/westpaint-5.jpg)
-![](https://cdn.jsdelivr.net/gh/Miss-you/img/picgo/westpaint-6.jpg)
-![](https://cdn.jsdelivr.net/gh/Miss-you/img/picgo/westpaint-7.jpg)
-![](https://cdn.jsdelivr.net/gh/Miss-you/img/picgo/westpaint-8.jpg)
-![](https://cdn.jsdelivr.net/gh/Miss-you/img/picgo/westpaint-9.jpg)
-![](https://cdn.jsdelivr.net/gh/Miss-you/img/picgo/westpaint-10.jpg)
-![](https://cdn.jsdelivr.net/gh/Miss-you/img/picgo/westpaint-11.jpg)
-![](https://cdn.jsdelivr.net/gh/Miss-you/img/picgo/westpaint-12.jpg)
+![西方绘画史展览现场画作（1）](https://cdn.jsdelivr.net/gh/Miss-you/img/picgo/westpaint-1.jpg)
+![西方绘画史展览现场画作（2）](https://cdn.jsdelivr.net/gh/Miss-you/img/picgo/westpaint-2.jpg)
+![西方绘画史展览现场画作（3）](https://cdn.jsdelivr.net/gh/Miss-you/img/picgo/westpaint-3.jpg)
+![西方绘画史展览现场画作（4）](https://cdn.jsdelivr.net/gh/Miss-you/img/picgo/westpaint-4.jpg)
+![西方绘画史展览现场画作（5）](https://cdn.jsdelivr.net/gh/Miss-you/img/picgo/westpaint-5.jpg)
+![西方绘画史展览现场画作（6）](https://cdn.jsdelivr.net/gh/Miss-you/img/picgo/westpaint-6.jpg)
+![西方绘画史展览现场画作（7）](https://cdn.jsdelivr.net/gh/Miss-you/img/picgo/westpaint-7.jpg)
+![西方绘画史展览现场画作（8）](https://cdn.jsdelivr.net/gh/Miss-you/img/picgo/westpaint-8.jpg)
+![西方绘画史展览现场画作（9）](https://cdn.jsdelivr.net/gh/Miss-you/img/picgo/westpaint-9.jpg)
+![西方绘画史展览现场画作（10）](https://cdn.jsdelivr.net/gh/Miss-you/img/picgo/westpaint-10.jpg)
+![西方绘画史展览现场画作（11）](https://cdn.jsdelivr.net/gh/Miss-you/img/picgo/westpaint-11.jpg)
+![西方绘画史展览现场画作（12）](https://cdn.jsdelivr.net/gh/Miss-you/img/picgo/westpaint-12.jpg)
 
 ## 参考链接
 

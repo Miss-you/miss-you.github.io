@@ -29,9 +29,9 @@
       {{- range .items }}
       {{- $href := printf "/lab/%s/%s.html" $gid .slug | relURL }}
       <li class="lab-card" id="{{ .slug }}">
-        <a class="lab-thumb" href="{{ $href }}" aria-label="全屏打开：{{ .title }}">
+        <a class="lab-thumb" href="{{ $href }}" aria-label="{{ .action | default "全屏打开" }}：{{ .title }}">
           <img src="{{ printf "/lab/%s/thumbs/%s.jpg" $gid .slug | relURL }}" alt="{{ .title }} 截图" width="960" height="540" loading="lazy" decoding="async">
-          <span class="lab-play">▶ 全屏播放</span>
+          <span class="lab-play">{{ .action | default "▶ 全屏播放" }}</span>
         </a>
         <div class="lab-body">
           <h3><a href="{{ $href }}">{{ .title }}</a></h3>

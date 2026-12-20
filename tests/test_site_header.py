@@ -118,7 +118,7 @@ class SiteHeaderAcceptance(unittest.TestCase):
                 self.assertEqual([link['text'].strip() for link in header.menu], expected)
             for link in header.menu:
                 url = urlparse(link['href'])
-                if url.netloc and url.netloc != 'yousali.com':
+                if url.netloc and url.netloc != 'yousali.me':
                     continue
                 path = self.output / url.path.lstrip('/')
                 target = path if path.suffix else path / 'index.html'

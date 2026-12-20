@@ -1,0 +1,9 @@
+{{- $content := .RawContent -}}
+{{- $content = replaceRE "(?s)^---.*?---" "" $content -}}
+{{- $contentNoSpace := replaceRE "\\s+" "" $content -}}
+{{- $runeCount := strings.RuneCount $contentNoSpace -}}
+{{- $hanCount := strings.RuneCount (replaceRE "[^\\p{Han}]" "" $content) -}}
+{{- $latinWords := len (findRE "[A-Za-z]+" $content) -}}
+{{- $isCJK := gt $hanCount $latinWords -}}
+{{- $count := cond $isCJK $runeCount .WordCount -}}
+{{- return (dict "count" $count "isCJK" $isCJK) -}}

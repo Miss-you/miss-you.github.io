@@ -15,7 +15,7 @@ cover:
 
 纠结 Claude Code 还是 Codex？一个贵 4 倍但 SWE-bench 高 3%，一个便宜但社区说"更稳定"。这里有最短路径：同一仓库、同一任务的端到端实测——从 UI 克隆到推荐管线，看清每一分钱花在哪。 
 
-# 摘要
+## 摘要
 
 * **同样预算写更多代码** → **Codex**
 * **更完整不敷衍** → **Codex**，更倾向完成整个 PR 并补测试
@@ -32,7 +32,7 @@ cover:
 * **文档写作** → **Claude Code**，文档生成质量更高
 * **图表生成（XML/PlantUML）** → **Claude Code**，结构化图表生成更擅长
 
-# 端到端开发成本对比
+## 端到端开发成本对比
 
 Composio 在同一仓库、同一 MCP 环境下做了实测对比，汇总了不同场景的 Token 与成本差异：
 
@@ -47,7 +47,7 @@ Composio 在同一仓库、同一 MCP 环境下做了实测对比，汇总了不
 
 数据来自 Composio 的实测文章 [Claude Sonnet 4.5 vs. GPT-5 Codex: Best model for agentic coding](https://composio.dev/blog/claude-sonnet-4-5-vs-gpt-5-codex-best-model-for-agentic-coding)
 
-# API 与规格
+## API 与规格
 
 | 特性 | OpenAI GPT-5 Codex | Anthropic Claude Sonnet 4.5 | 优势方 |
 |:-----|:------------------|:---------------------------|:------|
@@ -65,7 +65,7 @@ Composio 在同一仓库、同一 MCP 环境下做了实测对比，汇总了不
 - [OpenAI Platform Documentation](https://platform.openai.com/docs/models/gpt-5-codex)
 - [Anthropic Claude Documentation](https://docs.claude.com/en/docs/about-claude/models/overview)
 
-# API 详细基准测试对比
+## API 详细基准测试对比
 
 两款模型在 10 个权威基准测试中的表现对比：
 
@@ -86,13 +86,13 @@ Composio 在同一仓库、同一 MCP 环境下做了实测对比，汇总了不
 
 数据来自 [Artificial Analysis - Intelligence Evaluations](https://artificialanalysis.ai/models/comparisons/claude-4-5-sonnet-thinking-vs-gpt-5-codex)
 
-# 社区反馈与真实用户体验
+## 社区反馈与真实用户体验
 
-## Reddit 和 Hacker News 讨论总结
+### Reddit 和 Hacker News 讨论总结
 
 通过浏览 Reddit 的 r/ChatGPTCoding、r/ClaudeAI 板块和 Hacker News 上数百条真实用户反馈，整理出以下关键观点：
 
-### 支持 GPT-5 Codex 的观点
+#### 支持 GPT-5 Codex 的观点
 
 > "GPT-5 Codex 在复杂问题和项目级理解上表现更好。" - Reddit 用户
 
@@ -100,7 +100,7 @@ Composio 在同一仓库、同一 MCP 环境下做了实测对比，汇总了不
 
 > "在大规模重构上表现更好，而且成本低得多。" - Reddit r/ChatGPTCoding
 
-### 支持 Claude Sonnet 4.5 的观点
+#### 支持 Claude Sonnet 4.5 的观点
 
 > "Claude 的规划和架构能力更强，UI 保真度更高。" - Reddit 用户
 
@@ -108,22 +108,22 @@ Composio 在同一仓库、同一 MCP 环境下做了实测对比，汇总了不
 
 > "代码输出更易读，虽然有时会过于'热情'地扩展请求。" - Reddit r/ClaudeAI
 
-### 混合观点
+#### 混合观点
 
 > "两者各有优势，取决于具体任务类型。对于快速原型，我用 Claude；对于生产代码，我用 GPT-5 Codex。" - Reddit 用户
 
 > "Claude 在前端任务上更好，GPT-5 Codex 在后端逻辑上更强。" - Hacker News 讨论
 
-# SWE-bench Verified 对比
+## SWE-bench Verified 对比
 
-## 用户提供的数据
+### 用户提供的数据
 
 | 模型 | 得分 | 备注 |
 |:-----|:----|:-----|
 | **Claude Sonnet 4.5** | **77.2% - 82.0%** | 标准运行 77.2%，并行测试 82.0% |
 | **GPT-5 Codex** | 74.5% - 77% | - |
 
-## Anthropic 官方数据（2025 年 9 月 29 日）
+### Anthropic 官方数据（2025 年 9 月 29 日）
 
 | 模型 | SWE-bench Verified 得分 | 备注 |
 |:-----|:---------------------|:-----|
@@ -135,17 +135,17 @@ Composio 在同一仓库、同一 MCP 环境下做了实测对比，汇总了不
 
 **验证结果**：用户提供的 SWE-bench Verified 数据与官方数据基本一致
 
-### 数据来源
+#### 数据来源
 
 - [Reddit - Codex CLI + GPT-5-codex discussion](https://www.reddit.com/r/ChatGPTCoding/comments/1o174kr/codex_cli_gpt5codex_still_a_more_effective_duo/)
 - [Reddit - After using Sonnet 4.5](https://www.reddit.com/r/ChatGPTPro/comments/1nxtswp/after_using_sonnet_45_im_convinced_gpt5codex_is/)
 - [Hacker News - Claude Sonnet 4.5 discussion](https://news.ycombinator.com/item?id=45415962)
 
-# 为什么最近社交媒体都在夸 Codex？
+## 为什么最近社交媒体都在夸 Codex？
 
 最近浏览社交媒体时，发现一个明显转折。大家都在夸 Codex 好用，为什么会这样？关键在于 OpenAI 在 2025 年 9 月 发布了 GPT-5-Codex，把 AI 编程工具从代码补全器升级成了能独立完成复杂任务的 AI 工程师。
 
-## 风评变化过程
+### 风评变化过程
 
 **2025 年 9 月之前**，大家更推崇 Claude。尤其是 OpenAI 停掉旧版 Codex API 之后，Claude 3 Opus 和 Claude 3.5 Sonnet 在编程能力上获得了更多好评。当时开发者普遍认为，Claude 更擅长理解代码、处理大项目，准确性也更高。
 
@@ -157,7 +157,7 @@ Composio 在同一仓库、同一 MCP 环境下做了实测对比，汇总了不
 
 3. **产品形态大升级** - Codex 不再只是个 API 接口，而是演变成包含命令行工具、IDE 插件、云端环境的完整系统，更适合大团队使用。
 
-## 实际使用 Codex 和 Claude Code 后的感受
+### 实际使用 Codex 和 Claude Code 后的感受
 
 **9 月前**：Claude Code 在代码理解深度、处理大项目和代码可靠性上表现更好，适合个人或小团队精细开发。
 
@@ -166,7 +166,7 @@ Composio 在同一仓库、同一 MCP 环境下做了实测对比，汇总了不
 **总结**：Codex 更像个能独立干活的 AI 工程师，可以放心交给它长时间复杂任务。Claude Code 更像个能力强的编程助手，适合 Copilot 模式的实时协作。
 
 
-# 使用场景矩阵
+## 使用场景矩阵
 
 根据个人经验，我总结了一个使用场景矩阵：
 
@@ -180,7 +180,7 @@ Composio 在同一仓库、同一 MCP 环境下做了实测对比，汇总了不
 | **代理应用** | 任意 | 高 | **Claude Code** | 代理能力更强 |
 
 
-# 数据来源
+## 数据来源
 
 本文数据来自以下高可信度来源：
 

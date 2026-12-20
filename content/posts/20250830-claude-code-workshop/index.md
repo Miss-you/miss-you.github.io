@@ -13,8 +13,6 @@ cover:
     relative: true
 ---
 
-# 从副驾驶到架构师：我的AI编程协作方法论
-
 在过去几年里，我更换AI编程工具的频率，几乎赶上了前端框架的迭代速度。
 
 一开始，我像许多人一样，让GPT帮我写一个孤立的函数，感觉很神奇。后来，GitHub Copilot成了我的标配，它总能猜到我接下来要写的几行代码，尤其是在写那些重复的样板文件时。再之后，Cursor出现了，它将对话和编码更紧密地集成在编辑器里，我开始尝试让它帮我完成更复杂的任务。
@@ -176,7 +174,7 @@ cover:
 
 试图用同一种协作模式应对所有编程任务，是新手最常犯的错误，也是挫败感的来源。修复一个万分紧急的线上bug，与设计一个关乎未来的核心系统，这两者的协作方式必然截然不同。
 
-![](https://raw.githubusercontent.com/Miss-you/img/master/painting-tutorials/紧急重要.png)
+![任务重要性与紧急性四象限协作模式图](https://raw.githubusercontent.com/Miss-you/img/master/painting-tutorials/紧急重要.png)
 
 #### 第一象限：重要 × 紧急 → 你是“外科医生”
 

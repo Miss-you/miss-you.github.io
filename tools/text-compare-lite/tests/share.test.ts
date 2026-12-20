@@ -30,4 +30,10 @@ describe("share links", () => {
     const wrong = LZString.compressToEncodedURIComponent(JSON.stringify({ l: 5 }));
     expect(decodeShare("#v1:" + wrong)).toBeNull();
   });
+
+  it("rejects oversized hashes and decompressed payloads", () => {
+    expect(decodeShare("#v1:" + "a".repeat(200_001))).toBeNull();
+    const huge = LZString.compressToEncodedURIComponent(JSON.stringify({ l: "a".repeat(1_000_005), r: "" }));
+    expect(decodeShare("#v1:" + huge)).toBeNull();
+  });
 });

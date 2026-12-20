@@ -8,8 +8,6 @@ categories: ["技术", "架构"]
 description: "从最简方案开始，每遇到一个绕不过去的约束就加一个组件。四层方案逐层淘汰，最终发现四组件是五个硬约束逐层叠加的必然结果。"
 ---
 
-# 从一个 WebSocket 到四个组件：多端操控 AI Coding CLI 的架构演化
-
 手机远程操控电脑上的 AI Coding CLI，直觉上只需一个 WebSocket。CLI 在电脑上跑着，手机连上去，发消息，收输出，结束。
 
 Kimi CLI 的 Web UI 做到了这一步。执行 `kimi web`，本地起一个 HTTP + WebSocket 服务，浏览器打开就能用。底层 Wire 协议（JSON-RPC 2.0）支持多个 WebSocket 客户端同时接入，消息通过 `BroadcastQueue` 广播给所有订阅者。手机套个 WebView 就行了？
