@@ -6,6 +6,7 @@
 
 - [知识库](https://yousali.me/kb/): 把零散的小知识，留在下次找得到的地方。
 - [Knowledge Base RSS](https://yousali.me/kb/index.xml): Updates to knowledge base notes
+- [AI 把活做快了，公司就该裁人吗？](https://yousali.me/kb/ai-efficiency-and-headcount/): Pure Global 从积压五六十个项目，到反过来愁客户不够。交付快了，为什么还是算不出该裁多少人？
 - [Orca 通过 SSH 连上了 Mac，为什么新开会话还要登录？](https://yousali.me/kb/orca-ssh-login/): SSH 负责连上主机，远端工具还要在对应环境里读到自己的凭据。无桌面 Linux 优先用 SSH，已有桌面登录的 Mac 优先桌面直连。
 - [人际关系坐标地图：人生三条腿、五变量定位与四路分流](https://yousali.me/kb/relationship-tiering-map/): 一页全景人际关系坐标地图：按工作创业、朋友社交与原生家庭亲密关系三条腿拆成三张速查表，覆盖 17 类关系与五个变量，配四路冲突分流图与六类高频错配纠偏。
 - [人际关系分层与处世边界：用人生三条腿和五个变量定坐标](https://yousali.me/kb/relationship-tiering-and-boundaries/): 用核心交换、排他性、退出成本、兜底义务与选择权力对称性五个变量，梳理工作创业、朋友社交与原生家庭亲密关系这三条腿，拆解立正与 Paul Graham 的职场张力及四路冲突分流。
