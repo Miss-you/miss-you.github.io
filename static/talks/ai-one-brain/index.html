@@ -1,0 +1,1545 @@
+<!doctype html>
+<html lang="zh-CN"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="description" content="活都派出去了，我怎么还在盯着？">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>AI 可以并发，但我只有一个脑子</title>
+<style>
+*{box-sizing:border-box}
+:root{--paper:#faf8f0;--ink:#1c201f;--accent:#c9351c;--gray:#62655e;--rule:#dfded5;--night:#1c201f;color-scheme:light;font-family:"Helvetica Neue",Arial,"PingFang SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans CJK SC",sans-serif;color:var(--ink);background:var(--paper);font-synthesis:weight;-webkit-font-smoothing:antialiased;--unit:58px}
+html,body{margin:0;width:100%;height:100%;height:100dvh;overflow:hidden}
+body{display:flex;flex-direction:column;background:var(--bg,var(--paper));overscroll-behavior:none}
+button{font:inherit;color:inherit;background:transparent;border:none;padding:0;cursor:pointer;appearance:none;touch-action:manipulation;display:inline-flex;align-items:center;justify-content:center;gap:7px;min-width:40px;min-height:40px;font-weight:585;white-space:nowrap;border-radius:9px}
+button:not(:disabled):hover{background:#2227240c}
+button:disabled{color:#a4a59e;cursor:default}
+button:focus-visible,a:focus-visible,summary:focus-visible,input:focus-visible{outline:3px solid #2b53b5;outline-offset:3px}
+button svg,.icon{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.85}
+svg{display:block;overflow:visible;stroke-linejoin:round;stroke-linecap:round}
+svg text{white-space:pre;letter-spacing:normal}
+.frame,.figure{max-width:100%;font-variant-numeric:tabular-nums;overflow:hidden}
+.lib{position:absolute;width:0;height:0;overflow:hidden;pointer-events:none}
+.sr{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden;white-space:nowrap}
+[hidden]{display:none!important}
+#bodyzone{position:relative;display:grid;flex:1 1 0;min-height:0;grid-template-columns:minmax(0,1fr)}
+#screen{position:relative;height:100%;min-width:0;min-height:0;overflow:hidden;touch-action:pan-y pinch-zoom;user-select:none;-webkit-user-select:none}
+.page{display:none;background:var(--ground);position:relative;width:100%;height:100%}
+.page.active{display:block}
+.art,.frame{width:100%;height:100%;margin:auto}
+.phone{display:none}
+#bar{min-height:var(--unit);flex:none;position:relative;display:grid;align-items:center;grid-template-columns:minmax(0,1fr) max-content minmax(0,1fr);z-index:2;background:#fffefa;color:var(--ink);font-size:14px;gap:12px;padding:7px clamp(12px,2.35vw,46px) max(7px,env(safe-area-inset-bottom));border-top:1px solid var(--rule)}
+.barGroup{display:flex;align-items:center;gap:8px}.right{justify-content:flex-end}
+#bar button{padding:0 10px}
+#bar .sym{width:40px;padding:0}
+#bar .sep{width:1px;height:16px;background:var(--rule);margin:0 4px}
+#route,#count,.counter{font-variant-numeric:tabular-nums}
+#count{font-size:15px;color:var(--ink);font-weight:680;min-width:68px;text-align:center;letter-spacing:.05em}
+#next{color:#fffefa;background:#202421;border-radius:12px;min-width:66px}
+#next:not(:disabled):hover{background:#3e433f}
+#route{font-size:13px;color:var(--gray);font-weight:530}
+#steps{gap:6px;display:flex}#steps span{width:7px;height:7px;border-radius:9px;background:#cbcdc6}#steps span.on{background:var(--accent)}
+#progress{position:absolute;top:-2px;left:0;height:2px;background:#ed502f;width:0;transition:width .24s ease}
+
+.live #bar{position:absolute;bottom:0;left:0;right:0;transition:transform .2s ease,opacity .2s ease}
+.live.idle #bar:not(:focus-within){transform:translateY(calc(100% + 10px));opacity:0;pointer-events:none}
+.live.idle #screen{cursor:none}
+dialog{background:var(--paper);color:var(--ink);border:1px solid var(--rule);width:min(96vw,1370px);max-width:97vw;padding:0;max-height:92vh;max-height:92dvh;overscroll-behavior:contain;border-radius:20px;box-shadow:0 22px 110px #0e121435;overflow:auto}
+dialog::backdrop{background:#151b25ad}
+.dTop{display:flex;align-items:center;flex-wrap:wrap;gap:12px 15px;padding:19px 26px 13px;border-bottom:1px solid var(--rule);position:sticky;top:0;z-index:3;background:var(--paper)}
+.dTop h2{font-size:22px;margin:0 7px 0 0}
+.dTop .counter{color:#585c57;font-size:14px}.dTop #apply{margin-left:auto;font-size:15px;color:#fffefa;background:var(--ink);padding:0 16px}
+.grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:13px;padding:16px 25px 22px}
+.tile{min-width:0;display:block;text-align:left;overflow:hidden;background:#fffefa;border-radius:12px;border:1.5px solid var(--rule);position:relative;padding:5px 5px 0}
+.tile.current{border-color:var(--accent);box-shadow:0 0 0 1.25px var(--accent)}
+.tile svg{width:100%;height:auto;aspect-ratio:16/9;overflow:hidden;stroke:none}
+.tile .caption{cursor:pointer;display:flex;align-items:center;gap:7px;padding:4px 5px;color:var(--ink);font-size:14px;min-height:40px}
+.tile .caption span{text-overflow:ellipsis;overflow:hidden;white-space:nowrap}
+.tile .caption em{margin-left:auto;font-size:12px;white-space:nowrap;color:var(--gray);font-style:normal}
+.active .fx.rise{animation:emerge .46s cubic-bezier(.22,.74,.32,1) var(--delay) backwards}
+.active .fx.pen path{stroke-dasharray:1;animation:write .55s cubic-bezier(.2,.6,.4,1) var(--delay) backwards}
+.active .fx.needle{transform-origin:361px 307px;animation:sweep .88s ease-in-out var(--delay) backwards}
+@keyframes emerge{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:translateY(0)}}
+@keyframes sweep{from{transform:rotate(-300deg)}to{transform:rotate(0deg)}}
+@keyframes write{0%{stroke-dashoffset:1}100%{stroke-dashoffset:0}}
+@media(max-width:1050px){.grid{grid-template-columns:repeat(3,minmax(0,1fr))}#bar{--unit:53px;gap:6px;padding-inline:12px}.barGroup{gap:5px}}
+@media(max-width:920px){.barGroup #route,.barGroup .sep,#bar .sep{display:none}.tile .caption{font-size:13px}.tile .caption em{font-size:11px}}
+@media(max-width:750px){.grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:11px;padding:11px 15px 19px}.dTop{gap:10px;padding:12px 14px}.dTop h2{font-size:19px}#bar button{padding-inline:7px}.barGroup{gap:3px}#bar .wide,#replayBtn{display:none}#count{min-width:58px;font-size:14px}.tile .caption em{display:none}}
+@media(max-width:510px){#bar{padding-inline:7px;gap:2px}.dTop .counter{order:5;width:100%;font-size:13px}.dTop h2{display:none}.tile .caption{gap:4px;font-size:12px;padding-inline:1px}.dTop #apply{font-size:14px;padding:0 12px}.grid{padding-inline:10px;gap:9px}#next{min-width:42px}#next span,#steps{display:none}#bar .sym{min-width:41px;width:41px}.barGroup{gap:1px}#bar button{padding-inline:7px;min-height:44px}#count{min-width:60px}}
+@media(max-width:379px){.tile .caption{font-size:13px}.grid{grid-template-columns:1fr}.tile .caption em{display:inline}.dTop{padding-inline:9px}}
+@media (orientation:portrait) and (max-width:1100px),(max-width:605px) and (min-height:480px){
+ #screen{overflow-y:auto;overscroll-behavior:contain;user-select:text;-webkit-user-select:text}
+ .page{height:auto;min-height:100%}.page.active>.art{position:absolute;width:0;height:0;overflow:hidden;pointer-events:none}
+ .phone{display:flex;flex-direction:column;justify-content:center;align-items:stretch;width:min(88vw,625px);margin:0 auto;min-height:calc(100dvh - var(--unit) - max(0px,env(safe-area-inset-bottom)));padding:clamp(24px,7vw,50px) 0;gap:clamp(16px,4.25vw,32px);font-size:clamp(16px,4.1vw,25px);line-height:1.6}
+ .phone .topic{display:flex;align-items:baseline;gap:.7em;font-size:.85em;font-weight:620;white-space:normal}
+ .phone .topic:before{content:'';width:6px;height:.92em;transform:skew(-12deg);border:solid var(--accent);border-width:0 4px;display:inline-block;flex:none}
+ .phone h1{font-size:clamp(27px,7.42vw,56px);letter-spacing:-.04em;line-height:1.24;text-wrap:balance;margin:0}
+ .phone h1 span{display:block}.phone p{margin:0;text-wrap:pretty}.phone h1 span{text-wrap:balance}
+ #intro .phone h1{font-size:min(10.72vw,76px);letter-spacing:-.055em}
+ #intro .phone h1 span+span{color:var(--accent)}
+ .dark .phone{color:var(--paper)}.dark .phone .topic:before{border-color:#ffcf53}
+ .phone .figure{width:100%;height:auto;max-height:44vh}
+ .miniitems{margin:.2em 0;display:grid}
+ .miniitems>div{display:grid;grid-template-columns:minmax(5em,auto) minmax(0,1fr);align-items:start;column-gap:1em;padding:.72em 0;border-top:1px solid #302d1728}
+ .miniitems strong{color:var(--accent);white-space:nowrap}.miniitems span{overflow-wrap:anywhere}
+ #timers .miniitems>div,#day .miniitems>div{display:flex;flex-wrap:wrap;gap:.24em 1em}
+ .flowlist{margin:0;padding:0;list-style:none;counter-reset:order}
+ .flowlist li{counter-increment:order;display:flex;align-items:baseline;flex-wrap:wrap;gap:3px 9px;padding:.6em 0;border-top:1px solid var(--rule)}
+ .flowlist li:before{content:counter(order);color:var(--accent);font-weight:680}.flowlist li span{font-size:.91em;color:#5b5f57}
+}
+@media(max-height:504px) and (orientation:landscape){#bar{--unit:41px;padding-block:3px}#bar button{min-height:34px}.dTop{padding-block:6px}.grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:515px) and (max-height:735px){.phone{gap:13px;padding:17px 0}.phone .figure{max-height:35dvh}.phone .miniitems>div{padding-block:.52em}.flowlist li{padding:.45em 0}.phone .topic{font-size:.82em}}
+@media(max-width:370px){.phone h1{font-size:25px}.phone{width:90vw}.phone .miniitems>div{padding-block:.45em}.miniitems>div{gap:.55em}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+@page{size: 338.6667mm 190.5mm;margin:0}
+@media print{
+ *{animation:none!important;transition:none!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+ :root,html,body,#bodyzone,#screen{margin:0;padding:0;width:auto;height:auto;display:block;overflow:visible;background:white}
+ #bar,dialog,.phone,.sr{display:none!important}
+ .page{display:block!important;break-inside:avoid;break-after:page;box-shadow:none;margin:0;width:338.5mm;height:190.4mm}
+ .art,.page.active>.art{display:block;width:100%;height:100%;position:static}
+}
+
+/* The same page stays on screen as the example unfolds. */
+.on-paper,.cut-1{display:none}
+.page[data-phase="1"] .cut-0{display:none}
+.page[data-phase="1"] .cut-1{display:block}
+.page.active[data-phase="1"] .cut-1{animation:movein .32s ease-out both}
+@keyframes movein{0%{opacity:.08;transform:translateY(10px)}100%{opacity:1;transform:translateY(0)}}
+.page.active .paper-fall{animation:paper-in .55s cubic-bezier(.2,.74,.3,1) var(--t) both}
+@keyframes paper-in{0%{transform:translateY(-36px);opacity:0}65%{opacity:1;transform:translateY(10px)}100%{transform:translateY(0);opacity:1}}
+#steps span[hidden]{display:none!important}
+#bar #copyBtn{font-weight:610;color:var(--ink);font-size:14px}
+#copyBtn .copiedIcon,#copyBtn.done .copyIcon{display:none}#copyBtn.done .copiedIcon{display:block}
+#bar #copyBtn.done{color:#176b54}
+#manualCopy{width:min(480px,90vw);padding:18px 22px}
+#manualCopy>div{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px}
+#manualCopy textarea{font:inherit;line-height:1.5;resize:vertical;width:100%;height:8em;padding:10px;border:1px solid #918d82;background:var(--paper);color:var(--ink);border-radius:8px}
+#manualCopy p{font-size:14px}
+#tiles{padding-top:12px}
+@media(min-width:1150px){
+ #tiles{grid-template-columns:repeat(5,minmax(0,1fr))}
+ #tiles .tile .caption{font-size:13px}
+}
+@media(max-width:960px){
+ #bar .barGroup{gap:4px}#bar #copyBtn span{display:none}
+ #bar #copyBtn{padding-inline:5px;min-width:39px}
+ #bar .sep,#route{display:none}
+}
+@media(max-width:760px){
+ #bar button{padding-inline:6px}
+ #bar #fullBtn span{display:none}
+ #bar .barGroup{gap:0}
+}
+@media(max-width:650px){
+ .dTop h2{display:none}
+ #bar #nextText{display:none}#bar #next{min-width:42px}
+}
+@media(max-width:510px){
+ #bar #overview span{display:none}
+ #bar button{min-width:40px;min-height:44px}
+ #catalogue .counter{width:auto;margin-inline-end:0}
+ #catalogue .dTop{gap:6px 8px}
+ #catalogue #tiles{padding-top:3px}
+ #catalogue #apply{font-size:13px;padding-inline:11px}
+}
+@media (orientation:portrait) and (max-width:1100px),(max-width:605px) and (min-height:480px){
+ .phone .subfact{border-top:1px solid #26365030;padding-top:1.1em;font-weight:540;font-size:1.1em}
+ .phone .context{font-size:.87em;color:#51534d;font-weight:590}
+ .phone .say{border-left:3px solid #2b53b5;padding-left:.88em;line-height:1.66;font-size:1.05em;font-weight:530;cursor:text;user-select:text;-webkit-user-select:text}
+ .phone .say.en{font-size:1.12em;letter-spacing:-.012em;font-weight:585}
+ #choice .phone .say:before{display:block;content:'Prompt';color:#254797;font-weight:700;font-size:.84em;margin-bottom:.27em}
+ #choice .phone .figure{max-height:min(40dvh,83vw)}
+ .phone .mobile-prompt{font-size:.94em;color:#284ba2;font-weight:680;margin-bottom:.52em}
+ #compress .phone .figure{max-height:min(32dvh,80vw)}
+ #compress .phone h1{font-size:clamp(26px,7.12vw,52px)}
+ .phone .result,.phone .receipt-mini{margin-top:1em;color:#4d514b}
+ .phone .receipt-mini{font-size:.91em}.phone .receipt-mini s{text-decoration-color:var(--accent);text-decoration-thickness:2px}
+ .phone .receipt-mini .miniitems>div{padding:.32em 0;grid-template-columns:minmax(8.6em,1fr) 1fr}
+ .phone .receipt-mini .miniitems strong{color:#262a27}
+ #hour .phone p{color:#f0eee6}
+ .phone .cut{width:100%}
+}
+@media(max-height:725px) and (max-width:560px){
+ #compress[data-phase='1'] .phone .figure{max-height:23dvh}
+ #choice .phone .figure{max-height:min(35dvh,78vw)}
+ #choice .phone .say,#compress .phone .say{font-size:1em}
+}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+@media print{
+ #compress .cut-1,#compress .cut-0,#choice .cut-0{display:none!important}
+ #compress .on-paper,#choice .cut-1{display:block!important}
+}
+
+@media (orientation:portrait) and (max-width:1100px),(max-width:605px) and (min-height:480px){
+ #choice .phone .figure{max-height:none;width:100%}
+ #choice .phone .cut{min-height:min(81.6vw,580px);align-content:center}
+ #compress .phone .cut{min-height:13em;align-content:start}
+ #compress .phone .figure,#compress[data-phase="1"] .phone .figure{max-height:min(33dvh,76vw);width:100%}
+}
+@media(max-height:735px) and (max-width:515px){
+ #choice .phone,#compress .phone{padding:14px 0;gap:11px}
+ #choice .phone h1 span{display:inline}
+ #choice .phone h1{font-size:7.18vw;letter-spacing:-.04em}
+ #choice .phone .say:before{display:none}
+ #choice .phone .say{line-height:1.46}
+ #compress .phone .cut{min-height:12.6em}
+ #compress .phone .figure,#compress[data-phase="1"] .phone .figure{max-height:33dvh}
+}
+@media(max-width:370px){#compress .phone .cut{min-height:13.6em}#choice .phone h1{font-size:7vw}}
+
+@media(max-width:380px) and (max-height:650px){
+ #day .phone,#flow .phone{gap:9px;padding:11px 0}
+ #day .phone .miniitems,#flow .phone .flowlist{font-size:15px;line-height:1.48}
+ #day .phone .miniitems>div{padding-block:.37em;column-gap:10px}
+ #flow .flowlist li{padding-block:.4em}
+ #flow .phone p{font-size:15px}
+ #compress .phone{padding:12px 0;gap:8px}
+ #compress .phone h1{font-size:24px}
+ #compress .phone .cut{min-height:0}
+ #compress .phone .figure,#compress[data-phase="1"] .phone .figure{max-height:32dvh}
+ #compress .phone .receipt-mini{margin-top:8px}
+ #compress .phone .mobile-prompt{margin-bottom:.2em}
+ #compress .phone .receipt-mini .miniitems>div{padding:.25em 0}
+ #compress .phone .say{font-size:15px;line-height:1.45}
+ #compress .phone .say.en{font-size:16px;line-height:1.6}
+}
+@media(max-width:370px){#day .phone .miniitems>div{padding-block:.34em}}
+@media(max-width:965px) and (min-width:920px){#bar #copyBtn span{display:none}}
+
+@media(max-height:504px) and (orientation:landscape){
+ #catalogue #tiles{padding-top:5px}
+}
+@media(max-width:380px) and (max-height:650px){
+ #compress .phone{padding-block:8px;gap:7px}
+ #compress .phone .figure,#compress[data-phase="1"] .phone .figure{max-height:29dvh}
+ #choice .phone .figure{max-height:43dvh}
+ #choice .phone .cut{min-height:43dvh}
+}
+
+@media screen {
+ #compress .phone .two-stages{display:grid}
+ #compress .phone .two-stages .cut{display:block;grid-area:1/1;min-height:0}
+ #compress[data-phase="0"] .phone .cut-1,#compress[data-phase="1"] .phone .cut-0{visibility:hidden;pointer-events:none}
+ .miniitems span,.phone .say:not(.en){text-wrap:pretty}
+ #timers .phone .miniitems>div{display:grid;grid-template-columns:1fr;row-gap:.22em}
+ #timers .phone .miniitems>div span{text-wrap:balance}
+ #day .phone .miniitems>div{display:grid;grid-template-columns:7.1em minmax(0,1fr);column-gap:.45em}
+ #day .phone .miniitems>div span{text-wrap:pretty}
+ #day .phone .miniitems>div:nth-child(2) span{max-width:12em}
+ .phone .miniitems>div span{text-wrap:pretty}
+}
+@media(max-width:380px) {
+ #day .phone .miniitems>div{grid-template-columns:6.65em minmax(0,1fr);column-gap:.3em}
+ #timers .phone .miniitems>div{padding-block:.38em}
+ #timers .phone .miniitems span{font-size:.93em}
+}
+
+@media screen {
+ .phone .miniitems span.keep{white-space:nowrap;text-wrap:nowrap;overflow-wrap:normal}
+ #timers .phone .miniitems>div>span,#day .phone .miniitems>div>span{word-break:keep-all;overflow-wrap:normal;text-wrap:wrap}
+ #day .phone .miniitems>div:nth-child(2)>span{max-width:none}
+ #day .phone .miniitems>div:nth-child(2) .keep{display:inline-block;white-space:nowrap;text-wrap:nowrap}
+ #day .miniitems>div:nth-child(2)>span,#day .miniitems>div:nth-child(4)>span{white-space:normal}
+ #day .phone .miniitems>div:nth-child(4)>span{display:flex;flex-wrap:wrap}
+ #timers .phone .miniitems>div>span{display:flex;flex-wrap:wrap}
+ #timers .phone .miniitems>div .keep{white-space:nowrap;overflow-wrap:normal}
+}
+#hour .needle ~ text{paint-order:stroke;stroke:#faf8f0;stroke-width:7px;stroke-linejoin:round}
+#hour .needle ~ text+text{stroke:#ffcf53}
+
+@media(max-width:510px){
+  #bar{grid-template-columns:1fr auto 1fr}
+  #bar .barGroup{gap:0}
+  #bar #overview,#bar #copyBtn,#bar #fullBtn{padding:0;min-width:36px}
+  #bar #steps{display:none}
+}
+@media(max-width:350px){
+  #bar{grid-template-columns:auto auto 1fr;padding-inline:4px}
+}
+</style>
+</head>
+<body>
+<svg class="lib" xmlns="http://www.w3.org/2000/svg" width="0" height="0" aria-hidden="true">
+<defs>
+<g id="slip">
+<path d="M0 10 Q0 0 10 0H136L172 36V204Q172 212 163 212H9Q0 212 0 203Z" fill="#fffefa" stroke="#1c201f" stroke-width="4"></path>
+<path d="M136 0v28q0 8 8 8h28" fill="#faf8f0" stroke="#1c201f" stroke-width="4"></path>
+<rect x="21" y="25" width="67.08" height="15" rx="4" fill="#ec4f2d" stroke="none" stroke-width="0"></rect>
+<path d="M23 68H148" fill="none" stroke="#1c201f" stroke-width="4" opacity=".77"></path>
+<path d="M23 92H148" fill="none" stroke="#1c201f" stroke-width="4" opacity=".77"></path>
+<path d="M23 116H112" fill="none" stroke="#1c201f" stroke-width="4" opacity=".77"></path>
+<path d="M23 140H148" fill="none" stroke="#1c201f" stroke-width="4" opacity=".77"></path>
+<path d="M23 164H148" fill="none" stroke="#1c201f" stroke-width="4" opacity=".77"></path></g>
+<g id="bot0">
+<path d="M1 -26L-1 -60" fill="none" stroke="#1c201f" stroke-width="5"></path>
+<circle cx="-1" cy="-61" r="9" fill="#baceff" stroke="#1c201f" stroke-width="4.5"></circle>
+<rect x="-75" y="-18" width="151" height="39" rx="10" fill="#baceff" stroke="#1c201f" stroke-width="4"></rect>
+<rect x="-62" y="-43" width="124" height="92" rx="25" fill="#1c201f" stroke="#1c201f" stroke-width="4"></rect>
+<rect x="-62" y="-48" width="124" height="91" rx="25" fill="#baceff" stroke="#1c201f" stroke-width="4"></rect>
+<rect x="-47" y="-29" width="94" height="54" rx="18" fill="#1c201f" stroke="#1c201f" stroke-width="3"></rect>
+<ellipse cx="-21" cy="-4" rx="5.6" ry="11" fill="#faf8f0" stroke="none" stroke-width="0"></ellipse>
+<ellipse cx="21" cy="-4" rx="5.6" ry="11" fill="#faf8f0" stroke="none" stroke-width="0"></ellipse>
+<path d="M-46 31h12m7 0h5" fill="none" stroke="#1c201f" stroke-width="3.5"></path>
+<path d="M-40 -38h26" fill="none" stroke="#fffefa" stroke-width="3.3"></path></g>
+<g id="bot1">
+<path d="M1 -26L-1 -60" fill="none" stroke="#1c201f" stroke-width="5"></path>
+<circle cx="-1" cy="-61" r="9" fill="#ffcf53" stroke="#1c201f" stroke-width="4.5"></circle>
+<rect x="-75" y="-18" width="151" height="39" rx="10" fill="#ffcf53" stroke="#1c201f" stroke-width="4"></rect>
+<rect x="-62" y="-43" width="124" height="92" rx="25" fill="#1c201f" stroke="#1c201f" stroke-width="4"></rect>
+<rect x="-62" y="-48" width="124" height="91" rx="25" fill="#ffcf53" stroke="#1c201f" stroke-width="4"></rect>
+<rect x="-47" y="-29" width="94" height="54" rx="18" fill="#1c201f" stroke="#1c201f" stroke-width="3"></rect>
+<path d="M-32 2q10 -18 19 0 M12 2q10 -18 19 0" fill="none" stroke="#faf8f0" stroke-width="5"></path>
+<path d="M-46 31h12m7 0h5" fill="none" stroke="#1c201f" stroke-width="3.5"></path>
+<path d="M-40 -38h26" fill="none" stroke="#fffefa" stroke-width="3.3"></path></g>
+<g id="bot2">
+<path d="M1 -26L-1 -60" fill="none" stroke="#1c201f" stroke-width="5"></path>
+<circle cx="-1" cy="-61" r="9" fill="#a3dfc3" stroke="#1c201f" stroke-width="4.5"></circle>
+<rect x="-75" y="-18" width="151" height="39" rx="10" fill="#a3dfc3" stroke="#1c201f" stroke-width="4"></rect>
+<rect x="-62" y="-43" width="124" height="92" rx="25" fill="#1c201f" stroke="#1c201f" stroke-width="4"></rect>
+<rect x="-62" y="-48" width="124" height="91" rx="25" fill="#a3dfc3" stroke="#1c201f" stroke-width="4"></rect>
+<rect x="-47" y="-29" width="94" height="54" rx="18" fill="#1c201f" stroke="#1c201f" stroke-width="3"></rect>
+<ellipse cx="-21" cy="-4" rx="5.6" ry="11" fill="#faf8f0" stroke="none" stroke-width="0"></ellipse>
+<ellipse cx="21" cy="-4" rx="5.6" ry="11" fill="#faf8f0" stroke="none" stroke-width="0"></ellipse>
+<path d="M-46 31h12m7 0h5" fill="none" stroke="#1c201f" stroke-width="3.5"></path>
+<path d="M-40 -38h26" fill="none" stroke="#fffefa" stroke-width="3.3"></path></g>
+<g id="bot3">
+<path d="M1 -26L-1 -60" fill="none" stroke="#1c201f" stroke-width="5"></path>
+<circle cx="-1" cy="-61" r="9" fill="#fffefa" stroke="#1c201f" stroke-width="4.5"></circle>
+<rect x="-75" y="-18" width="151" height="39" rx="10" fill="#fffefa" stroke="#1c201f" stroke-width="4"></rect>
+<rect x="-62" y="-43" width="124" height="92" rx="25" fill="#1c201f" stroke="#1c201f" stroke-width="4"></rect>
+<rect x="-62" y="-48" width="124" height="91" rx="25" fill="#fffefa" stroke="#1c201f" stroke-width="4"></rect>
+<rect x="-47" y="-29" width="94" height="54" rx="18" fill="#1c201f" stroke="#1c201f" stroke-width="3"></rect>
+<path d="M-32 -1q9 12 19 0 M12 -1q9 12 19 0" fill="none" stroke="#faf8f0" stroke-width="5"></path>
+<path d="M-46 31h12m7 0h5" fill="none" stroke="#1c201f" stroke-width="3.5"></path>
+<path d="M-40 -38h26" fill="none" stroke="#fffefa" stroke-width="3.3"></path></g>
+<g id="head">
+<path d="M-56 19C-83 -12 -86 -76 -39 -104C5 -133 72 -106 79 -64L83 -30L98 -10Q101 -3 85 -2Q86 47 52 49L31 49L28 91L-57 68L-44 28Z" fill="#ffdebb" stroke="#1c201f" stroke-width="5"></path>
+<path d="M-21 -29Q-7 -43 -2 -63Q31 -55 52 -81Q78 -71 88 -95Q100 -119 64 -127Q57 -157 14 -132Q-2 -156 -32 -132Q-77 -145 -85 -104Q-114 -88 -94 -58Q-112 -20 -86 -10Q-80 26 -54 32L-35 22L-43 -15L-22 -8Z" fill="#1c201f" stroke="#1c201f" stroke-width="4"></path>
+<path d="M-74 -91Q-68 -118 -35 -111M-26 -117Q-12 -124 -1 -118" fill="none" stroke="#77766f" stroke-width="3.5"></path>
+<path d="M-21 10C-52 22 -67 -34 -35 -33Q-20 -34 -16 -17" fill="#ffdebb" stroke="#1c201f" stroke-width="4.5"></path>
+<path d="M-42 -16q6 -9 14 8" fill="none" stroke="#1c201f" stroke-width="4"></path>
+<path d="M-13 -24L19 -25" fill="none" stroke="#1c201f" stroke-width="5"></path>
+<circle cx="48" cy="-23" r="29" fill="#fff8e9" stroke="#1c201f" stroke-width="4.7"></circle>
+<path d="M77 -24q10 -6 16 1" fill="none" stroke="#1c201f" stroke-width="4"></path>
+<ellipse cx="59" cy="-22" rx="4.7" ry="9" fill="#1c201f" stroke="none" stroke-width="0"></ellipse>
+<path d="M28 -63q14 -8 27 0" fill="none" stroke="#1c201f" stroke-width="5.5"></path>
+<ellipse cx="26" cy="16" rx="12" ry="6" fill="#fd9476" stroke="none" stroke-width="0"></ellipse>
+<path d="M58 20q7 10 19 0" fill="none" stroke="#1c201f" stroke-width="4.6"></path>
+<path d="M4 39 Q13 50 31 49L30 61Q9 54 4 39" fill="#1c201f" stroke="#1c201f" stroke-width="2"></path></g>
+<g id="think">
+<path d="M-56 19C-83 -12 -86 -76 -39 -104C5 -133 72 -106 79 -64L83 -30L98 -10Q101 -3 85 -2Q86 47 52 49L31 49L28 91L-57 68L-44 28Z" fill="#ffdebb" stroke="#1c201f" stroke-width="5"></path>
+<path d="M-21 -29Q-7 -43 -2 -63Q31 -55 52 -81Q78 -71 88 -95Q100 -119 64 -127Q57 -157 14 -132Q-2 -156 -32 -132Q-77 -145 -85 -104Q-114 -88 -94 -58Q-112 -20 -86 -10Q-80 26 -54 32L-35 22L-43 -15L-22 -8Z" fill="#1c201f" stroke="#1c201f" stroke-width="4"></path>
+<path d="M-74 -91Q-68 -118 -35 -111M-26 -117Q-12 -124 -1 -118" fill="none" stroke="#77766f" stroke-width="3.5"></path>
+<path d="M-21 10C-52 22 -67 -34 -35 -33Q-20 -34 -16 -17" fill="#ffdebb" stroke="#1c201f" stroke-width="4.5"></path>
+<path d="M-42 -16q6 -9 14 8" fill="none" stroke="#1c201f" stroke-width="4"></path>
+<path d="M-13 -24L19 -25" fill="none" stroke="#1c201f" stroke-width="5"></path>
+<circle cx="48" cy="-23" r="29" fill="#fff8e9" stroke="#1c201f" stroke-width="4.7"></circle>
+<path d="M77 -24q10 -6 16 1" fill="none" stroke="#1c201f" stroke-width="4"></path>
+<ellipse cx="59" cy="-22" rx="4.7" ry="9" fill="#1c201f" stroke="none" stroke-width="0"></ellipse>
+<path d="M27 -60l20 -7" fill="none" stroke="#1c201f" stroke-width="5.5"></path>
+<ellipse cx="26" cy="16" rx="12" ry="6" fill="#fd9476" stroke="none" stroke-width="0"></ellipse>
+<path d="M61 26q3 -8 15 -5" fill="none" stroke="#1c201f" stroke-width="4.6"></path>
+<path d="M4 39 Q13 50 31 49L30 61Q9 54 4 39" fill="#1c201f" stroke="#1c201f" stroke-width="2"></path>
+<path d="M-88 -35Q-110 -17 -111 -9a10 10 0 0 0 20 1Z" fill="#baceff" stroke="#1c201f" stroke-width="3"></path></g>
+<g id="writer">
+<path d="M-115 262Q-141 161 -89 94Q-58 63 -18 74Q45 65 87 128L125 179L157 197L166 262Z" fill="#ec4f2d" stroke="#1c201f" stroke-width="5.4"></path>
+<path d="M-45 48L37 74L36 96Q-11 104 -57 66Z" fill="#fffefa" stroke="#1c201f" stroke-width="5"></path>
+<g transform="translate(0 -11) rotate(0) scale(1)">
+<use href="#head"></use></g>
+<path d="M-53 52Q-22 85 37 81L35 101Q-15 111 -62 69Z" fill="#ec4f2d" stroke="#1c201f" stroke-width="4.5"></path>
+<path d="M-91 141Q-72 115 -42 135L-1 194L82 192L87 260H-79Q-126 248 -91 141" fill="#ec4f2d" stroke="#1c201f" stroke-width="5"></path>
+<path d="M-42 207l41 -13m-9 3l-20 16M7 217l-7 16" fill="none" stroke="#1c201f" stroke-width="3.5"></path>
+<path d="M61 195L91 191Q119 154 141 167L165 181Q176 197 166 209Q170 220 153 226L80 232Z" fill="#ffdebb" stroke="#1c201f" stroke-width="4"></path>
+<path d="M132 175l28 14M123 190l29 16" fill="none" stroke="#1c201f" stroke-width="3.9"></path>
+<path d="M53 191L85 188L92 253L61 257Z" fill="#ec4f2d" stroke="#1c201f" stroke-width="4"></path>
+<path d="M63 207l5 38" fill="none" stroke="#1c201f" stroke-width="3"></path>
+<path d="M80 234H267L269 262H68Q55 262 55 247Q55 234 80 234Z" fill="#fffefa" stroke="#1c201f" stroke-width="4.8"></path>
+<path d="M139 247L179 105Q181 97 192 97H382Q399 97 393 115L351 254Q350 262 340 262H121Q136 262 139 247Z" fill="#baceff" stroke="#1c201f" stroke-width="5"></path>
+<path d="M200 108h162M175 171l16 -59" fill="none" stroke="#fffefa" stroke-width="3.8"></path>
+<g transform="translate(256 177) rotate(0) scale(0.78)">
+<path d="M-15 -20L7 0L-15 20 M13 19H38" fill="none" stroke="#1c201f" stroke-width="8"></path></g></g>
+<g id="waiting">
+<path d="M-115 262Q-141 161 -89 94Q-58 63 -18 74Q45 65 87 128L125 179L157 197L166 262Z" fill="#ec4f2d" stroke="#1c201f" stroke-width="5.4"></path>
+<path d="M-45 48L37 74L36 96Q-11 104 -57 66Z" fill="#fffefa" stroke="#1c201f" stroke-width="5"></path>
+<g transform="translate(0 -11) rotate(6) scale(1)">
+<use href="#think"></use></g>
+<path d="M-53 52Q-22 85 37 81L35 101Q-15 111 -62 69Z" fill="#ec4f2d" stroke="#1c201f" stroke-width="4.5"></path>
+<path d="M-91 141Q-72 115 -42 135L-1 194L82 192L87 260H-79Q-126 248 -91 141" fill="#ec4f2d" stroke="#1c201f" stroke-width="5"></path>
+<path d="M-42 207l41 -13m-9 3l-20 16M7 217l-7 16" fill="none" stroke="#1c201f" stroke-width="3.5"></path>
+<path d="M61 195L91 191Q119 154 141 167L165 181Q176 197 166 209Q170 220 153 226L80 232Z" fill="#ffdebb" stroke="#1c201f" stroke-width="4"></path>
+<path d="M132 175l28 14M123 190l29 16" fill="none" stroke="#1c201f" stroke-width="3.9"></path>
+<path d="M53 191L85 188L92 253L61 257Z" fill="#ec4f2d" stroke="#1c201f" stroke-width="4"></path>
+<path d="M63 207l5 38" fill="none" stroke="#1c201f" stroke-width="3"></path>
+<path d="M80 234H267L269 262H68Q55 262 55 247Q55 234 80 234Z" fill="#fffefa" stroke="#1c201f" stroke-width="4.8"></path>
+<path d="M139 247L179 105Q181 97 192 97H382Q399 97 393 115L351 254Q350 262 340 262H121Q136 262 139 247Z" fill="#baceff" stroke="#1c201f" stroke-width="5"></path>
+<path d="M200 108h162M175 171l16 -59" fill="none" stroke="#fffefa" stroke-width="3.8"></path>
+<g transform="translate(256 177) rotate(0) scale(0.78)">
+<path d="M-15 -20L7 0L-15 20 M13 19H38" fill="none" stroke="#1c201f" stroke-width="8"></path></g></g>
+<g id="magnify">
+<circle cx="4" cy="6" r="40" fill="#fffefa" stroke="#1c201f" stroke-width="5"></circle>
+<path d="M33 35l46 46" fill="none" stroke="#1c201f" stroke-width="17"></path>
+<path d="M-20 7q0 -21 20 -24" fill="none" stroke="#2b53b5" stroke-width="4"></path></g>
+<symbol id="prevIcon" viewBox="0 0 24 24">
+<path d="M4 12h16M11 5l-7 7 7 7"></path></symbol>
+<symbol id="nextIcon" viewBox="0 0 24 24">
+<path d="M4 12h16M13 5l7 7-7 7"></path></symbol>
+<symbol id="gridIcon" viewBox="0 0 24 24">
+<rect x="3" y="3" width="7" height="7" rx="1.2"></rect>
+<rect x="14" y="3" width="7" height="7" rx="1.2"></rect>
+<rect x="3" y="14" width="7" height="7" rx="1.2"></rect>
+<rect x="14" y="14" width="7" height="7" rx="1.2"></rect></symbol>
+<symbol id="fullIcon" viewBox="0 0 24 24">
+<path d="M4 9V4h5m6 0h5v5m0 6v5h-5M9 20H4v-5"></path></symbol>
+<symbol id="miniIcon" viewBox="0 0 24 24">
+<path d="M9 4v5H4m16 0h-5V4m0 16v-5h5M4 15h5v5"></path></symbol>
+<symbol id="againIcon" viewBox="0 0 24 24">
+<path d="M4 4v6h6M5 9a8.3 8.3 0 1 1-.5 6"></path></symbol>
+<symbol id="crossIcon" viewBox="0 0 24 24">
+<path d="M5 5l14 14M5 19L19 5"></path></symbol>
+</defs>
+</svg>
+<div id="bodyzone">
+<main id="screen" aria-label="幻灯片">
+
+<section id="intro" aria-label="AI 可以并发，但我只有一个脑子" class="page" style="--ground:#faf8f0" data-name="AI 可以并发，但我只有一个脑子" aria-hidden="true">
+<div class="art">
+<svg viewBox="0 0 1440 810" class="frame" role="img" aria-label="AI 可以并发，但我只有一个脑子。我一个人坐在电脑前，身边有好几个 AI 在工作。" xmlns="http://www.w3.org/2000/svg">
+<rect x="0" y="0" width="1440" height="810" rx="0" fill="#faf8f0" stroke="none" stroke-width="0"></rect>
+<text x="89" y="361" font-size="90" font-weight="810" fill="#1c201f" text-anchor="start" letter-spacing="-.046em">AI 可以并发，</text>
+<text x="85" y="474" font-size="79" fill="#1c201f" font-weight="810" style="letter-spacing:-.039em">但我只有<tspan dx="3" fill="#c9351c">一个脑子</tspan></text>
+<g class="fx pen" style="--delay:420ms">
+<path d="M402 502 Q548 485 694 498Q560 499 449 515" fill="none" stroke="#ec4f2d" stroke-width="6" pathLength="1"></path></g>
+<g id="scene-intro">
+<g transform="translate(689 108) rotate(0) scale(1)">
+<ellipse cx="371" cy="538" rx="313" ry="21" fill="#e6e1d1" stroke="none" stroke-width="0"></ellipse>
+<path d="M61 280C3 97 183 3 388 71C584 120 707 273 657 425" fill="none" stroke="#1c201f" stroke-width="3" stroke-dasharray="5 13"></path>
+<ellipse cx="338" cy="325" rx="240" ry="214" fill="#ffcf53" stroke="none" stroke-width="0"></ellipse>
+<g transform="translate(50 414) rotate(0) scale(1)">
+<g opacity=".3">
+<circle cx="0.0" cy="0" r="1.7" fill="#1c201f" stroke="none" stroke-width="0"></circle>
+<circle cx="11.0" cy="0" r="1.7" fill="#1c201f" stroke="none" stroke-width="0"></circle>
+<circle cx="22.0" cy="0" r="1.7" fill="#1c201f" stroke="none" stroke-width="0"></circle>
+<circle cx="33.0" cy="0" r="1.7" fill="#1c201f" stroke="none" stroke-width="0"></circle>
+<circle cx="44.0" cy="0" r="1.7" fill="#1c201f" stroke="none" stroke-width="0"></circle>
+<circle cx="55.0" cy="0" r="1.7" fill="#1c201f" stroke="none" stroke-width="0"></circle>
+<circle cx="66.0" cy="0" r="1.7" fill="#1c201f" stroke="none" stroke-width="0"></circle>
+<circle cx="77.0" cy="0" r="1.7" fill="#1c201f" stroke="none" stroke-width="0"></circle>
+<circle cx="88.0" cy="0" r="1.7" fill="#1c201f" stroke="none" stroke-width="0"></circle>
+<circle cx="5.5" cy="11" r="1.7" fill="#1c201f" stroke="none" stroke-width="0"></circle>
+<circle cx="16.5" cy="11" r="1.7" fill="#1c201f" stroke="none" stroke-width="0"></circle>
+<circle cx="27.5" cy="11" r="1.7" fill="#1c201f" stroke="none" stroke-width="0"></circle>
+<circle cx="38.5" cy="11" r="1.7" fill="#1c201f" stroke="none" stroke-width="0"></circle>
+<circle cx="49.5" cy="11" r="1.7" fill="#1c201f" stroke="none" stroke-width="0"></circle>
+<circle cx="60.5" cy="11" r="1.7" fill="#1c201f" stroke="none" stroke-width="0"></circle>
+<circle cx="71.5" cy="11" r="1.7" fill="#1c201f" stroke="none" stroke-width="0"></circle>
+<circle cx="82.5" cy="11" r="1.7" fill="#1c201f" stroke="none" stroke-width="0"></circle>
+<circle cx="93.5" cy="11" r="1.7" fill="#1c201f" stroke="none" stroke-width="0"></circle>
+<circle cx="0.0" cy="22" r="1.7" fill="#1c201f" stroke="none" stroke-width="0"></circle>
+<circle cx="11.0" cy="22" r="1.7" fill="#1c201f" stroke="none" stroke-width="0"></circle>
+<circle cx="22.0" cy="22" r="1.7" fill="#1c201f" stroke="none" stroke-width="0"></circle>
+<circle cx="33.0" cy="22" r="1.7" fill="#1c201f" stroke="none" stroke-width="0"></circle>
+<circle cx="44.0" cy="22" r="1.7" fill="#1c201f" stroke="none" stroke-width="0"></circle>
+<circle cx="55.0" cy="22" r="1.7" fill="#1c201f" stroke="none" stroke-width="0"></circle>
+<circle cx="66.0" cy="22" r="1.7" fill="#1c201f" stroke="none" stroke-width="0"></circle>
+<circle cx="77.0" cy="22" r="1.7" fill="#1c201f" stroke="none" stroke-width="0"></circle>
+<circle cx="88.0" cy="22" r="1.7" fill="#1c201f" stroke="none" stroke-width="0"></circle>
+<circle cx="5.5" cy="33" r="1.7" fill="#1c201f" stroke="none" stroke-width="0"></circle>
+<circle cx="16.5" cy="33" r="1.7" fill="#1c201f" stroke="none" stroke-width="0"></circle>
+<circle cx="27.5" cy="33" r="1.7" fill="#1c201f" stroke="none" stroke-width="0"></circle>
+<circle cx="38.5" cy="33" r="1.7" fill="#1c201f" stroke="none" stroke-width="0"></circle>
+<circle cx="49.5" cy="33" r="1.7" fill="#1c201f" stroke="none" stroke-width="0"></circle>
+<circle cx="60.5" cy="33" r="1.7" fill="#1c201f" stroke="none" stroke-width="0"></circle>
+<circle cx="71.5" cy="33" r="1.7" fill="#1c201f" stroke="none" stroke-width="0"></circle>
+<circle cx="82.5" cy="33" r="1.7" fill="#1c201f" stroke="none" stroke-width="0"></circle>
+<circle cx="93.5" cy="33" r="1.7" fill="#1c201f" stroke="none" stroke-width="0"></circle>
+<circle cx="0.0" cy="44" r="1.7" fill="#1c201f" stroke="none" stroke-width="0"></circle>
+<circle cx="11.0" cy="44" r="1.7" fill="#1c201f" stroke="none" stroke-width="0"></circle>
+<circle cx="22.0" cy="44" r="1.7" fill="#1c201f" stroke="none" stroke-width="0"></circle>
+<circle cx="33.0" cy="44" r="1.7" fill="#1c201f" stroke="none" stroke-width="0"></circle>
+<circle cx="44.0" cy="44" r="1.7" fill="#1c201f" stroke="none" stroke-width="0"></circle>
+<circle cx="55.0" cy="44" r="1.7" fill="#1c201f" stroke="none" stroke-width="0"></circle>
+<circle cx="66.0" cy="44" r="1.7" fill="#1c201f" stroke="none" stroke-width="0"></circle>
+<circle cx="77.0" cy="44" r="1.7" fill="#1c201f" stroke="none" stroke-width="0"></circle>
+<circle cx="88.0" cy="44" r="1.7" fill="#1c201f" stroke="none" stroke-width="0"></circle></g></g>
+<g transform="translate(241 240) rotate(0) scale(1.08)">
+<use href="#writer"></use></g>
+<path d="M56 524q295 -3 591 0m15 0h28" fill="none" stroke="#1c201f" stroke-width="4.8"></path>
+<g transform="translate(603 384) rotate(14) scale(0.66)">
+<path d="M0 -32 Q3 -4 26 0 Q3 3 0 32 Q-4 3 -26 0 Q-3 -4 0 -32Z" fill="#fffefa" stroke="#1c201f" stroke-width="3.4"></path></g>
+<g transform="translate(114 182) rotate(-9) scale(0.85)">
+<path d="M0 -32 Q3 -4 26 0 Q3 3 0 32 Q-4 3 -26 0 Q-3 -4 0 -32Z" fill="#ec4f2d" stroke="#1c201f" stroke-width="3.4"></path></g>
+<g class="fx rise" style="--delay:100ms">
+<g transform="translate(107 279) rotate(-15) scale(0.74)">
+<use href="#bot0"></use></g></g>
+<g class="fx rise" style="--delay:220ms">
+<g transform="translate(365 46) rotate(8) scale(0.8)">
+<use href="#bot1"></use></g></g>
+<g class="fx rise" style="--delay:350ms">
+<g transform="translate(582 188) rotate(18) scale(1.07)">
+<use href="#bot2"></use></g></g>
+<g transform="translate(475 289) rotate(3) scale(0.64)">
+<path d="M-8 -24L-25 -53 M11 -28 L15 -68 M30 -17L55 -43" fill="none" stroke="#1c201f" stroke-width="5.7"></path></g>
+<path d="M90 339l-13 19M107 341l-5 20M653 231l15 15M641 248l13 19" fill="none" stroke="#1c201f" stroke-width="3.9"></path></g></g>
+</svg></div>
+<div class="phone">
+<div class="topic">我的 AI Coding 试验</div><h1><span>AI 可以并发，</span><span>但我只有一个脑子</span></h1>
+<svg class="figure" viewBox="687 99 725 610" aria-hidden="true">
+<use href="#scene-intro"></use>
+</svg></div>
+</section>
+
+<section id="watch" aria-label="派完了，为什么还在盯？" class="page" style="--ground:#fff0df" data-name="派完了，为什么还在盯？" aria-hidden="true">
+<div class="art">
+<svg viewBox="0 0 1440 810" class="frame" role="img" aria-label="活都派出去了，我怎么还在盯着？我问了两次，才补上最关键的交代。审完怎么修，修完怎么验。" xmlns="http://www.w3.org/2000/svg">
+<rect x="0" y="0" width="1440" height="810" rx="0" fill="#fff0df" stroke="none" stroke-width="0"></rect>
+<g transform="translate(92 202) rotate(0) scale(1)">
+<path d="M0 -19H8L6 4H-2Z M15 -19H23L21 4H13Z" fill="#ec4f2d" stroke="none" stroke-width="0"></path>
+<text x="39" y="1" font-size="25" font-weight="600" fill="#1c201f" text-anchor="start">同步陪跑</text></g>
+<text x="88" y="300" font-size="67" font-weight="810" fill="#1c201f" text-anchor="start" letter-spacing="-.035em">活都派出去了，</text>
+<text x="88" y="384" font-size="67" font-weight="810" fill="#1c201f" text-anchor="start" letter-spacing="-.035em">我怎么还在盯着？</text>
+<text x="93" y="494" font-size="32" font-weight="570" fill="#1c201f" text-anchor="start">我问了两次，才补上最关键的交代。</text>
+<text x="93" y="550" font-size="32" font-weight="570" fill="#1c201f" text-anchor="start">审完怎么修，修完怎么验。</text>
+<g transform="translate(674 105) rotate(0) scale(1)">
+<g id="scene-watch">
+<ellipse cx="370" cy="548" rx="268" ry="16" fill="#eddbc7" stroke="none" stroke-width="0"></ellipse>
+<path d="M99 329Q114 57 330 54T628 315" fill="none" stroke="#1c201f" stroke-width="2.9" stroke-dasharray="4 12"></path>
+<g class="fx rise" style="--delay:0ms">
+<g transform="translate(82 303) rotate(-17) scale(0.64)">
+<use href="#bot0"></use></g></g>
+<g class="fx rise" style="--delay:45ms">
+<g transform="translate(135 184) rotate(-16) scale(0.64)">
+<use href="#bot2"></use></g></g>
+<g class="fx rise" style="--delay:90ms">
+<g transform="translate(224 92) rotate(-12) scale(0.64)">
+<use href="#bot3"></use></g></g>
+<g class="fx rise" style="--delay:135ms">
+<g transform="translate(355 58) rotate(0) scale(0.64)">
+<use href="#bot1"></use></g></g>
+<g class="fx rise" style="--delay:180ms">
+<g transform="translate(493 88) rotate(10) scale(0.64)">
+<use href="#bot0"></use></g></g>
+<g class="fx rise" style="--delay:225ms">
+<g transform="translate(591 183) rotate(15) scale(0.64)">
+<use href="#bot3"></use></g></g>
+<g class="fx rise" style="--delay:270ms">
+<g transform="translate(665 292) rotate(15) scale(0.64)">
+<use href="#bot2"></use></g></g>
+<g transform="translate(253 308) rotate(0) scale(0.88)">
+<use href="#waiting"></use></g>
+<path d="M117 539q247 -3 494 0m15 0h28" fill="none" stroke="#1c201f" stroke-width="4.8"></path>
+<g class="fx rise" style="--delay:420ms">
+<g transform="translate(373 165) rotate(0) scale(1)">
+<rect x="0" y="0" width="150.79999999999998" height="63" rx="18" fill="#fffefa" stroke="#1c201f" stroke-width="3.5"></rect>
+<path d="M24 61 L-7 85 L49 61" fill="#fffefa" stroke="#1c201f" stroke-width="3.5"></path>
+<text x="75.39999999999999" y="41" font-size="26" font-weight="640" fill="#1c201f" text-anchor="middle">问进度</text></g></g>
+<g class="fx rise" style="--delay:720ms">
+<g transform="translate(416 286) rotate(0) scale(1)">
+<rect x="0" y="0" width="176.79999999999998" height="63" rx="18" fill="#ffcf53" stroke="#1c201f" stroke-width="3.5"></rect>
+<path d="M2 17 L-31 30 L2 41" fill="#ffcf53" stroke="#1c201f" stroke-width="3.5"></path>
+<text x="88.39999999999999" y="41" font-size="26" font-weight="640" fill="#1c201f" text-anchor="middle">又问一次</text></g></g></g></g>
+</svg></div>
+<div class="phone">
+<div class="topic">同步陪跑</div><h1><span>活都派出去了，</span><span>我怎么还在盯着？</span></h1>
+<svg class="figure" viewBox="0 0 730 567" aria-hidden="true">
+<use href="#scene-watch"></use>
+</svg>
+<div class="subfact"><p>我问了两次，才补上最关键的交代。</p><p>审完怎么修，修完怎么验。</p></div></div>
+</section>
+
+<section data-prompts="[&quot;按约定自主实现、检查、修复和复验。未经授权不提交、不合入。超出范围或需要我拍板时停下，列出已核实的事实、2～3 个选项及各自的代价，给出推荐方案和理由。&quot;]" data-steps="看选择题" data-cues="选择题示例。代码改好之后，还要不要提交？|选择题示例。代码改完自验后询问是否提交，选 A 先看改动暂不提交，选 B 授权提交这次改动但不合入，只授权修改时推荐 A。" id="choice" aria-label="约好何时停，派完就关窗" class="page" style="--ground:#faf8f0" data-name="约好何时停，派完就关窗" aria-hidden="true">
+<div class="art">
+<svg viewBox="0 0 1440 810" class="frame" role="img" aria-label="先约好何时停，派完就关窗。派出任务后离开聊天窗口。按约定自主实现、检查、修复和复验。未经授权不提交、不合入。超出范围或需要我拍板时停下，列出已核实的事实、2～3 个选项及各自的代价，给出推荐方案和理由。" xmlns="http://www.w3.org/2000/svg">
+<rect x="0" y="0" width="1440" height="810" rx="0" fill="#faf8f0" stroke="none" stroke-width="0"></rect>
+<g transform="translate(92 132) rotate(0) scale(1)">
+<path d="M0 -19H8L6 4H-2Z M15 -19H23L21 4H13Z" fill="#ec4f2d" stroke="none" stroke-width="0"></path>
+<text x="39" y="1" font-size="25" font-weight="600" fill="#1c201f" text-anchor="start">我的尝试    /    异步派单</text></g>
+<text x="88" y="254" font-size="66" font-weight="810" fill="#1c201f" text-anchor="start">先约好何时停，</text>
+<text x="88" y="338" font-size="66" font-weight="810" fill="#1c201f" text-anchor="start">派完就关窗。</text>
+<g class="fx pen" style="--delay:290ms">
+<path d="M282 357Q352 344 423 356" fill="none" stroke="#ec4f2d" stroke-width="6" pathLength="1"></path></g>
+<g transform="translate(94 423) rotate(0) scale(1)">
+<path d="M0 -17L11 -8L0 2M17 3H29" fill="none" stroke="#2b53b5" stroke-width="4.5"></path>
+<text x="44" y="1" font-size="29" font-weight="690" fill="#2b53b5" text-anchor="start">Prompt</text></g>
+<text x="93" y="480" font-size="31" font-weight="555" fill="#1c201f" text-anchor="start">按约定自主实现、检查、修复和复验。</text>
+<text x="93" y="529" font-size="31" font-weight="555" fill="#1c201f" text-anchor="start">未经授权不提交、不合入。</text>
+<text x="93" y="578" font-size="31" font-weight="555" fill="#1c201f" text-anchor="start">超出范围或需要我拍板时停下，</text>
+<text x="93" y="627" font-size="31" font-weight="555" fill="#1c201f" text-anchor="start">列出已核实的事实、2～3 个选项</text>
+<text x="93" y="676" font-size="31" font-weight="555" fill="#1c201f" text-anchor="start">及各自的代价，给出推荐方案和理由。</text>
+<g>
+<text x="732" y="132" font-size="27" font-weight="610" fill="#656862" text-anchor="start">选择题示例</text>
+<g transform="translate(711 211) rotate(0) scale(1)">
+<g class="cut cut-0 ">
+<g id="askIllu">
+<g class="fx rise" style="--delay:80ms">
+<g transform="translate(70 72) rotate(-11) scale(0.85)">
+<use href="#bot0"></use></g></g>
+<g class="fx rise" style="--delay:220ms">
+<path d="M194 0H605Q636 0 636 30V143Q636 172 606 172H198Q166 172 166 142V107L125 79L166 81V30Q166 0 194 0Z" fill="#fffefa" stroke="#1c201f" stroke-width="4.5"></path>
+<text x="203" y="70" font-size="40" font-weight="715" fill="#1c201f" text-anchor="start">代码改好之后，</text>
+<text x="203" y="125" font-size="40" font-weight="715" fill="#1c201f" text-anchor="start">还要不要提交？</text></g>
+<g transform="translate(570 82) rotate(4) scale(0.6)">
+<path d="M0 -32 Q3 -4 26 0 Q3 3 0 32 Q-4 3 -26 0 Q-3 -4 0 -32Z" fill="#ffcf53" stroke="#1c201f" stroke-width="3.4"></path></g>
+<g class="fx rise" style="--delay:350ms">
+<g transform="translate(183 328) rotate(0) scale(0.9)">
+<path d="M0 0H49" fill="none" stroke="#1c201f" stroke-width="4"></path>
+<path d="M38 -12 L52 0 L38 12" fill="none" stroke="#1c201f" stroke-width="4.3"></path></g>
+<g transform="translate(411 328) rotate(0) scale(0.9)">
+<path d="M0 0H50" fill="none" stroke="#1c201f" stroke-width="4"></path>
+<path d="M39 -12 L53 0 L39 12" fill="none" stroke="#1c201f" stroke-width="4.3"></path></g></g>
+<g class="fx rise" style="--delay:425ms">
+<g transform="translate(99 322) rotate(0) scale(1)">
+<g transform="translate(-69 -39) rotate(-14) scale(0.87)">
+<path d="M0 10 Q0 0 10 0H74L110 36V121Q110 129 101 129H9Q0 129 0 120Z" fill="#fffefa" stroke="#1c201f" stroke-width="4"></path>
+<path d="M74 0v28q0 8 8 8h28" fill="#faf8f0" stroke="#1c201f" stroke-width="4"></path>
+<rect x="21" y="25" width="42.9" height="15" rx="4" fill="#ec4f2d" stroke="none" stroke-width="0"></rect>
+<path d="M23 68H86" fill="none" stroke="#1c201f" stroke-width="4" opacity=".77"></path>
+<path d="M23 92H86" fill="none" stroke="#1c201f" stroke-width="4" opacity=".77"></path></g>
+<g transform="translate(-29 -59) rotate(9) scale(0.9)">
+<path d="M0 10 Q0 0 10 0H74L110 36V121Q110 129 101 129H9Q0 129 0 120Z" fill="#baceff" stroke="#1c201f" stroke-width="4"></path>
+<path d="M74 0v28q0 8 8 8h28" fill="#faf8f0" stroke="#1c201f" stroke-width="4"></path>
+<rect x="21" y="25" width="42.9" height="15" rx="4" fill="#fffefa" stroke="none" stroke-width="0"></rect>
+<path d="M23 68H86" fill="none" stroke="#1c201f" stroke-width="4" opacity=".77"></path>
+<path d="M23 92H86" fill="none" stroke="#1c201f" stroke-width="4" opacity=".77"></path></g>
+<path d="M-53 -71l-5 -16M-68 -58l-19 -7" fill="none" stroke="#c9351c" stroke-width="4"></path></g>
+<text x="100" y="465" font-size="29" font-weight="660" fill="#1c201f" text-anchor="middle">先只修改？</text></g>
+<g class="fx rise" style="--delay:510ms">
+<g transform="translate(321 316) rotate(0) scale(1)">
+<g transform="translate(0 54) rotate(0) scale(1)">
+<path d="M-75 -4Q-86 -10 -74 -16L-9 -49Q0 -53 8 -49L74 -16Q86 -10 75 -4L10 29Q0 34 -10 29Z" fill="#fffefa" stroke="#1c201f" stroke-width="4"></path></g>
+<g transform="translate(0 27) rotate(0) scale(1)">
+<path d="M-75 -4Q-86 -10 -74 -16L-9 -49Q0 -53 8 -49L74 -16Q86 -10 75 -4L10 29Q0 34 -10 29Z" fill="#fffefa" stroke="#1c201f" stroke-width="4"></path></g>
+<g transform="translate(0 0) rotate(0) scale(1)">
+<path d="M-75 -4Q-86 -10 -74 -16L-9 -49Q0 -53 8 -49L74 -16Q86 -10 75 -4L10 29Q0 34 -10 29Z" fill="#ffcf53" stroke="#1c201f" stroke-width="4"></path></g>
+<path d="M-18 -33l-26 13" fill="none" stroke="#fffefa" stroke-width="4"></path></g>
+<text x="322" y="465" font-size="29" font-weight="660" fill="#1c201f" text-anchor="middle">顺手提交吗？</text></g>
+<g class="fx rise" style="--delay:595ms">
+<g transform="translate(546 316) rotate(8) scale(1)">
+<rect x="-52" y="-86" width="109" height="171" rx="18" fill="#baceff" stroke="#1c201f" stroke-width="4"></rect>
+<rect x="-57" y="-86" width="109" height="171" rx="18" fill="#fffefa" stroke="#1c201f" stroke-width="4"></rect>
+<path d="M-19 -74H16M-11 74H9" fill="none" stroke="#1c201f" stroke-width="4"></path>
+<rect x="-41" y="-53" width="77" height="32" rx="5" fill="#a3dfc3" stroke="#1c201f" stroke-width="2.5"></rect>
+<circle cx="-25" cy="-37" r="6" fill="#1c201f" stroke="none" stroke-width="0"></circle>
+<path d="M-9 -37H22" fill="none" stroke="#1c201f" stroke-width="3"></path>
+<rect x="-41" y="-14" width="77" height="32" rx="5" fill="#e8eeff" stroke="#1c201f" stroke-width="2.5"></rect>
+<circle cx="-25" cy="2" r="6" fill="#1c201f" stroke="none" stroke-width="0"></circle>
+<path d="M-9 2H22" fill="none" stroke="#1c201f" stroke-width="3"></path>
+<rect x="-41" y="25" width="77" height="32" rx="5" fill="#ffcf53" stroke="#1c201f" stroke-width="2.5"></rect>
+<circle cx="-25" cy="41" r="6" fill="#1c201f" stroke="none" stroke-width="0"></circle>
+<path d="M-9 41H22" fill="none" stroke="#1c201f" stroke-width="3"></path></g>
+<text x="546" y="465" font-size="29" font-weight="660" fill="#1c201f" text-anchor="middle">直接合入？</text></g></g></g>
+<g class="cut cut-1 ">
+<g id="answerIllu">
+<g transform="translate(14 0) rotate(0) scale(1)">
+<rect x="10" y="14" width="612" height="504" rx="21" fill="#ffcf53" stroke="#1c201f" stroke-width="4.3"></rect>
+<rect x="0" y="0" width="611" height="504" rx="21" fill="#fffefa" stroke="#1c201f" stroke-width="4.3"></rect>
+<text x="36" y="66" font-size="34" font-weight="720" fill="#1c201f" text-anchor="start">代码改完也自验了，</text>
+<text x="36" y="117" font-size="35" font-weight="720" fill="#1c201f" text-anchor="start">现在要提交吗？</text>
+<path d="M36 154H572" fill="none" stroke="#dadbd3" stroke-width="2.6"></path>
+<g class="fx rise" style="--delay:75ms">
+<circle cx="64" cy="203" r="25" fill="#a3dfc3" stroke="#1c201f" stroke-width="3"></circle>
+<text x="64" y="212.86" font-size="29" font-weight="720" fill="#1c201f" text-anchor="middle">A</text>
+<text x="111" y="215" font-size="35" font-weight="715" fill="#1c201f" text-anchor="start">先看改动</text>
+<text x="113" y="259" font-size="27" font-weight="525" fill="#656862" text-anchor="start">暂不提交，等我复核</text></g>
+<g class="fx rise" style="--delay:180ms">
+<circle cx="64" cy="319" r="25" fill="#baceff" stroke="#1c201f" stroke-width="3"></circle>
+<text x="64" y="328.86" font-size="29" font-weight="720" fill="#1c201f" text-anchor="middle">B</text>
+<text x="111" y="331" font-size="35" font-weight="715" fill="#1c201f" text-anchor="start">现在授权提交</text>
+<text x="113" y="375" font-size="27" font-weight="525" fill="#656862" text-anchor="start">提交这次改动，不合入</text></g>
+<g class="fx rise" style="--delay:295ms">
+<rect x="21" y="418" width="569" height="67" rx="12" fill="#fff0bc" stroke="none" stroke-width="0"></rect>
+<text x="41" y="462" font-size="32" font-weight="690" fill="#1c201f" text-anchor="start">推荐 A，目前只授权修改。</text></g>
+<g class="fx pen" style="--delay:610ms">
+<path d="M120 474q19 -4 32 -1" fill="none" stroke="#ec4f2d" stroke-width="4" pathLength="1"></path></g>
+<g class="fx rise" style="--delay:70ms">
+<g transform="translate(552 23) rotate(10) scale(0.79)">
+<use href="#bot1"></use></g>
+<g transform="translate(606 -28) rotate(10) scale(0.42)">
+<path d="M-8 -24L-25 -53 M11 -28 L15 -68 M30 -17L55 -43" fill="none" stroke="#1c201f" stroke-width="5.7"></path></g></g></g></g></g></g></g>
+</svg></div>
+<div class="phone">
+<div class="topic">我的尝试    /    异步派单</div><h1><span>先约好何时停，</span><span>派完就关窗。</span></h1><p class="say">按约定自主实现、检查、修复和复验。未经授权不提交、不合入。超出范围或需要我拍板时停下，列出已核实的事实、2～3 个选项及各自的代价，给出推荐方案和理由。</p>
+<div class="context">选择题示例</div>
+<div class="cut cut-0">
+<svg class="figure" aria-hidden="true" viewBox="-12 -9 677 506">
+<use href="#askIllu"></use>
+</svg></div>
+<div class="cut cut-1">
+<svg class="figure" aria-hidden="true" viewBox="0 -72 666 618">
+<use href="#answerIllu"></use>
+</svg></div></div>
+</section>
+
+<section id="lost" aria-label="每切一次，都要重新想一遍" class="page" style="--ground:#fff0df" data-name="每切一次，都要重新想一遍" aria-hidden="true">
+<div class="art">
+<svg viewBox="0 0 1440 810" class="frame" role="img" aria-label="每切一次任务，都得重新加载上下文。我问 AI，上个会话改了什么？隔了 33 秒，又查了另一个工作区。" xmlns="http://www.w3.org/2000/svg">
+<rect x="0" y="0" width="1440" height="810" rx="0" fill="#fff0df" stroke="none" stroke-width="0"></rect>
+<g transform="translate(92 202) rotate(0) scale(1)">
+<path d="M0 -19H8L6 4H-2Z M15 -19H23L21 4H13Z" fill="#ec4f2d" stroke="none" stroke-width="0"></path>
+<text x="39" y="1" font-size="25" font-weight="600" fill="#1c201f" text-anchor="start">注意力切换</text></g>
+<text x="88" y="300" font-size="61" font-weight="810" fill="#1c201f" text-anchor="start" letter-spacing="-.035em">每切一次任务，</text>
+<text x="88" y="378" font-size="61" font-weight="810" fill="#1c201f" text-anchor="start" letter-spacing="-.035em">都得重新加载上下文。</text>
+<text x="93" y="494" font-size="31.5" font-weight="570" fill="#1c201f" text-anchor="start">我问 AI，上个会话改了什么？</text>
+<text x="93" y="550" font-size="31.5" font-weight="570" fill="#1c201f" text-anchor="start">隔了 33 秒，又查了另一个工作区。</text>
+<g transform="translate(674 105) rotate(0) scale(1)">
+<g id="scene-lost">
+<ellipse cx="367" cy="551" rx="287" ry="13" fill="#e2dfd3" stroke="none" stroke-width="0"></ellipse>
+<g transform="translate(99 216) rotate(0) scale(0.6)">
+<path d="M0 -32 Q3 -4 26 0 Q3 3 0 32 Q-4 3 -26 0 Q-3 -4 0 -32Z" fill="#ffcf53" stroke="#1c201f" stroke-width="3.4"></path></g>
+<g transform="translate(600 102) rotate(14) scale(0.9)">
+<path d="M0 -32 Q3 -4 26 0 Q3 3 0 32 Q-4 3 -26 0 Q-3 -4 0 -32Z" fill="#fffefa" stroke="#1c201f" stroke-width="3.4"></path></g>
+<g class="fx rise" style="--delay:40ms">
+<g transform="translate(98 62) rotate(-8) scale(0.94)">
+<path d="M0 7Q0 -10 18 -10 H135Q155 -10 163 9L182 28H397Q421 28 421 49V221H0Z" fill="#ffcf53" stroke="#1c201f" stroke-width="5"></path>
+<rect x="26" y="18" width="358" height="188" rx="8" fill="#fffefa" stroke="#1c201f" stroke-width="4"></rect>
+<path d="M-8 68Q-11 49 9 49H414Q436 49 433 71L419 217Q417 235 399 235H26Q6 235 4 214Z" fill="#ffcf53" stroke="#1c201f" stroke-width="5"></path>
+<text x="33" y="125" font-size="40" font-weight="730" fill="#1c201f" text-anchor="start">工作区一</text>
+<text x="34" y="182" font-size="31" font-weight="535" fill="#1c201f" text-anchor="start">问过上次改动</text>
+<path d="M30 70h82" fill="none" stroke="#fffefa" stroke-width="5"></path></g></g>
+<g class="fx rise" style="--delay:290ms">
+<g transform="translate(231 253) rotate(6) scale(0.97)">
+<path d="M0 7Q0 -10 18 -10 H135Q155 -10 163 9L182 28H397Q421 28 421 49V221H0Z" fill="#baceff" stroke="#1c201f" stroke-width="5"></path>
+<rect x="26" y="18" width="358" height="188" rx="8" fill="#fffefa" stroke="#1c201f" stroke-width="4"></rect>
+<path d="M-8 68Q-11 49 9 49H414Q436 49 433 71L419 217Q417 235 399 235H26Q6 235 4 214Z" fill="#baceff" stroke="#1c201f" stroke-width="5"></path>
+<text x="33" y="125" font-size="40" font-weight="730" fill="#1c201f" text-anchor="start">工作区二</text>
+<text x="34" y="182" font-size="31" font-weight="535" fill="#1c201f" text-anchor="start">又问这边改动</text>
+<path d="M30 70h82" fill="none" stroke="#fffefa" stroke-width="5"></path></g></g>
+<g class="fx rise" style="--delay:480ms">
+<g transform="translate(126 378) rotate(8) scale(1.89)">
+<use href="#magnify"></use></g></g>
+<g transform="translate(101 292) rotate(-23) scale(0.66)">
+<path d="M-8 -24L-25 -53 M11 -28 L15 -68 M30 -17L55 -43" fill="none" stroke="#1c201f" stroke-width="5.7"></path></g></g></g>
+</svg></div>
+<div class="phone">
+<div class="topic">注意力切换</div><h1><span>每切一次任务，</span><span>都得重新加载上下文。</span></h1>
+<svg class="figure" viewBox="0 0 714 583" aria-hidden="true">
+<use href="#scene-lost"></use>
+</svg>
+<div class="subfact"><p>我问 AI，上个会话改了什么？</p><p>隔了 33 秒，又查了另一个工作区。</p></div></div>
+</section>
+
+<section id="hour" aria-label="少切几次，每小时集中看一次" class="page dark" style="--ground:#1c201f" data-name="少切几次，每小时集中看一次" aria-hidden="true">
+<div class="art">
+<svg viewBox="0 0 1440 810" class="frame" role="img" aria-label="专注 50 分钟，快速验收 10 分钟。钟面把一小时按 50 分钟专注、10 分钟快速验收分成两段。" xmlns="http://www.w3.org/2000/svg">
+<rect x="0" y="0" width="1440" height="810" rx="0" fill="#1c201f" stroke="none" stroke-width="0"></rect>
+<g transform="translate(92 178) rotate(0) scale(1)">
+<path d="M0 -19H8L6 4H-2Z M15 -19H23L21 4H13Z" fill="#ffcf53" stroke="none" stroke-width="0"></path>
+<text x="39" y="1" font-size="25" font-weight="600" fill="#faf8f0" text-anchor="start">我的尝试    /    每小时集中看一次</text></g>
+<text x="82" y="375" font-size="179" font-weight="770" fill="#faf8f0" text-anchor="start">50</text>
+<text x="309" y="371" font-size="33" font-weight="550" fill="#faf8f0" text-anchor="start">分钟</text>
+<text x="424" y="366" font-size="47" font-weight="690" fill="#faf8f0" text-anchor="start">做一件事</text>
+<path d="M95 421h515" fill="none" stroke="#faf8f0" stroke-width="2.6" stroke-dasharray="2 9" opacity=".38"></path>
+<text x="82" y="603" font-size="179" font-weight="770" fill="#ffcf53" text-anchor="start">10</text>
+<text x="309" y="599" font-size="33" font-weight="550" fill="#ffcf53" text-anchor="start">分钟</text>
+<text x="424" y="595" font-size="47" font-weight="690" fill="#ffcf53" text-anchor="start">快速验收</text>
+<text x="93" y="691" font-size="30" font-weight="540" fill="#faf8f0" text-anchor="start">回复攒到一起看，大改动留到下午。</text>
+<g id="scene-hour">
+<g transform="translate(695 95) rotate(0) scale(1)">
+<circle cx="361" cy="307" r="274" fill="#faf8f0" stroke="#1c201f" stroke-width="6"></circle>
+<path d="M361 307L133.23 175.5 A263 263 0 0 1 361 44Z" fill="#ffcf53" stroke="none" stroke-width="0"></path>
+<path d="M361.00 77.00 L361.00 49.00" fill="none" stroke="#1c201f" stroke-width="5.8"></path>
+<path d="M386.71 62.35 L387.97 50.41" fill="none" stroke="#1c201f" stroke-width="2.3"></path>
+<path d="M412.15 66.38 L414.64 54.64" fill="none" stroke="#1c201f" stroke-width="2.3"></path>
+<path d="M437.02 73.04 L440.73 61.63" fill="none" stroke="#1c201f" stroke-width="2.3"></path>
+<path d="M461.06 82.27 L465.94 71.31" fill="none" stroke="#1c201f" stroke-width="2.3"></path>
+<path d="M476.00 107.81 L490.00 83.57" fill="none" stroke="#1c201f" stroke-width="5.8"></path>
+<path d="M505.60 107.98 L512.65 98.27" fill="none" stroke="#1c201f" stroke-width="2.3"></path>
+<path d="M525.61 124.19 L533.64 115.27" fill="none" stroke="#1c201f" stroke-width="2.3"></path>
+<path d="M543.81 142.39 L552.73 134.36" fill="none" stroke="#1c201f" stroke-width="2.3"></path>
+<path d="M560.02 162.40 L569.73 155.35" fill="none" stroke="#1c201f" stroke-width="2.3"></path>
+<path d="M560.19 192.00 L584.43 178.00" fill="none" stroke="#1c201f" stroke-width="5.8"></path>
+<path d="M585.73 206.94 L596.69 202.06" fill="none" stroke="#1c201f" stroke-width="2.3"></path>
+<path d="M594.96 230.98 L606.37 227.27" fill="none" stroke="#1c201f" stroke-width="2.3"></path>
+<path d="M601.62 255.85 L613.36 253.36" fill="none" stroke="#1c201f" stroke-width="2.3"></path>
+<path d="M605.65 281.29 L617.59 280.03" fill="none" stroke="#1c201f" stroke-width="2.3"></path>
+<path d="M591.00 307.00 L619.00 307.00" fill="none" stroke="#1c201f" stroke-width="5.8"></path>
+<path d="M605.65 332.71 L617.59 333.97" fill="none" stroke="#1c201f" stroke-width="2.3"></path>
+<path d="M601.62 358.15 L613.36 360.64" fill="none" stroke="#1c201f" stroke-width="2.3"></path>
+<path d="M594.96 383.02 L606.37 386.73" fill="none" stroke="#1c201f" stroke-width="2.3"></path>
+<path d="M585.73 407.06 L596.69 411.94" fill="none" stroke="#1c201f" stroke-width="2.3"></path>
+<path d="M560.19 422.00 L584.43 436.00" fill="none" stroke="#1c201f" stroke-width="5.8"></path>
+<path d="M560.02 451.60 L569.73 458.65" fill="none" stroke="#1c201f" stroke-width="2.3"></path>
+<path d="M543.81 471.61 L552.73 479.64" fill="none" stroke="#1c201f" stroke-width="2.3"></path>
+<path d="M525.61 489.81 L533.64 498.73" fill="none" stroke="#1c201f" stroke-width="2.3"></path>
+<path d="M505.60 506.02 L512.65 515.73" fill="none" stroke="#1c201f" stroke-width="2.3"></path>
+<path d="M476.00 506.19 L490.00 530.43" fill="none" stroke="#1c201f" stroke-width="5.8"></path>
+<path d="M461.06 531.73 L465.94 542.69" fill="none" stroke="#1c201f" stroke-width="2.3"></path>
+<path d="M437.02 540.96 L440.73 552.37" fill="none" stroke="#1c201f" stroke-width="2.3"></path>
+<path d="M412.15 547.62 L414.64 559.36" fill="none" stroke="#1c201f" stroke-width="2.3"></path>
+<path d="M386.71 551.65 L387.97 563.59" fill="none" stroke="#1c201f" stroke-width="2.3"></path>
+<path d="M361.00 537.00 L361.00 565.00" fill="none" stroke="#1c201f" stroke-width="5.8"></path>
+<path d="M335.29 551.65 L334.03 563.59" fill="none" stroke="#1c201f" stroke-width="2.3"></path>
+<path d="M309.85 547.62 L307.36 559.36" fill="none" stroke="#1c201f" stroke-width="2.3"></path>
+<path d="M284.98 540.96 L281.27 552.37" fill="none" stroke="#1c201f" stroke-width="2.3"></path>
+<path d="M260.94 531.73 L256.06 542.69" fill="none" stroke="#1c201f" stroke-width="2.3"></path>
+<path d="M246.00 506.19 L232.00 530.43" fill="none" stroke="#1c201f" stroke-width="5.8"></path>
+<path d="M216.40 506.02 L209.35 515.73" fill="none" stroke="#1c201f" stroke-width="2.3"></path>
+<path d="M196.39 489.81 L188.36 498.73" fill="none" stroke="#1c201f" stroke-width="2.3"></path>
+<path d="M178.19 471.61 L169.27 479.64" fill="none" stroke="#1c201f" stroke-width="2.3"></path>
+<path d="M161.98 451.60 L152.27 458.65" fill="none" stroke="#1c201f" stroke-width="2.3"></path>
+<path d="M161.81 422.00 L137.57 436.00" fill="none" stroke="#1c201f" stroke-width="5.8"></path>
+<path d="M136.27 407.06 L125.31 411.94" fill="none" stroke="#1c201f" stroke-width="2.3"></path>
+<path d="M127.04 383.02 L115.63 386.73" fill="none" stroke="#1c201f" stroke-width="2.3"></path>
+<path d="M120.38 358.15 L108.64 360.64" fill="none" stroke="#1c201f" stroke-width="2.3"></path>
+<path d="M116.35 332.71 L104.41 333.97" fill="none" stroke="#1c201f" stroke-width="2.3"></path>
+<path d="M131.00 307.00 L103.00 307.00" fill="none" stroke="#1c201f" stroke-width="5.8"></path>
+<path d="M116.35 281.29 L104.41 280.03" fill="none" stroke="#1c201f" stroke-width="2.3"></path>
+<path d="M120.38 255.85 L108.64 253.36" fill="none" stroke="#1c201f" stroke-width="2.3"></path>
+<path d="M127.04 230.98 L115.63 227.27" fill="none" stroke="#1c201f" stroke-width="2.3"></path>
+<path d="M136.27 206.94 L125.31 202.06" fill="none" stroke="#1c201f" stroke-width="2.3"></path>
+<path d="M161.81 192.00 L137.57 178.00" fill="none" stroke="#1c201f" stroke-width="5.8"></path>
+<path d="M161.98 162.40 L152.27 155.35" fill="none" stroke="#1c201f" stroke-width="2.3"></path>
+<path d="M178.19 142.39 L169.27 134.36" fill="none" stroke="#1c201f" stroke-width="2.3"></path>
+<path d="M196.39 124.19 L188.36 115.27" fill="none" stroke="#1c201f" stroke-width="2.3"></path>
+<path d="M216.40 107.98 L209.35 98.27" fill="none" stroke="#1c201f" stroke-width="2.3"></path>
+<path d="M246.00 107.81 L232.00 83.57" fill="none" stroke="#1c201f" stroke-width="5.8"></path>
+<path d="M260.94 82.27 L256.06 71.31" fill="none" stroke="#1c201f" stroke-width="2.3"></path>
+<path d="M284.98 73.04 L281.27 61.63" fill="none" stroke="#1c201f" stroke-width="2.3"></path>
+<path d="M309.85 66.38 L307.36 54.64" fill="none" stroke="#1c201f" stroke-width="2.3"></path>
+<path d="M335.29 62.35 L334.03 50.41" fill="none" stroke="#1c201f" stroke-width="2.3"></path>
+<path d="M361 44V307L133.23 175.5" fill="none" stroke="#1c201f" stroke-width="4"></path>
+<g class="fx needle" style="--delay:60ms">
+<path d="M361 307L170.47 197" fill="none" stroke="#ec4f2d" stroke-width="11"></path></g>
+<circle cx="361" cy="307" r="20" fill="#1c201f" stroke="none" stroke-width="0"></circle>
+<circle cx="361" cy="307" r="8" fill="#fffefa" stroke="none" stroke-width="0"></circle>
+<text x="431" y="192" font-size="34" font-weight="695" fill="#1c201f" text-anchor="middle">专注</text>
+<text x="274" y="154" font-size="25" font-weight="660" fill="#1c201f" text-anchor="middle">快验</text>
+<g transform="translate(556 506) rotate(17) scale(0.83)">
+<g transform="translate(0 0) rotate(0) scale(1)">
+<use href="#bot1"></use></g></g>
+<g transform="translate(605 435) rotate(32) scale(0.66)">
+<path d="M-8 -24L-25 -53 M11 -28 L15 -68 M30 -17L55 -43" fill="none" stroke="#ffcf53" stroke-width="5.7"></path></g></g></g>
+</svg></div>
+<div class="phone">
+<div class="topic">我的尝试    /    每小时集中看一次</div><h1><span>专注 50 分钟，</span><span>快速验收 10 分钟。</span></h1>
+<svg class="figure" viewBox="695 95 720 600" aria-hidden="true">
+<use href="#scene-hour"></use>
+</svg><p>回复攒到一起看，大改动留到下午。</p></div>
+</section>
+
+<section id="pile" aria-label="验收为什么越积越多？" class="page" style="--ground:#fff0df" data-name="验收为什么越积越多？" aria-hidden="true">
+<div class="art">
+<svg viewBox="0 0 1440 810" class="frame" role="img" aria-label="派单很爽，验收却不想点开。从方案到收尾，审了 13 轮。轮到我验，又开了 3 个会话。" xmlns="http://www.w3.org/2000/svg">
+<rect x="0" y="0" width="1440" height="810" rx="0" fill="#fff0df" stroke="none" stroke-width="0"></rect>
+<g transform="translate(92 202) rotate(0) scale(1)">
+<path d="M0 -19H8L6 4H-2Z M15 -19H23L21 4H13Z" fill="#ec4f2d" stroke="none" stroke-width="0"></path>
+<text x="39" y="1" font-size="25" font-weight="600" fill="#1c201f" text-anchor="start">验收积压</text></g>
+<text x="88" y="300" font-size="68" font-weight="810" fill="#1c201f" text-anchor="start" letter-spacing="-.035em">派单很爽，</text>
+<text x="88" y="385" font-size="68" font-weight="810" fill="#1c201f" text-anchor="start" letter-spacing="-.035em">验收却不想点开。</text>
+<text x="93" y="495" font-size="34" font-weight="570" fill="#1c201f" text-anchor="start">从方案到收尾，审了 13 轮。</text>
+<text x="93" y="551" font-size="34" font-weight="570" fill="#1c201f" text-anchor="start">轮到我验，又开了 3 个会话。</text>
+<g transform="translate(674 105) rotate(0) scale(1)">
+<g id="scene-pile">
+<ellipse cx="365" cy="540" rx="310" ry="21" fill="#eddbc7" stroke="none" stroke-width="0"></ellipse>
+<g class="fx rise" style="--delay:180ms">
+<g transform="translate(370 43) rotate(21) scale(0.93)">
+<use href="#slip"></use></g></g>
+<g class="fx rise" style="--delay:70ms">
+<g transform="translate(95 232) rotate(-34) scale(0.62)">
+<use href="#slip"></use></g></g>
+<path d="M179 508 Q167 277 296 267 Q472 238 493 524Z" fill="#ec4f2d" stroke="#1c201f" stroke-width="5"></path>
+<g transform="translate(280 169) rotate(-5) scale(1.04)">
+<use href="#think"></use></g>
+<g transform="translate(200 34) rotate(-55) scale(0.55)">
+<path d="M-8 -24L-25 -53 M11 -28 L15 -68 M30 -17L55 -43" fill="none" stroke="#1c201f" stroke-width="5.7"></path></g>
+<g transform="translate(101 495) rotate(1.4) scale(1)">
+<path d="M0 0H247L242 13L246 24H0Q-13 13 0 0Z" fill="#fffefa" stroke="#1c201f" stroke-width="3.9"></path>
+<path d="M41 11h133m12 0h15" fill="none" stroke="#1c201f" stroke-width="2.8"></path></g>
+<g transform="translate(109 473) rotate(-1.4) scale(1)">
+<path d="M0 0H247L242 13L246 24H0Q-13 13 0 0Z" fill="#e2e1d9" stroke="#1c201f" stroke-width="3.9"></path>
+<path d="M41 11h133m12 0h15" fill="none" stroke="#1c201f" stroke-width="2.8"></path></g>
+<g transform="translate(117 451) rotate(1.4) scale(1)">
+<path d="M0 0H247L242 13L246 24H0Q-13 13 0 0Z" fill="#baceff" stroke="#1c201f" stroke-width="3.9"></path>
+<path d="M41 11h133m12 0h15" fill="none" stroke="#1c201f" stroke-width="2.8"></path></g>
+<g transform="translate(102 429) rotate(-1.4) scale(1)">
+<path d="M0 0H247L242 13L246 24H0Q-13 13 0 0Z" fill="#e2e1d9" stroke="#1c201f" stroke-width="3.9"></path>
+<path d="M41 11h133m12 0h15" fill="none" stroke="#1c201f" stroke-width="2.8"></path></g>
+<g transform="translate(110 407) rotate(1.4) scale(1)">
+<path d="M0 0H247L242 13L246 24H0Q-13 13 0 0Z" fill="#fffefa" stroke="#1c201f" stroke-width="3.9"></path>
+<path d="M41 11h133m12 0h15" fill="none" stroke="#1c201f" stroke-width="2.8"></path></g>
+<g transform="translate(118 385) rotate(-1.4) scale(1)">
+<path d="M0 0H247L242 13L246 24H0Q-13 13 0 0Z" fill="#e2e1d9" stroke="#1c201f" stroke-width="3.9"></path>
+<path d="M41 11h133m12 0h15" fill="none" stroke="#1c201f" stroke-width="2.8"></path></g>
+<g transform="translate(103 363) rotate(1.4) scale(1)">
+<path d="M0 0H247L242 13L246 24H0Q-13 13 0 0Z" fill="#baceff" stroke="#1c201f" stroke-width="3.9"></path>
+<path d="M41 11h133m12 0h15" fill="none" stroke="#1c201f" stroke-width="2.8"></path></g>
+<g class="fx rise" style="--delay:210ms">
+<g transform="translate(381 500) rotate(1.4) scale(1)">
+<path d="M0 0H247L242 13L246 24H0Q-13 13 0 0Z" fill="#fffefa" stroke="#1c201f" stroke-width="3.9"></path>
+<path d="M41 11h133m12 0h15" fill="none" stroke="#1c201f" stroke-width="2.8"></path></g>
+<g transform="translate(389 478) rotate(-1.4) scale(1)">
+<path d="M0 0H247L242 13L246 24H0Q-13 13 0 0Z" fill="#e2e1d9" stroke="#1c201f" stroke-width="3.9"></path>
+<path d="M41 11h133m12 0h15" fill="none" stroke="#1c201f" stroke-width="2.8"></path></g>
+<g transform="translate(397 456) rotate(1.4) scale(1)">
+<path d="M0 0H247L242 13L246 24H0Q-13 13 0 0Z" fill="#fffefa" stroke="#1c201f" stroke-width="3.9"></path>
+<path d="M41 11h133m12 0h15" fill="none" stroke="#1c201f" stroke-width="2.8"></path></g>
+<g transform="translate(382 434) rotate(-1.4) scale(1)">
+<path d="M0 0H247L242 13L246 24H0Q-13 13 0 0Z" fill="#e2e1d9" stroke="#1c201f" stroke-width="3.9"></path>
+<path d="M41 11h133m12 0h15" fill="none" stroke="#1c201f" stroke-width="2.8"></path></g>
+<g transform="translate(390 412) rotate(1.4) scale(1)">
+<path d="M0 0H247L242 13L246 24H0Q-13 13 0 0Z" fill="#fffefa" stroke="#1c201f" stroke-width="3.9"></path>
+<path d="M41 11h133m12 0h15" fill="none" stroke="#1c201f" stroke-width="2.8"></path></g>
+<g transform="translate(398 390) rotate(-1.4) scale(1)">
+<path d="M0 0H247L242 13L246 24H0Q-13 13 0 0Z" fill="#e2e1d9" stroke="#1c201f" stroke-width="3.9"></path>
+<path d="M41 11h133m12 0h15" fill="none" stroke="#1c201f" stroke-width="2.8"></path></g>
+<g transform="translate(383 368) rotate(1.4) scale(1)">
+<path d="M0 0H247L242 13L246 24H0Q-13 13 0 0Z" fill="#ffcf53" stroke="#1c201f" stroke-width="3.9"></path>
+<path d="M41 11h133m12 0h15" fill="none" stroke="#1c201f" stroke-width="2.8"></path></g>
+<g transform="translate(391 346) rotate(-1.4) scale(1)">
+<path d="M0 0H247L242 13L246 24H0Q-13 13 0 0Z" fill="#e2e1d9" stroke="#1c201f" stroke-width="3.9"></path>
+<path d="M41 11h133m12 0h15" fill="none" stroke="#1c201f" stroke-width="2.8"></path></g>
+<g transform="translate(399 324) rotate(1.4) scale(1)">
+<path d="M0 0H247L242 13L246 24H0Q-13 13 0 0Z" fill="#fffefa" stroke="#1c201f" stroke-width="3.9"></path>
+<path d="M41 11h133m12 0h15" fill="none" stroke="#1c201f" stroke-width="2.8"></path></g>
+<g transform="translate(384 302) rotate(-1.4) scale(1)">
+<path d="M0 0H247L242 13L246 24H0Q-13 13 0 0Z" fill="#e2e1d9" stroke="#1c201f" stroke-width="3.9"></path>
+<path d="M41 11h133m12 0h15" fill="none" stroke="#1c201f" stroke-width="2.8"></path></g>
+<g transform="translate(392 280) rotate(1.4) scale(1)">
+<path d="M0 0H247L242 13L246 24H0Q-13 13 0 0Z" fill="#ffcf53" stroke="#1c201f" stroke-width="3.9"></path>
+<path d="M41 11h133m12 0h15" fill="none" stroke="#1c201f" stroke-width="2.8"></path></g></g>
+<path d="M64 528q295 -3 591 0m15 0h28" fill="none" stroke="#1c201f" stroke-width="4.8"></path>
+<path d="M181 358l4 -16q3 -17 19 -15l32 4Q255 333 249 361L247 378Q239 388 230 379Q222 390 212 382Q202 389 193 382Q179 385 181 358Z" fill="#ffdebb" stroke="#1c201f" stroke-width="4.5"></path>
+<path d="M193 382l4 -29M212 382l3 -27M230 379l3 -24" fill="none" stroke="#1c201f" stroke-width="3.5"></path>
+<g transform="translate(622 211) rotate(9) scale(0.64)">
+<path d="M0 -32 Q3 -4 26 0 Q3 3 0 32 Q-4 3 -26 0 Q-3 -4 0 -32Z" fill="#ec4f2d" stroke="#1c201f" stroke-width="3.4"></path></g></g></g>
+</svg></div>
+<div class="phone">
+<div class="topic">验收积压</div><h1><span>派单很爽，</span><span>验收却不想点开。</span></h1>
+<svg class="figure" viewBox="0 -8 720 573" aria-hidden="true">
+<use href="#scene-pile"></use>
+</svg>
+<div class="subfact"><p>从方案到收尾，审了 13 轮。</p><p>轮到我验，又开了 3 个会话。</p></div></div>
+</section>
+
+<section data-prompts="[&quot;Is the change necessary?\nIs it minimal?\nDoes it match the rest of the file?&quot;, &quot;列出实际执行的命令和关键输出，附上对应的日志位置，单列失败、跳过和未验证的项目。&quot;]" data-steps="看验收记录" data-cues="裁剪三问。改动是否必要，是否最小，是否符合文件现有写法？|记录示例。已跑完整测试，有一条失败，未改动版本同一条也失败。跳过该用例后，其余检查通过。" id="compress" aria-label="压缩验收成本，保留复核证据" class="page" style="--ground:#faf8f0" data-name="压缩验收成本，保留复核证据" aria-hidden="true">
+<div class="art">
+<svg viewBox="0 0 1440 810" class="frame" role="img" aria-label="AI 先自验，我复核关键改动和证据。AI 做端到端验证和静态检查，裁剪代码，Review，修复后复验。人复核关键改动、实际输出和异常项。" xmlns="http://www.w3.org/2000/svg">
+<rect x="0" y="0" width="1440" height="810" rx="0" fill="#faf8f0" stroke="none" stroke-width="0"></rect>
+<g transform="translate(91 96) rotate(0) scale(1)">
+<path d="M0 -19H8L6 4H-2Z M15 -19H23L21 4H13Z" fill="#ec4f2d" stroke="none" stroke-width="0"></path>
+<text x="39" y="1" font-size="25" font-weight="600" fill="#1c201f" text-anchor="start">我的尝试    /    压缩验收成本</text></g>
+<text x="87" y="190" font-size="62" font-weight="810" fill="#1c201f" text-anchor="start" letter-spacing="-.035em">AI 先自验，我复核关键改动和证据。</text>
+<g transform="translate(90 230) rotate(0) scale(1)">
+<g>
+<g transform="translate(-5 -1) rotate(0) scale(1)">
+<g id="funnelV3">
+<ellipse cx="290" cy="541" rx="204" ry="13" fill="#e2dfd3" stroke="none" stroke-width="0"></ellipse>
+<path d="M98 121L96 75 M144 101L130 34 M437 114L456 82" fill="none" stroke="#1c201f" stroke-width="2.3" stroke-dasharray="6 11"></path>
+<g class="paper-fall" style="--t:95ms">
+<g transform="translate(126 51) rotate(-17) scale(0.79)">
+<path d="M0 10 Q0 0 10 0H70L106 36V123Q106 131 97 131H9Q0 131 0 122Z" fill="#fffefa" stroke="#1c201f" stroke-width="4"></path>
+<path d="M70 0v28q0 8 8 8h28" fill="#faf8f0" stroke="#1c201f" stroke-width="4"></path>
+<rect x="21" y="25" width="41.34" height="15" rx="4" fill="#ec4f2d" stroke="none" stroke-width="0"></rect>
+<path d="M23 68H82" fill="none" stroke="#1c201f" stroke-width="4" opacity=".77"></path>
+<path d="M23 92H82" fill="none" stroke="#1c201f" stroke-width="4" opacity=".77"></path></g></g>
+<g class="paper-fall" style="--t:225ms">
+<g transform="translate(234 14) rotate(7) scale(0.79)">
+<path d="M0 10 Q0 0 10 0H70L106 36V123Q106 131 97 131H9Q0 131 0 122Z" fill="#baceff" stroke="#1c201f" stroke-width="4"></path>
+<path d="M70 0v28q0 8 8 8h28" fill="#faf8f0" stroke="#1c201f" stroke-width="4"></path>
+<rect x="21" y="25" width="41.34" height="15" rx="4" fill="#ec4f2d" stroke="none" stroke-width="0"></rect>
+<path d="M23 68H82" fill="none" stroke="#1c201f" stroke-width="4" opacity=".77"></path>
+<path d="M23 92H82" fill="none" stroke="#1c201f" stroke-width="4" opacity=".77"></path></g></g>
+<g class="paper-fall" style="--t:355ms">
+<g transform="translate(323 57) rotate(-4) scale(0.79)">
+<path d="M0 10 Q0 0 10 0H70L106 36V123Q106 131 97 131H9Q0 131 0 122Z" fill="#fffefa" stroke="#1c201f" stroke-width="4"></path>
+<path d="M70 0v28q0 8 8 8h28" fill="#faf8f0" stroke="#1c201f" stroke-width="4"></path>
+<rect x="21" y="25" width="41.34" height="15" rx="4" fill="#ec4f2d" stroke="none" stroke-width="0"></rect>
+<path d="M23 68H82" fill="none" stroke="#1c201f" stroke-width="4" opacity=".77"></path>
+<path d="M23 92H82" fill="none" stroke="#1c201f" stroke-width="4" opacity=".77"></path></g></g>
+<g transform="translate(498 56) rotate(12) scale(0.78)">
+<g transform="translate(0 0) rotate(0) scale(1)">
+<use href="#bot2"></use></g></g>
+<g transform="translate(545 20) rotate(20) scale(0.37)">
+<path d="M-8 -24L-25 -53 M11 -28 L15 -68 M30 -17L55 -43" fill="none" stroke="#c9351c" stroke-width="5.7"></path></g>
+<g transform="translate(68 73) rotate(0) scale(0.46)">
+<path d="M0 -32 Q3 -4 26 0 Q3 3 0 32 Q-4 3 -26 0 Q-3 -4 0 -32Z" fill="#ffcf53" stroke="#1c201f" stroke-width="3.4"></path></g>
+<path d="M28 131L557 131L488 220H97Z" fill="#baceff" stroke="#1c201f" stroke-width="4.4"></path>
+<path d="M97 220H488L420 309L166 309Z" fill="#ffcf53" stroke="#1c201f" stroke-width="4.4"></path>
+<path d="M166 309H420L355 392H230Z" fill="#a3dfc3" stroke="#1c201f" stroke-width="4.4"></path>
+<rect x="15" y="115" width="555" height="25" rx="12" fill="#fffefa" stroke="#1c201f" stroke-width="4"></rect>
+<rect x="222" y="381" width="142" height="25" rx="10" fill="#fffefa" stroke="#1c201f" stroke-width="4"></rect>
+<text x="293" y="190" font-size="32" font-weight="710" fill="#1c201f" text-anchor="middle">端到端验证、静态检查</text>
+<text x="293" y="277" font-size="33" font-weight="715" fill="#1c201f" text-anchor="middle">代码裁剪</text>
+<text x="293" y="357" font-size="29" font-weight="720" fill="#1c201f" text-anchor="middle">AI Review</text>
+<g transform="translate(94 265) rotate(8) scale(0.27)">
+<g transform="scale(-1 1)">
+<path d="M-13 1L-75 -42Q-215 -161 -216 -129Q-209 -71 -25 23L67 73L86 35Z" fill="#fffefa" stroke="#1c201f" stroke-width="5"></path>
+<path d="M-13 1L-35 42Q-154 183 -178 147Q-160 87 -39 -16L57 -64L83 -34Z" fill="#baceff" stroke="#1c201f" stroke-width="5"></path>
+<ellipse cx="109" cy="76" rx="67" ry="49" fill="#ec4f2d" stroke="#1c201f" stroke-width="6"></ellipse>
+<ellipse cx="109" cy="76" rx="37" ry="23" fill="#faf8f0" stroke="#1c201f" stroke-width="5"></ellipse>
+<ellipse cx="111" cy="-73" rx="67" ry="49" fill="#ec4f2d" stroke="#1c201f" stroke-width="6"></ellipse>
+<ellipse cx="111" cy="-73" rx="37" ry="23" fill="#faf8f0" stroke="#1c201f" stroke-width="5"></ellipse>
+<circle cx="-12" cy="0" r="14" fill="#1c201f" stroke="none" stroke-width="0"></circle>
+<circle cx="-12" cy="0" r="5" fill="#fffefa" stroke="none" stroke-width="0"></circle></g></g>
+<path d="M401 349C507 341 594 244 529 189" fill="none" stroke="#1c201f" stroke-width="3.2" stroke-dasharray="6 8"></path>
+<path d="M546 192L529 189L532 206" fill="none" stroke="#1c201f" stroke-width="3.8"></path>
+<text x="543" y="303" font-size="25" font-weight="600" fill="#1c201f" text-anchor="start">修复</text>
+<text x="543" y="336" font-size="25" font-weight="600" fill="#1c201f" text-anchor="start">复验</text>
+<g class="fx rise" style="--delay:470ms">
+<rect x="125" y="442" width="332" height="80" rx="14" fill="#fffefa" stroke="#1c201f" stroke-width="4"></rect>
+<g transform="translate(164 482) rotate(0) scale(0.89)">
+<path d="M-14 0L-4 10L15 -12" fill="none" stroke="#14715b" stroke-width="5.5"></path></g>
+<text x="195" y="491" font-size="32" font-weight="690" fill="#1c201f" text-anchor="start">关键改动和证据</text></g>
+<g class="fx rise" style="--delay:690ms">
+<g transform="translate(477 456) rotate(7) scale(0.92)">
+<use href="#magnify"></use></g></g></g></g>
+<g transform="translate(658 8) rotate(0) scale(1)">
+<g class="cut cut-0 ">
+<g transform="translate(0 51) rotate(0) scale(1)">
+<path d="M0 -17L11 -8L0 2M17 3H29" fill="none" stroke="#2b53b5" stroke-width="4.5"></path>
+<text x="44" y="1" font-size="27" font-weight="690" fill="#2b53b5" text-anchor="start">Prompt   /   裁剪代码</text></g>
+<text x="0" y="135" font-size="36.5" font-weight="650" fill="#1c201f" text-anchor="start">Is the change necessary?</text>
+<text x="0" y="197" font-size="36.5" font-weight="650" fill="#1c201f" text-anchor="start">Is it minimal?</text>
+<text x="0" y="259" font-size="36.5" font-weight="650" fill="#1c201f" text-anchor="start">Does it match the rest of the file?</text>
+<g class="fx pen" style="--delay:440ms">
+<path d="M85 209q64 -6 113 -2" fill="none" stroke="#ec4f2d" stroke-width="5" pathLength="1"></path></g>
+<path d="M2 320h602" fill="none" stroke="#dadbd3" stroke-width="2.4"></path>
+<text x="0" y="385" font-size="27" font-weight="580" fill="#656862" text-anchor="start">记录示例</text>
+<text x="0" y="454" font-size="38" font-weight="710" fill="#1c201f" text-anchor="start">复核后精简了 8 处。</text></g>
+<g class="cut cut-1 ">
+<g transform="translate(0 36) rotate(0) scale(1)">
+<path d="M0 -17L11 -8L0 2M17 3H29" fill="none" stroke="#2b53b5" stroke-width="4.5"></path>
+<text x="44" y="1" font-size="27" font-weight="690" fill="#2b53b5" text-anchor="start">Prompt   /   核对证据</text></g>
+<text x="0" y="96" font-size="33" font-weight="640" fill="#1c201f" text-anchor="start">列出实际执行的命令和关键输出，</text>
+<text x="0" y="142" font-size="33" font-weight="640" fill="#1c201f" text-anchor="start">附上对应的日志位置，</text>
+<text x="0" y="188" font-size="33" font-weight="640" fill="#1c201f" text-anchor="start">单列失败、跳过和未验证的项目。</text>
+<path d="M2 224h602" fill="none" stroke="#dadbd3" stroke-width="2.4"></path>
+<text x="0" y="279" font-size="26" font-weight="580" fill="#656862" text-anchor="start">记录示例</text>
+<text x="319" y="279" font-size="26" font-weight="580" fill="#656862" text-anchor="start">验收记录</text>
+<text x="465" y="279" font-size="29" font-weight="680" fill="#1c201f" text-anchor="start">全部通过</text>
+<g class="fx pen" style="--delay:380ms">
+<path d="M455 280l144 -26" fill="none" stroke="#ec4f2d" stroke-width="5" pathLength="1"></path></g>
+<g class="fx rise" style="--delay:160ms">
+<text x="0" y="343" font-size="32" font-weight="560" fill="#1c201f" text-anchor="start">已跑完整测试</text>
+<text x="337" y="343" font-size="32" font-weight="685" fill="#c9351c" text-anchor="start">1 条失败</text></g>
+<g class="fx rise" style="--delay:290ms">
+<text x="0" y="405" font-size="32" font-weight="560" fill="#1c201f" text-anchor="start">未改动版本</text>
+<text x="337" y="405" font-size="32" font-weight="685" fill="#1c201f" text-anchor="start">同一条失败</text></g>
+<g class="fx rise" style="--delay:420ms">
+<text x="0" y="467" font-size="32" font-weight="560" fill="#1c201f" text-anchor="start">跳过该用例</text>
+<text x="337" y="467" font-size="32" font-weight="685" fill="#1c201f" text-anchor="start">其余通过</text></g></g>
+<g class="on-paper">
+<g transform="translate(0 51) rotate(0) scale(1)">
+<path d="M0 -17L11 -8L0 2M17 3H29" fill="none" stroke="#2b53b5" stroke-width="4.5"></path>
+<text x="44" y="1" font-size="27" font-weight="690" fill="#2b53b5" text-anchor="start">Prompt   /   裁剪代码</text></g>
+<text x="0" y="113" font-size="33" font-weight="650" fill="#1c201f" text-anchor="start">Is the change necessary?</text>
+<text x="0" y="161" font-size="33" font-weight="650" fill="#1c201f" text-anchor="start">Is it minimal?</text>
+<text x="0" y="209" font-size="33" font-weight="650" fill="#1c201f" text-anchor="start">Does it match the rest of the file?</text>
+<path d="M0 244h594" fill="none" stroke="#dadbd3" stroke-width="2.3"></path>
+<g transform="translate(0 292) rotate(0) scale(1)">
+<path d="M0 -17L11 -8L0 2M17 3H29" fill="none" stroke="#2b53b5" stroke-width="4.5"></path>
+<text x="44" y="1" font-size="27" font-weight="690" fill="#2b53b5" text-anchor="start">Prompt   /   核对证据</text></g>
+<text x="0" y="346" font-size="31" font-weight="605" fill="#1c201f" text-anchor="start">列出实际执行的命令和关键输出，</text>
+<text x="0" y="389" font-size="31" font-weight="605" fill="#1c201f" text-anchor="start">附上对应的日志位置，</text>
+<text x="0" y="432" font-size="31" font-weight="605" fill="#1c201f" text-anchor="start">单列失败、跳过和未验证的项目。</text>
+<text x="0" y="501" font-size="28" font-weight="635" fill="#c9351c" text-anchor="start">跳过用例后通过，不能算全部通过。</text></g></g></g></g>
+</svg></div>
+<div class="phone">
+<div class="topic">我的尝试    /    压缩验收成本</div><h1><span>AI 先自验，</span><span>我复核关键改动和证据。</span></h1>
+<svg class="figure" aria-hidden="true" viewBox="-4 -8 592 574">
+<use href="#funnelV3"></use>
+</svg>
+<div class="two-stages">
+<div class="cut cut-0">
+<div class="mobile-prompt">Prompt · 裁剪代码</div><p class="say en">Is the change necessary?<br>Is it minimal?<br>Does it match the rest of the file?</p><p class="result">记录示例　复核后精简了 8 处。</p></div>
+<div class="cut cut-1">
+<div class="mobile-prompt">Prompt · 核对证据</div><p class="say">列出实际执行的命令和关键输出，附上对应的日志位置，单列失败、跳过和未验证的项目。</p>
+<div class="receipt-mini"><p>验收记录示例　<s>全部通过</s></p>
+<div class="miniitems"><div><strong>已跑完整测试</strong><span>1 条失败</span></div><div><strong>未改动版本</strong><span>同一条失败</span></div><div><strong>跳过该用例</strong><span>其余通过</span></div></div></div></div></div></div>
+</section>
+
+<section id="day" aria-label="一天怎么排，今天派多少" class="page" style="--ground:#faf8f0" data-name="一天怎么排，今天派多少" aria-hidden="true">
+<div class="art">
+<svg viewBox="0 0 1440 810" class="frame" role="img" aria-label="昨天积压得多，今天就少派。先看昨天积压多少，再决定今天派几件。睡前派出适合独立推进的任务。次日 10:00 验收昨天、排优先级、派单再验收。12:00–14:00 午休。14:00–16:30 每小时专注 50 分钟，快验 10 分钟。16:30–17:15 集中审代码，17:15–18:30 回到主线，18:30–19:30 晚休，19:30–21:00 复验。" xmlns="http://www.w3.org/2000/svg">
+<rect x="0" y="0" width="1440" height="810" rx="0" fill="#faf8f0" stroke="none" stroke-width="0"></rect>
+<g transform="translate(91 96) rotate(0) scale(1)">
+<path d="M0 -19H8L6 4H-2Z M15 -19H23L21 4H13Z" fill="#ec4f2d" stroke="none" stroke-width="0"></path>
+<text x="39" y="1" font-size="25" font-weight="600" fill="#1c201f" text-anchor="start">工作日试排    /    10:00–21:00</text></g>
+<text x="87" y="190" font-size="65" font-weight="810" fill="#1c201f" text-anchor="start" letter-spacing="-.035em">昨天积压得多，今天就少派。</text>
+<g transform="translate(90 230) rotate(0) scale(1)">
+<g>
+<g transform="translate(36 121) rotate(0) scale(0.88)">
+<path d="M-7 -34A36 36 0 1 0 34 13Q-7 11 -7 -34Z" fill="#ffcf53" stroke="#1c201f" stroke-width="4"></path>
+<g transform="translate(22 -15) rotate(0) scale(0.42)">
+<path d="M0 -32 Q3 -4 26 0 Q3 3 0 32 Q-4 3 -26 0 Q-3 -4 0 -32Z" fill="#fffefa" stroke="#1c201f" stroke-width="3.4"></path></g></g>
+<text x="92" y="132" font-size="35" font-weight="685" fill="#1c201f" text-anchor="start">睡前派单</text>
+<text x="8" y="182" font-size="26" font-weight="550" fill="#656862">适合独立推进的任务</text>
+<g transform="translate(260 121) rotate(0) scale(1)">
+<path d="M0 0H80" fill="none" stroke="#1c201f" stroke-width="4" stroke-dasharray="7 9"></path>
+<path d="M69 -12 L83 0 L69 12" fill="none" stroke="#1c201f" stroke-width="4.3"></path></g>
+<text x="486" y="66" font-size="29" font-weight="700" fill="#c9351c" text-anchor="middle">次日 10:00</text>
+<g class="fx rise" style="--delay:0ms">
+<text x="486" y="132" font-size="36" font-weight="710" fill="#1c201f" text-anchor="middle">先验昨天</text></g>
+<g transform="translate(583 119) rotate(0) scale(1)">
+<path d="M0 0H43" fill="none" stroke="#1c201f" stroke-width="4"></path>
+<path d="M32 -12 L46 0 L32 12" fill="none" stroke="#1c201f" stroke-width="4.3"></path></g>
+<g class="fx rise" style="--delay:125ms">
+<text x="727" y="132" font-size="36" font-weight="710" fill="#1c201f" text-anchor="middle">排优先级</text></g>
+<g transform="translate(820 119) rotate(0) scale(1)">
+<path d="M0 0H43" fill="none" stroke="#1c201f" stroke-width="4"></path>
+<path d="M32 -12 L46 0 L32 12" fill="none" stroke="#1c201f" stroke-width="4.3"></path></g>
+<g class="fx rise" style="--delay:250ms">
+<text x="959" y="132" font-size="36" font-weight="710" fill="#1c201f" text-anchor="middle">派任务</text></g>
+<g transform="translate(1031 119) rotate(0) scale(1)">
+<path d="M0 0H43" fill="none" stroke="#1c201f" stroke-width="4"></path>
+<path d="M32 -12 L46 0 L32 12" fill="none" stroke="#1c201f" stroke-width="4.3"></path></g>
+<g class="fx rise" style="--delay:375ms">
+<text x="1173" y="132" font-size="36" font-weight="710" fill="#1c201f" text-anchor="middle">接着验收</text></g>
+<path d="M9 207H1251" fill="none" stroke="#dadbd3" stroke-width="2"></path>
+<g class="fx rise" style="--delay:100ms">
+<rect x="8" y="341" width="223" height="59" rx="4" fill="#baceff" stroke="#1c201f" stroke-width="2.3"></rect></g>
+<text x="121.0" y="381" font-size="26" font-weight="635" fill="#1c201f" text-anchor="middle">晨间验收、派单</text>
+<text x="8" y="448" font-size="26" font-weight="620" fill="#1c201f" text-anchor="start">10:00</text>
+<path d="M8 402v14" fill="none" stroke="#1c201f" stroke-width="2.4"></path>
+<g class="fx rise" style="--delay:183ms">
+<rect x="234" y="341" width="223" height="59" rx="4" fill="#e9e7df" stroke="#1c201f" stroke-width="2.3"></rect></g>
+<text x="347.0" y="381" font-size="28" font-weight="635" fill="#1c201f" text-anchor="middle">午休</text>
+<text x="234" y="448" font-size="26" font-weight="620" fill="#1c201f" text-anchor="middle">12:00</text>
+<path d="M234 402v14" fill="none" stroke="#1c201f" stroke-width="2.4"></path>
+<g class="fx rise" style="--delay:266ms">
+<rect x="460" y="341" width="279.5" height="59" rx="4" fill="#a3dfc3" stroke="#1c201f" stroke-width="2.3"></rect></g>
+<text x="601.25" y="381" font-size="28" font-weight="635" fill="#1c201f" text-anchor="middle">专注 50＋快验 10</text>
+<text x="460" y="448" font-size="26" font-weight="620" fill="#1c201f" text-anchor="middle">14:00</text>
+<path d="M460 402v14" fill="none" stroke="#1c201f" stroke-width="2.4"></path>
+<g class="fx rise" style="--delay:349ms">
+<rect x="742.5" y="341" width="81.75" height="59" rx="4" fill="#ffcf53" stroke="#1c201f" stroke-width="2.3"></rect></g>
+<path d="M784.875 327v-30" fill="none" stroke="#1c201f" stroke-width="3.2"></path>
+<text x="784.875" y="280" font-size="30" font-weight="695" fill="#1c201f" text-anchor="middle">集中审代码</text>
+<path d="M693.875 290h182" fill="none" stroke="#ec4f2d" stroke-width="3.5"></path>
+<text x="742.5" y="448" font-size="26" font-weight="620" fill="#1c201f" text-anchor="middle">16:30</text>
+<path d="M742.5 402v14" fill="none" stroke="#1c201f" stroke-width="2.4"></path>
+<g class="fx rise" style="--delay:432ms">
+<rect x="827.25" y="341" width="138.25" height="59" rx="4" fill="#baceff" stroke="#1c201f" stroke-width="2.3"></rect></g>
+<text x="897.875" y="381" font-size="28" font-weight="635" fill="#1c201f" text-anchor="middle">回主线</text>
+<text x="827.25" y="488" font-size="26" font-weight="620" fill="#1c201f" text-anchor="middle">17:15</text>
+<path d="M827.25 402v55" fill="none" stroke="#1c201f" stroke-width="2.4"></path>
+<g class="fx rise" style="--delay:515ms">
+<rect x="968.5" y="341" width="110" height="59" rx="4" fill="#e9e7df" stroke="#1c201f" stroke-width="2.3"></rect></g>
+<text x="1025.0" y="381" font-size="28" font-weight="635" fill="#1c201f" text-anchor="middle">晚休</text>
+<text x="968.5" y="448" font-size="26" font-weight="620" fill="#1c201f" text-anchor="middle">18:30</text>
+<path d="M968.5 402v14" fill="none" stroke="#1c201f" stroke-width="2.4"></path>
+<g class="fx rise" style="--delay:598ms">
+<rect x="1081.5" y="341" width="166.5" height="59" rx="4" fill="#a3dfc3" stroke="#1c201f" stroke-width="2.3"></rect></g>
+<text x="1166.25" y="381" font-size="28" font-weight="635" fill="#1c201f" text-anchor="middle">复验收尾</text>
+<text x="1081.5" y="448" font-size="26" font-weight="620" fill="#1c201f" text-anchor="middle">19:30</text>
+<path d="M1081.5 402v14" fill="none" stroke="#1c201f" stroke-width="2.4"></path>
+<text x="1251" y="448" font-size="26" font-weight="620" fill="#1c201f" text-anchor="end">21:00</text>
+<path d="M1250 402v14" fill="none" stroke="#1c201f" stroke-width="2.4"></path></g></g>
+</svg></div>
+<div class="phone">
+<div class="topic">工作日试排    /    10:00–21:00</div><h1><span>昨天积压得多，</span><span>今天就少派。</span></h1>
+<div class="miniitems"><div><strong>睡前</strong><span>派出适合独立推进的任务</span></div><div><strong>次日 10:00</strong><span>先验昨天 → 排优先级 → <wbr><span class="keep">派单 → 再验收</span></span></div><div><strong>12:00–14:00</strong><span>午休</span></div><div><strong>14:00–16:30</strong><span>每小时专注 50 分钟，<wbr><span class="keep">快验 10 分钟</span></span></div><div><strong>16:30–17:15</strong><span>集中审代码</span></div><div><strong>17:15–18:30</strong><span>回到主线</span></div><div><strong>18:30–19:30</strong><span>晚休</span></div><div><strong>19:30–21:00</strong><span>复验收尾</span></div></div></div>
+</section>
+
+<section id="flow" aria-label="从需求案到合入" class="page" style="--ground:#faf8f0" data-name="从需求案到合入" aria-hidden="true">
+<div class="art">
+<svg viewBox="0 0 1440 810" class="frame" role="img" aria-label="实现后跑一次，合入前再验一次。先梳理方案，AI 实现，再做端到端验证、本地裁剪、AI Review 及修复复验，人工 Review，最终端到端验收，通过后合入。" xmlns="http://www.w3.org/2000/svg">
+<rect x="0" y="0" width="1440" height="810" rx="0" fill="#faf8f0" stroke="none" stroke-width="0"></rect>
+<g transform="translate(91 96) rotate(0) scale(1)">
+<path d="M0 -19H8L6 4H-2Z M15 -19H23L21 4H13Z" fill="#ec4f2d" stroke="none" stroke-width="0"></path>
+<text x="39" y="1" font-size="25" font-weight="600" fill="#1c201f" text-anchor="start">我的开发流程    /    试行</text></g>
+<text x="87" y="190" font-size="62" font-weight="810" fill="#1c201f" text-anchor="start" letter-spacing="-.035em">实现后跑一次，合入前再验一次。</text>
+<g transform="translate(90 230) rotate(0) scale(1)">
+<g>
+<g class="fx rise" style="--delay:0ms">
+<g transform="translate(153 88) rotate(0) scale(1)">
+<circle cx="0" cy="0" r="38" fill="#fffefa" stroke="#1c201f" stroke-width="3.8"></circle>
+<text x="0" y="12" font-size="36" font-weight="740" fill="#1c201f" text-anchor="middle">1</text>
+<text x="0" y="96" font-size="35" font-weight="720" fill="#1c201f" text-anchor="middle">梳理需求案</text>
+<text x="0" y="140" font-size="26" font-weight="515" fill="#656862" text-anchor="middle">方案、依赖、性能、兼容性</text></g></g>
+<g transform="translate(212 88) rotate(0) scale(0.995)">
+<path d="M0 0H192" fill="none" stroke="#1c201f" stroke-width="4"></path>
+<path d="M181 -12 L195 0 L181 12" fill="none" stroke="#1c201f" stroke-width="4.3"></path></g>
+<g class="fx rise" style="--delay:81ms">
+<g transform="translate(469 88) rotate(0) scale(1)">
+<circle cx="0" cy="0" r="38" fill="#baceff" stroke="#1c201f" stroke-width="3.8"></circle>
+<text x="0" y="12" font-size="36" font-weight="740" fill="#1c201f" text-anchor="middle">2</text>
+<text x="0" y="96" font-size="35" font-weight="720" fill="#1c201f" text-anchor="middle">AI 实现</text>
+<text x="0" y="140" font-size="26" font-weight="515" fill="#656862" text-anchor="middle">按已确认范围实现</text></g></g>
+<g transform="translate(528 88) rotate(0) scale(0.995)">
+<path d="M0 0H192" fill="none" stroke="#1c201f" stroke-width="4"></path>
+<path d="M181 -12 L195 0 L181 12" fill="none" stroke="#1c201f" stroke-width="4.3"></path></g>
+<g class="fx rise" style="--delay:162ms">
+<g transform="translate(785 88) rotate(0) scale(1)">
+<circle cx="0" cy="0" r="38" fill="#ffcf53" stroke="#1c201f" stroke-width="3.8"></circle>
+<text x="0" y="12" font-size="36" font-weight="740" fill="#1c201f" text-anchor="middle">3</text>
+<text x="0" y="96" font-size="35" font-weight="720" fill="#1c201f" text-anchor="middle">端到端验证</text>
+<text x="0" y="140" font-size="26" font-weight="515" fill="#656862" text-anchor="middle">跑通关键场景</text></g></g>
+<g transform="translate(844 88) rotate(0) scale(0.995)">
+<path d="M0 0H192" fill="none" stroke="#1c201f" stroke-width="4"></path>
+<path d="M181 -12 L195 0 L181 12" fill="none" stroke="#1c201f" stroke-width="4.3"></path></g>
+<g class="fx rise" style="--delay:243ms">
+<g transform="translate(1101 88) rotate(0) scale(1)">
+<circle cx="0" cy="0" r="38" fill="#fffefa" stroke="#1c201f" stroke-width="3.8"></circle>
+<text x="0" y="12" font-size="36" font-weight="740" fill="#1c201f" text-anchor="middle">4</text>
+<text x="0" y="96" font-size="35" font-weight="720" fill="#1c201f" text-anchor="middle">本地裁剪</text>
+<text x="0" y="140" font-size="26" font-weight="515" fill="#656862" text-anchor="middle">第 7 页 · 裁剪三问</text></g></g>
+<g class="fx rise" style="--delay:324ms">
+<g transform="translate(1101 376) rotate(0) scale(1)">
+<circle cx="0" cy="0" r="38" fill="#baceff" stroke="#1c201f" stroke-width="3.8"></circle>
+<text x="0" y="12" font-size="36" font-weight="740" fill="#1c201f" text-anchor="middle">5</text>
+<text x="0" y="96" font-size="35" font-weight="720" fill="#1c201f" text-anchor="middle">AI Review</text>
+<text x="0" y="140" font-size="26" font-weight="515" fill="#656862" text-anchor="middle">有问题就修复、复验</text></g></g>
+<g transform="translate(1042 376) rotate(180) scale(0.995)">
+<path d="M0 0H192" fill="none" stroke="#1c201f" stroke-width="4"></path>
+<path d="M181 -12 L195 0 L181 12" fill="none" stroke="#1c201f" stroke-width="4.3"></path></g>
+<g class="fx rise" style="--delay:405ms">
+<g transform="translate(785 376) rotate(0) scale(1)">
+<circle cx="0" cy="0" r="38" fill="#fffefa" stroke="#1c201f" stroke-width="3.8"></circle>
+<text x="0" y="12" font-size="36" font-weight="740" fill="#1c201f" text-anchor="middle">6</text>
+<text x="0" y="96" font-size="35" font-weight="720" fill="#1c201f" text-anchor="middle">我来 Review</text>
+<text x="0" y="140" font-size="26" font-weight="515" fill="#656862" text-anchor="middle">看关键代码和证据</text></g></g>
+<g transform="translate(726 376) rotate(180) scale(0.995)">
+<path d="M0 0H192" fill="none" stroke="#1c201f" stroke-width="4"></path>
+<path d="M181 -12 L195 0 L181 12" fill="none" stroke="#1c201f" stroke-width="4.3"></path></g>
+<g class="fx rise" style="--delay:486ms">
+<g transform="translate(469 376) rotate(0) scale(1)">
+<circle cx="0" cy="0" r="38" fill="#ffcf53" stroke="#1c201f" stroke-width="3.8"></circle>
+<text x="0" y="12" font-size="36" font-weight="740" fill="#1c201f" text-anchor="middle">7</text>
+<text x="0" y="96" font-size="35" font-weight="720" fill="#1c201f" text-anchor="middle">端到端验收</text>
+<text x="0" y="140" font-size="26" font-weight="515" fill="#656862" text-anchor="middle">最终版本重跑</text></g></g>
+<g transform="translate(410 376) rotate(180) scale(0.995)">
+<path d="M0 0H192" fill="none" stroke="#1c201f" stroke-width="4"></path>
+<path d="M181 -12 L195 0 L181 12" fill="none" stroke="#1c201f" stroke-width="4.3"></path></g>
+<g class="fx rise" style="--delay:567ms">
+<g transform="translate(153 376) rotate(0) scale(1)">
+<circle cx="0" cy="0" r="38" fill="#fffefa" stroke="#1c201f" stroke-width="3.8"></circle>
+<text x="0" y="12" font-size="36" font-weight="740" fill="#1c201f" text-anchor="middle">8</text>
+<text x="0" y="96" font-size="35" font-weight="720" fill="#1c201f" text-anchor="middle">通过后合入</text>
+<text x="0" y="140" font-size="26" font-weight="515" fill="#656862" text-anchor="middle">需求案、客户端接口文档</text></g></g>
+<path d="M1158 88H1197Q1247 88 1247 138V335Q1247 376 1200 376H1160" fill="none" stroke="#1c201f" stroke-width="4"></path>
+<path d="M1174 363L1160 376L1174 389" fill="none" stroke="#1c201f" stroke-width="4"></path>
+<path d="M469 326Q469 291 508 291H1062Q1101 291 1101 326M785 326V291" fill="none" stroke="#c9351c" stroke-width="3.3" stroke-dasharray="6 9"></path>
+<path d="M1089 313L1101 326L1113 313" fill="none" stroke="#c9351c" stroke-width="3.5"></path>
+<text x="785" y="275" font-size="28" font-weight="610" fill="#c9351c" text-anchor="middle">有问题，回去修</text></g></g>
+</svg></div>
+<div class="phone">
+<div class="topic">我的开发流程    /    试行</div><h1><span>实现后跑一次，</span><span>合入前再验一次。</span></h1><ol class="flowlist">
+<li><b>梳理需求案</b> <span>方案、依赖、性能、兼容性</span></li>
+<li><b>AI 实现</b> <span>按已确认范围实现</span></li>
+<li><b>端到端验证</b> <span>跑通关键场景</span></li>
+<li><b>本地裁剪</b> <span>第 7 页 · 裁剪三问</span></li>
+<li><b>AI Review</b> <span>有问题就修复、复验</span></li>
+<li><b>我来 Review</b> <span>看关键代码和证据</span></li>
+<li><b>端到端验收</b> <span>最终版本重跑</span></li>
+<li><b>通过后合入</b> <span>需求案、客户端接口文档</span></li></ol><p>人工审查、最终验收有问题就回去修。</p></div>
+</section>
+
+<section id="timers" aria-label="四项定时任务" class="page" style="--ground:#faf8f0" data-name="四项定时任务" aria-hidden="true">
+<div class="art">
+<svg viewBox="0 0 1440 810" class="frame" role="img" aria-label="这四件事，我交给定时任务。工作日 工作区与磁盘巡检，工作日 核对需求文档是否同步，每周三 只读检查配置变更，每周五 盘点多余的工作区。" xmlns="http://www.w3.org/2000/svg">
+<rect x="0" y="0" width="1440" height="810" rx="0" fill="#faf8f0" stroke="none" stroke-width="0"></rect>
+<g transform="translate(91 96) rotate(0) scale(1)">
+<path d="M0 -19H8L6 4H-2Z M15 -19H23L21 4H13Z" fill="#ec4f2d" stroke="none" stroke-width="0"></path>
+<text x="39" y="1" font-size="25" font-weight="600" fill="#1c201f" text-anchor="start">定时任务</text></g>
+<text x="87" y="190" font-size="66" font-weight="810" fill="#1c201f" text-anchor="start" letter-spacing="-.035em">这四件事，我交给定时任务。</text>
+<g transform="translate(90 230) rotate(0) scale(1)">
+<g>
+<text x="4" y="75" font-size="33" font-weight="560" fill="#656862" text-anchor="start">工作日</text>
+<text x="315" y="75" font-size="37" font-weight="650" fill="#1c201f" text-anchor="start">工作区与磁盘巡检</text>
+<path d="M4 124H1254" fill="none" stroke="#dadbd3" stroke-width="2.1"></path>
+<text x="4" y="203" font-size="33" font-weight="560" fill="#656862" text-anchor="start">工作日</text>
+<text x="315" y="203" font-size="37" font-weight="650" fill="#1c201f" text-anchor="start">核对需求文档是否同步</text>
+<path d="M4 252H1254" fill="none" stroke="#dadbd3" stroke-width="2.1"></path>
+<text x="4" y="331" font-size="33" font-weight="560" fill="#656862" text-anchor="start">每周三</text>
+<text x="315" y="331" font-size="37" font-weight="650" fill="#1c201f" text-anchor="start">只读检查配置变更</text>
+<path d="M4 380H1254" fill="none" stroke="#dadbd3" stroke-width="2.1"></path>
+<text x="4" y="459" font-size="33" font-weight="560" fill="#656862" text-anchor="start">每周五</text>
+<text x="315" y="459" font-size="37" font-weight="650" fill="#1c201f" text-anchor="start">盘点多余的工作区</text></g></g>
+</svg></div>
+<div class="phone">
+<div class="topic">定时任务</div><h1><span>这四件事，</span><span>我交给定时任务。</span></h1>
+<div class="miniitems"><div><strong>工作日</strong><span>工作区与磁盘巡检</span></div><div><strong>工作日</strong><span>核对需求文档是否同步</span></div><div><strong>每周三</strong><span>只读检查配置变更</span></div><div><strong>每周五</strong><span>盘点多余的工作区</span></div></div></div>
+</section>
+</main>
+
+</div>
+<nav id="bar" aria-label="演示控制">
+<div id="progress" style="width: 10%;"></div>
+<div class="barGroup">
+<button id="overview" aria-label="总览" title="总览（O）">
+<svg aria-hidden="true">
+<use href="#gridIcon"></use>
+</svg><span>总览</span></button>
+
+<span class="sep"></span><span id="route">分享版</span>
+<button id="copyBtn" hidden="" title="复制本页 Prompt（C）" aria-label="复制本页 Prompt">
+<svg aria-hidden="true" viewBox="0 0 24 24">
+<g class="copyIcon">
+<rect x="8" y="8" width="13" height="13" rx="2"></rect>
+<path d="M15 5V3H3v12h2"></path></g>
+<path d="M4 12l5 5L20 6" class="copiedIcon"></path>
+</svg><span>复制 Prompt</span></button>
+</div>
+<div class="barGroup">
+<button class="sym" id="prev" aria-label="上一步" title="上一步（←）" disabled="">
+<svg aria-hidden="true">
+<use href="#prevIcon"></use>
+</svg></button>
+<span id="count"></span><span id="steps" hidden=""><span class="on"></span><span></span></span>
+<button id="next" title="下一步（→ 或空格）"><span id="nextText"></span>
+<svg aria-hidden="true">
+<use href="#nextIcon"></use>
+</svg></button>
+</div>
+<div class="barGroup right">
+<button id="replayBtn" class="sym" title="重播本页（R）" aria-label="重播本页">
+<svg aria-hidden="true">
+<use href="#againIcon"></use>
+</svg></button>
+
+<button id="fullBtn" aria-label="全屏" aria-pressed="false" title="全屏（F）">
+<svg aria-hidden="true">
+<use href="#fullIcon"></use>
+</svg><span class="wide">全屏</span></button>
+</div></nav>
+<div class="sr" id="status" aria-live="polite" aria-atomic="true"></div>
+<dialog id="catalogue" aria-label="目录">
+<div class="dTop">
+<h2>目录</h2>
+
+<span class="counter" id="estimate" aria-live="polite"></span><button id="apply">返回演示</button>
+</div>
+
+<div class="grid" id="tiles"></div>
+
+</dialog>
+<dialog id="manualCopy" aria-label="复制 Prompt">
+<div><strong>Prompt</strong><button id="dismissCopy" aria-label="关闭">
+<svg aria-hidden="true">
+<use href="#crossIcon"></use>
+</svg></button></div>
+<textarea id="manualText" readonly="" aria-label="可手动复制的 Prompt"></textarea>
+<p>浏览器未自动复制，请复制已选中的文字。</p>
+</dialog>
+<script>
+'use strict';
+(() => {
+  const $ = id => document.getElementById(id);
+  const screen = $('screen'), dlg = $('catalogue'), body = document.body;
+  const pages = [...screen.querySelectorAll('section.page')];
+  const start = new URLSearchParams(location.hash.slice(1));
+  const pad = n => String(n).padStart(2,'0');
+  let index = Math.max(0, pages.findIndex(p => p.id === start.get('p')));
+  let phase = 0, virtual = false, idle, statusTimer;
+  const current = () => pages[index];
+  const full = () => !!(document.fullscreenElement || document.webkitFullscreenElement || virtual);
+
+  function wake() {
+    clearTimeout(idle);
+    body.classList.remove('idle');
+    if (full()) idle = setTimeout(() => {
+      if (!dlg.open && !$('manualCopy').open) body.classList.add('idle');
+    }, 1800);
+  }
+
+  function syncFull() {
+    const on = full();
+    const label = on ? '退出全屏' : '全屏';
+    body.classList.toggle('live', on);
+    $('fullBtn').setAttribute('aria-pressed', on);
+    $('fullBtn').setAttribute('aria-label', label);
+    $('fullBtn').querySelector('use').setAttribute('href', on ? '#miniIcon' : '#fullIcon');
+    $('fullBtn').querySelector('span').textContent = label;
+    wake();
+  }
+
+  async function toggleFull() {
+    const root = document.documentElement;
+    try {
+      if (virtual) virtual = false;
+      else if (document.fullscreenElement) await document.exitFullscreen();
+      else if (document.webkitFullscreenElement) document.webkitExitFullscreen();
+      else if (root.requestFullscreen) await root.requestFullscreen();
+      else if (root.webkitRequestFullscreen) root.webkitRequestFullscreen();
+      else virtual = true;
+    } catch {
+      virtual = !virtual;
+    }
+    syncFull();
+  }
+
+  function promptText() {
+    const prompts = JSON.parse(current().dataset.prompts || '[]');
+    return prompts[phase] || prompts[0] || '';
+  }
+
+  function feedback(done = false) {
+    clearTimeout(statusTimer);
+    $('copyBtn').classList.toggle('done',done);
+    $('copyBtn').querySelector('span').textContent = done ? '已复制' : '复制 Prompt';
+    if (done) {
+      $('status').textContent = '已复制 Prompt';
+      statusTimer = setTimeout(() => feedback(), 1800);
+    }
+  }
+
+  async function copyPrompt() {
+    const text = promptText();
+    if (!text) return;
+    try {
+      await navigator.clipboard.writeText(text);
+      if (text === promptText()) feedback(true);
+    } catch {
+      if (text !== promptText()) return;
+      const field = $('manualText');
+      field.value = text;
+      $('manualCopy').showModal();
+      field.focus();
+      field.select();
+    }
+  }
+
+  function show(i, step = 0, replay = false) {
+    const page = pages[i];
+    if (!page) return;
+    const data = page.dataset;
+    const changed = index !== i;
+    index = i;
+    phase = data.steps && step === 1 ? 1 : 0;
+    if (replay) {
+      page.classList.remove('active');
+      void page.offsetWidth;
+    }
+    for (const p of pages) {
+      p.classList.toggle('active', p === page);
+      p.setAttribute('aria-hidden', p !== page);
+    }
+    const cue = data.cues?.split('|')[phase] || '';
+    if (data.steps) {
+      page.dataset.phase = phase;
+      const frame = page.querySelector('.frame');
+      frame.dataset.alt ||= frame.getAttribute('aria-label');
+      frame.setAttribute('aria-label', frame.dataset.alt + cue);
+      $('steps').lastElementChild.classList.toggle('on', !!phase);
+    }
+    if (changed || replay) screen.scrollTop = 0;
+    $('count').textContent = pad(i+1) + ' / ' + pad(pages.length);
+    $('copyBtn').hidden = !promptText();
+    $('route').hidden = !!promptText();
+    feedback();
+    $('prev').disabled = i === 0 && !phase;
+    $('steps').hidden = !data.steps;
+    const next = (!phase && data.steps) || (i === pages.length-1 ? '回首页' : '下一页');
+    $('nextText').textContent = next;
+    $('next').setAttribute('aria-label', next);
+    $('status').textContent = '第 ' + (i+1) + ' 页。' + data.name + '。' + cue;
+    $('progress').style.width = 100 * (i+1) / pages.length + '%';
+    body.style.setProperty('--bg', page.style.getPropertyValue('--ground'));
+    const hash = new URLSearchParams();
+    if (i) hash.set('p',page.id);
+    if (phase) hash.set('k',phase);
+    const url = location.pathname + location.search + (hash.size ? '#' + hash : '');
+    try { history.replaceState(null, '', url); } catch { location.hash = hash.toString(); }
+    wake();
+  }
+
+  function forward() {
+    if (current().dataset.steps && !phase) show(index,1);
+    else show((index+1) % pages.length);
+  }
+
+  function back() {
+    if (phase) show(index);
+    else show(index-1,1);
+  }
+
+  function overview() {
+    if (dlg.open) return dlg.close();
+    if (!$('tiles').childElementCount) {
+      $('estimate').textContent = pages.length + ' 页';
+      pages.forEach((p,i) => {
+        const tile = document.createElement('button');
+        tile.className = 'tile';
+        tile.title = p.dataset.name;
+        const svg = p.querySelector('.frame').cloneNode(true);
+        svg.setAttribute('aria-hidden','true');
+        svg.querySelectorAll('[id]').forEach(el => el.removeAttribute('id'));
+        const caption = document.createElement('span');
+        caption.className = 'caption';
+        const name = document.createElement('span'), number = document.createElement('em');
+        name.textContent = p.dataset.name;
+        number.textContent = pad(i+1);
+        caption.append(name,number);
+        tile.append(svg,caption);
+        tile.onclick = () => {
+          dlg.close();
+          show(i, i === index ? phase : 0);
+        };
+        $('tiles').append(tile);
+      });
+    }
+    const tiles = [...$('tiles').children];
+    tiles.forEach((tile,i) => tile.classList.toggle('current', i === index));
+    dlg.showModal();
+    tiles[index].focus();
+    tiles[index].scrollIntoView({block:'nearest'});
+    wake();
+  }
+
+  const replay = () => show(index,0,true);
+  $('prev').onclick = back;
+  $('next').onclick = forward;
+  $('replayBtn').onclick = replay;
+  $('overview').onclick = overview;
+  $('apply').onclick = () => dlg.close();
+  dlg.onclose = wake;
+  dlg.onclick = e => {
+    const r = dlg.getBoundingClientRect();
+    if (e.target === dlg && (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom)) dlg.close();
+  };
+  $('fullBtn').onclick = toggleFull;
+  $('copyBtn').onclick = copyPrompt;
+  $('dismissCopy').onclick = () => $('manualCopy').close();
+  $('manualCopy').onclose = () => { $('manualText').value = ''; wake(); };
+  $('bar').onclick = e => { if (e.detail) e.target.closest('button')?.blur(); };
+  document.addEventListener('fullscreenchange',syncFull);
+  document.addEventListener('webkitfullscreenchange',syncFull);
+  document.addEventListener('pointermove',e => { if (full() && e.pointerType === 'mouse') wake(); });
+  document.addEventListener('keydown',e => {
+    if (e.ctrlKey || e.metaKey || e.altKey || e.isComposing || e.defaultPrevented || $('manualCopy').open) return;
+    const k = e.key.toLowerCase();
+    if (dlg.open) {
+      if (k === 'o') dlg.close();
+      return;
+    }
+    if ((k === 'enter' || k === ' ') && e.target.tagName === 'BUTTON') return;
+    if (['arrowright','arrowdown','pagedown',' ','enter'].includes(k)) forward();
+    else if (['arrowleft','arrowup','pageup','backspace'].includes(k)) back();
+    else if (k === 'home') show(0);
+    else if (k === 'end') show(pages.length-1,1);
+    else if (k === 'f') toggleFull();
+    else if (k === 'r') replay();
+    else if (k === 'o') overview();
+    else if (k === 'c' && promptText()) copyPrompt();
+    else if (k === 'escape' && virtual) toggleFull();
+    else if (/^[0-9]$/.test(k)) show((Number(k) || 10)-1);
+    else return;
+    e.preventDefault();
+  });
+
+  let startTouch, moved = 0;
+  screen.addEventListener('touchstart',e => {
+    startTouch = e.touches.length === 1 ? e.touches[0] : null;
+  },{passive:true});
+  screen.addEventListener('touchcancel',() => { startTouch = null; });
+  screen.addEventListener('touchend',e => {
+    if (!startTouch || !e.changedTouches.length) return;
+    const end = e.changedTouches[0], dx = end.clientX-startTouch.clientX, dy = end.clientY-startTouch.clientY;
+    startTouch = null;
+    if (Math.abs(dx)>48 && Math.abs(dx)>1.6*Math.abs(dy)) {
+      moved = Date.now();
+      dx < 0 ? forward() : back();
+    } else if (full() && Math.abs(dy)<10) wake();
+  },{passive:true});
+  screen.onclick = e => {
+    if (Date.now()-moved < 450 || getSelection().toString().trim() || e.detail>1) return;
+    if (getComputedStyle(current().querySelector('.phone')).display !== 'none') return;
+    const rect = screen.getBoundingClientRect();
+    (e.clientX-rect.left)/rect.width < .28 ? back() : forward();
+  };
+  show(index,Number(start.get('k')));
+})();
+</script>
+</body>
+</html>
