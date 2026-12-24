@@ -1,0 +1,63 @@
+.post-talk {
+  margin-block: 1.25rem;
+  container-type: inline-size;
+}
+
+.post-talk iframe {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  border: 0;
+  border-radius: 8px;
+  outline: 1px solid var(--border);
+}
+
+.post-talk-portrait iframe {
+  aspect-ratio: 16 / 10;
+}
+
+/* Avoid switching the illustrated deck to a tablet layout inside a short frame. */
+@container (max-width: 605px) {
+  .post-talk-portrait iframe,
+  .post-talk-portrait .post-talk-actions {
+    max-width: 360px;
+    margin-inline: auto;
+  }
+
+  .post-talk-portrait iframe {
+    height: clamp(620px, 74svh, 720px);
+  }
+}
+
+.post-talk-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 44px;
+  font-size: 0.9rem;
+}
+
+.post-talk-actions button {
+  min-height: 44px;
+  color: var(--accent);
+  font: inherit;
+  cursor: pointer;
+}
+
+@media (max-width: 480px) {
+  .post-talk {
+    margin-inline: -16px;
+  }
+
+  .post-talk-actions {
+    padding-inline: 16px;
+  }
+}
+
+@media print {
+  .post-talk iframe,
+  .post-talk button {
+    display: none;
+  }
+}

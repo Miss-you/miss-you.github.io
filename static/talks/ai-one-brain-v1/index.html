@@ -1,0 +1,484 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="color-scheme" content="light"><meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src &#39;none&#39;; style-src &#39;unsafe-inline&#39;; script-src &#39;unsafe-inline&#39;; base-uri &#39;none&#39;; form-action &#39;none&#39;">
+<title>AI 可以并发，但我只有一个脑子 · 第一版</title>
+<style>
+*{box-sizing:border-box}
+:root{
+ --ink:#10283a;--muted:#4b6474;--blue:#1d52ad;--tint:#e6efff;--teal:#006c60;--mint:#dbf3ed;--bg:#f9fbfc;--sheet:#fff;--line:#d6e0e6;--bar:64px;
+ font-family:"Helvetica Neue",-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",Arial,sans-serif;color:var(--ink);background:var(--bg);font-synthesis:weight;-webkit-font-smoothing:antialiased;
+}
+body,h1,h2,h3,p,figure,ol{margin:0}body{height:100vh;height:100dvh;display:flex;flex-direction:column;overflow:hidden}button{background:none;cursor:pointer;color:inherit;font:inherit;font-weight:600;white-space:nowrap;border:0;border-radius:9px;display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:38px;padding:0 10px;touch-action:manipulation}button:focus-visible,summary:focus-visible{outline:3px solid #d66b22;outline-offset:2px}button:disabled{opacity:.26;cursor:default}button:hover:not(:disabled),button[aria-pressed=true]{background:var(--tint);color:var(--blue)}button svg{width:18px;height:18px;flex:none}.sr{position:absolute;width:1px;height:1px;clip-path:inset(50%);overflow:hidden;white-space:nowrap}
+[hidden]{display:none!important}#workspace{display:grid;grid-template-columns:minmax(0,1fr);min-height:0;flex:1}
+#stage{position:relative;min-height:0;min-width:0;touch-action:pan-y pinch-zoom;overflow:hidden}
+.slide,.sheet{width:100%;height:100%;margin:auto}.sheet svg{display:block;width:100%;height:100%;font-variant-numeric:tabular-nums}svg text{white-space:pre}
+.mini{display:none}.controls{position:relative;flex:none;display:flex;align-items:center;justify-content:space-between;padding:8px max(16px,2.7vw) max(8px,env(safe-area-inset-bottom));min-height:var(--bar);border-top:1px solid var(--line);background:var(--sheet);font-size:15px;gap:18px;z-index:3}
+#progress{height:3px;background:var(--blue);width:16.66667%;position:absolute;top:-2px;left:0;transition:width .18s ease}
+.group{display:flex;align-items:center;gap:8px}.center{position:absolute;left:50%;transform:translateX(-50%);gap:8px}
+#page{display:flex;align-items:center;font-weight:700;min-width:142px;padding-left:6px}#count{color:var(--blue);font-variant-numeric:tabular-nums;letter-spacing:.025em}#label{border-left:1px solid var(--line);margin-left:15px;padding-left:15px}#dots{display:flex;align-items:center;gap:1px}#dots button{padding:0;width:26px}#dots button:before{display:block;content:"";height:8px;width:8px;background:#c0cdd8;border-radius:12px}#dots button[aria-current=page]:before{width:24px;background:var(--blue)}.icon{width:39px;padding:0}#next{background:var(--blue);color:#fff;padding:0 14px;min-width:96px}#next:hover{background:#153e85}.key{font-family:Arial,sans-serif;font-size:11px;font-weight:500;border:1px solid var(--line);border-radius:4px;min-width:18px;padding:1px 3px;line-height:15px;color:var(--muted)}
+#prev{padding:0 11px}.time{font-size:14px;color:var(--muted);font-variant-numeric:tabular-nums;padding-right:6px}#overviewBtn{border:1px solid var(--line)}
+dialog{border:1px solid var(--line);border-radius:18px;width:min(1260px,93vw);max-width:96vw;max-height:91dvh;padding:24px 26px;background:var(--bg);color:var(--ink);box-shadow:0 23px 90px #07162548;overflow:auto}
+dialog::backdrop{background:rgba(16,35,49,.48);backdrop-filter:blur(6px)}.dlghead{display:flex;align-items:center;justify-content:space-between;gap:18px;margin-bottom:18px}.dlghead h2{font-size:22px;line-height:1.4}#grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}#grid button{display:block;width:100%;min-width:0;border:1px solid var(--line);padding:8px;white-space:normal;background:white;border-radius:12px;text-align:left}#grid button:hover,#grid button[aria-current=page]{border-color:var(--blue);box-shadow:inset 0 0 0 1px var(--blue);color:var(--blue)}#grid svg{display:block;width:100%;height:auto;border-radius:5px}.thumbtitle{font-size:15px;display:flex;justify-content:space-between;align-items:center;gap:12px;padding:11px 5px 4px}.thumbtitle small{font-weight:400;color:var(--muted)}.guide{color:var(--muted);font-size:14px;margin:19px 0 1px;line-height:1.7;text-align:center}
+:fullscreen{background:var(--bg)}
+:fullscreen .controls{position:fixed;bottom:0;right:0;left:0;box-shadow:0 -9px 22px #1e3c5d0d;transition:transform .18s ease}
+:fullscreen body.hidebar .controls:not(:focus-within){transform:translateY(calc(100% + 10px));pointer-events:none}
+:fullscreen body.hidebar #stage{cursor:none}
+@media(max-width:1150px){.key{display:none}.controls{font-size:14px;padding-left:16px;padding-right:16px;min-height:58px}.group{gap:5px}#dots button{width:22px}#dots button[aria-current=page]:before{width:20px}#label{padding-left:10px;margin-left:10px}}
+@media(max-width:920px){.time,#label{display:none}#page{min-width:0}#dots button{width:19px}.center{gap:6px}#grid{grid-template-columns:repeat(2,minmax(0,1fr))}.thumbtitle{font-size:14px}.guide{font-size:13px}.controls{min-height:52px}}
+@media(max-width:715px){.controls{padding:7px 10px max(8px,env(safe-area-inset-bottom));gap:6px}.center{position:static;transform:none}.group{gap:4px}#dots,#fullText,#overviewText{display:none}#next,#prev,#fullBtn{min-width:0;padding:0 8px}#overviewBtn{padding:0;width:36px}#page{padding-left:3px}#grid{gap:9px}dialog{padding:15px;max-width:96vw}.thumbtitle{padding:7px 2px 2px}.thumbtitle small{display:none}.guide{display:none}.dlghead{margin-bottom:13px}.dlghead h2{font-size:18px}}
+@media(max-width:515px){#prev span,#next span{display:none}#next,#prev{width:39px;padding:0}#prev{border:1px solid var(--line)}.group{gap:6px}.center{gap:8px}.controls{padding-left:12px;padding-right:12px}#grid{grid-template-columns:1fr 1fr}.thumbtitle{font-size:13px}#grid button{padding:6px}#overviewBtn,#prev,#next,}
+@media(max-width:355px){.controls{font-size:13px;padding-left:7px;padding-right:7px}.center{gap:5px}#grid{grid-template-columns:1fr}.thumbtitle small{display:block}}
+@media(max-width:950px) and (orientation:portrait), (max-width:580px) and (min-height:480px){
+#stage{overflow-y:auto;overscroll-behavior:contain;padding-bottom:env(safe-area-inset-bottom)}.slide{height:auto}.slide .sheet{display:none}.mini{display:block;width:min(90vw,620px);padding:max(22px,env(safe-area-inset-top)) 0 25px;margin:0 auto;line-height:1.62;font-size:clamp(16px,3.95vw,21px);overflow-wrap:anywhere}.mini .kicker{display:flex;align-items:center;color:var(--blue);font-weight:700;font-size:.86em;justify-content:space-between;gap:8px}.kicker small{color:var(--muted);font-size:.93em;font-weight:400}
+.mini h1{font-size:clamp(28px,6.3vw,40px);line-height:1.28;letter-spacing:-.035em;margin:.7em 0 .75em;text-wrap:balance}.mini .sub{color:var(--blue);font-size:.98em;font-weight:650;margin-bottom:.42em}.mini section{border-top:1px solid var(--line);padding:1.08em 0 0;margin:1.08em 0}.mini h3{font-size:1.02em;color:var(--blue);margin-bottom:.4em}.mini p+p{margin-top:.4em}
+.mini .bottom{border-top:1px solid var(--line);padding:13px 0;color:var(--ink);font-weight:500}.mini .risk,.qset{border-radius:10px;padding:13px 15px;font-weight:600;margin-top:1em;background:var(--tint);color:var(--blue)}.mini .risk{background:#ffead9;color:#8c3507;font-weight:500;margin:0 0 1em}.metric{display:flex;align-items:center;gap:24px;padding:8px 24px;background:var(--tint);color:var(--blue);margin:16px 0;border-radius:12px;font-weight:600}.metric b{font-size:54px;line-height:1.34}
+.rows,.process{list-style:none;margin:1.05em 0;padding:0}.rows li{display:grid;grid-template-columns:3.6em 1fr;gap:.8em;padding:.66em 0;border-top:1px solid var(--line);align-items:baseline}.step{color:var(--blue);font-weight:650;font-variant-numeric:tabular-nums}.schedule li{grid-template-columns:6.8em 1fr;padding:.39em 0}.tasks li{grid-template-columns:4em 1fr;padding:1.1em 0;align-items:center}.tasks small{display:block;color:var(--teal)}
+.process{counter-reset:flow}.process li{position:relative;counter-increment:flow;border-top:1px solid var(--line);padding:14px 0 14px 40px}.process li::before{content:counter(flow);position:absolute;top:15px;left:0;text-align:center;line-height:27px;background:var(--tint);color:var(--blue);font-size:16px;font-weight:700;width:27px;height:27px;border-radius:50%}.process p{margin-top:.23em;color:var(--muted)}.qset{margin:.5em 0 0;color:var(--ink);font-size:.96em}.qset small{font:normal .86em/1.42 Arial,sans-serif;display:block;color:var(--muted);margin-bottom:10px}.qset small:last-child{margin:0}
+.timesplit{display:grid;grid-template-columns:1.45fr 1fr;color:white;margin:1em 0;border-radius:12px;overflow:hidden}.timesplit div{background:var(--blue);padding:.75em 1em}.timesplit div+div{background:var(--teal)}.timesplit b{font-size:1.26em}.timesplit span{display:block;font-size:.9em}#stage{touch-action:pan-y pinch-zoom}
+}
+@media (orientation:portrait){:fullscreen #stage{padding-bottom:64px}}
+@media(max-height:510px) and (orientation:landscape){.controls{min-height:41px;padding-top:3px;padding-bottom:3px}.controls button{min-height:32px}#grid{grid-template-columns:repeat(3,minmax(0,1fr))}#grid small{display:none}.guide{display:none}dialog{padding:12px}.dlghead{margin-bottom:8px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
+@page{size:1440px 810px;margin:0}
+@media print{
+ html,body{width:1440px!important;height:auto!important;background:white;-webkit-print-color-adjust:exact;print-color-adjust:exact;overflow:visible!important}
+ body,#workspace,#stage{display:block!important;width:1440px!important;margin:0!important;padding:0!important;overflow:visible!important;height:auto!important}
+ .controls,.mini,dialog,.sr{display:none!important}
+ #stage .slide,#stage .slide[hidden],#stage .sheet{display:block!important;width:1440px!important;height:810px!important;overflow:hidden!important;break-inside:avoid;box-shadow:none!important}
+ #stage .slide{break-after:page}
+ #stage .slide:last-child{break-after:auto}
+}
+@media(max-width:950px) and (orientation:portrait){.mini h1 .keep{white-space:nowrap}}
+</style>
+</head>
+<body>
+<div id="workspace"><main id="stage" aria-label="AI 可以并发，但我只有一个脑子" tabindex="-1" style="outline:none">
+<section class="slide" aria-label="第 1 页 · 同步陪跑" data-name="同步陪跑" data-duration="1 分 30 秒"><figure class="sheet"><svg xmlns="http://www.w3.org/2000/svg" width="1440" height="810" viewBox="0 0 1440 810" id="frame1" role="img" aria-labelledby="ttl1" aria-describedby="dsc1" xml:lang="zh-CN">
+<title id="ttl1">AI 可以并发，但我只有一个脑子</title><desc id="dsc1">同一需求 7 个角色并行审查，我两次追问，才把修复、复审和提交条件说清楚。</desc>
+<rect x="0" y="0" width="1440" height="810" rx="0" fill="#f9fbfc" stroke="none" stroke-width="0"/>
+<rect x="54" y="36" width="47" height="35" rx="9" fill="#1d52ad" stroke="none" stroke-width="0"/>
+<text x="77.5" y="61" font-family="Arial, PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-size="22" font-weight="700" fill="#ffffff" text-anchor="middle" >01</text>
+<text x="116" y="61" font-family="Arial, PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-size="23" font-weight="700" fill="#1d52ad" text-anchor="start" >聊天窗里的同步陪跑</text>
+<text x="54" y="137" font-family="Arial, PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-size="50" font-weight="700" fill="#10283a" text-anchor="start" >AI 可以并发，但我只有一个脑子</text>
+<text x="56" y="197" font-family="Arial, PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-size="26" font-weight="700" fill="#1d52ad" text-anchor="start" >同一个需求</text>
+<text x="307" y="197" font-family="Arial, PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-size="27" font-weight="400" fill="#4b6474" text-anchor="start" >我回去问了两次才把修复和复审条件说清楚。</text>
+<rect x="54" y="281" width="566" height="437" rx="21" fill="#e7effe" stroke="none" stroke-width="0"/>
+<text x="85" y="458" font-family="Arial, PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-size="136" font-weight="700" fill="#1d52ad" text-anchor="start" >7</text>
+<text x="185" y="448" font-family="Arial, PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-size="31" font-weight="700" fill="#10283a" text-anchor="start" >个审查角色在后台并行</text>
+<rect x="90" y="508" width="93" height="58" rx="11" fill="#ffffff" stroke="none" stroke-width="0"/>
+<text x="136.5" y="546" font-family="Arial, PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-size="24" font-weight="600" fill="#1d52ad" text-anchor="middle" >功能</text>
+<rect x="194" y="508" width="106" height="58" rx="11" fill="#ffffff" stroke="none" stroke-width="0"/>
+<text x="247" y="546" font-family="Arial, PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-size="24" font-weight="600" fill="#1d52ad" text-anchor="middle" >panic</text>
+<rect x="311" y="508" width="128" height="58" rx="11" fill="#ffffff" stroke="none" stroke-width="0"/>
+<text x="375" y="546" font-family="Arial, PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-size="24" font-weight="600" fill="#1d52ad" text-anchor="middle" >日志排查</text>
+<rect x="450" y="508" width="134" height="58" rx="11" fill="#ffffff" stroke="none" stroke-width="0"/>
+<text x="517" y="546" font-family="Arial, PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-size="24" font-weight="600" fill="#1d52ad" text-anchor="middle" >仓库规范</text>
+<rect x="90" y="588" width="141" height="58" rx="11" fill="#ffffff" stroke="none" stroke-width="0"/>
+<text x="160.5" y="626" font-family="Arial, PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-size="24" font-weight="600" fill="#1d52ad" text-anchor="middle" >横向对照</text>
+<rect x="243" y="588" width="139" height="58" rx="11" fill="#ffffff" stroke="none" stroke-width="0"/>
+<text x="312.5" y="626" font-family="Arial, PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-size="24" font-weight="600" fill="#1d52ad" text-anchor="middle" >调用链</text>
+<rect x="394" y="588" width="190" height="58" rx="11" fill="#ffffff" stroke="none" stroke-width="0"/>
+<text x="489" y="626" font-family="Arial, PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-size="24" font-weight="600" fill="#1d52ad" text-anchor="middle" >兼容风险</text>
+<text x="186" y="379" font-family="Arial, PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-size="25" font-weight="600" fill="#1d52ad" text-anchor="start" >同一个需求</text>
+<text x="679" y="331" font-family="Arial, PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-size="33" font-weight="700" fill="#10283a" text-anchor="start" >我回到聊天窗口问了两次</text>
+<path d="M702 396L702 672" stroke="#cfdbdf" stroke-width="4" fill="none" stroke-linecap="round"/>
+<circle cx="702" cy="396" r="12" fill="#f9fbfc"/>
+<circle cx="702" cy="396" r="8" fill="#1d52ad"/>
+<text x="731" y="405" font-family="Arial, PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-size="26" font-weight="700" fill="#1d52ad" text-anchor="start" >01</text>
+<text x="841" y="405" font-family="Arial, PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-size="27" font-weight="400" fill="#10283a" text-anchor="start" >我问现在做到哪了。</text>
+<circle cx="702" cy="488" r="12" fill="#f9fbfc"/>
+<circle cx="702" cy="488" r="8" fill="#006c60"/>
+<text x="731" y="497" font-family="Arial, PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-size="26" font-weight="700" fill="#006c60" text-anchor="start" >02</text>
+<text x="841" y="497" font-family="Arial, PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-size="27" font-weight="400" fill="#10283a" text-anchor="start" >AI 已经发来完成汇总。</text>
+<circle cx="702" cy="580" r="12" fill="#f9fbfc"/>
+<circle cx="702" cy="580" r="8" fill="#1d52ad"/>
+<text x="731" y="589" font-family="Arial, PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-size="26" font-weight="700" fill="#1d52ad" text-anchor="start" >03</text>
+<text x="841" y="589" font-family="Arial, PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-size="27" font-weight="400" fill="#10283a" text-anchor="start" >我又确认了一次，Review 结束了吗？</text>
+<circle cx="702" cy="672" r="12" fill="#f9fbfc"/>
+<circle cx="702" cy="672" r="8" fill="#006c60"/>
+<text x="731" y="681" font-family="Arial, PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-size="26" font-weight="700" fill="#006c60" text-anchor="start" >04</text>
+<text x="841" y="681" font-family="Arial, PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-size="27" font-weight="400" fill="#10283a" text-anchor="start" >我才把修复、复审和提交条件说清楚。</text>
+</svg></figure><div class="mini"><div class="kicker"><span>01　聊天窗里的同步陪跑</span></div><h1>AI 可以并发，<span class="keep">但我只有一个脑子</span></h1><p class="sub">同一个需求</p><p>我回去问了两次才把修复和复审条件说清楚。</p>
+<div class="metric"><b>7</b><span>个角色同时审查<br>我回到窗口问了两次</span></div>
+<ol class="rows"><li><b class="step">01</b><span>我问现在做到哪了。</span></li><li><b class="step">02</b><span>AI 已经发来完成汇总。</span></li><li><b class="step">03</b><span>我又确认了一次，Review 结束了吗？</span></li><li><b class="step">04</b><span>我把修复、复审和提交条件说清楚。</span></li></ol></div></section>
+<section class="slide" aria-label="第 2 页 · 切换成本" data-name="切换成本" data-duration="1 分 30 秒" hidden><figure class="sheet"><svg xmlns="http://www.w3.org/2000/svg" width="1440" height="810" viewBox="0 0 1440 810" id="frame2" role="img" aria-labelledby="ttl2" aria-describedby="dsc2" xml:lang="zh-CN">
+<title id="ttl2">33 秒里，我两次请 AI 帮我找回上下文</title><desc id="dsc2">我问 AI 上个会话改了什么，33 秒后又去查另一个工作区。</desc>
+<rect x="0" y="0" width="1440" height="810" rx="0" fill="#f9fbfc" stroke="none" stroke-width="0"/>
+<rect x="54" y="36" width="47" height="35" rx="9" fill="#1d52ad" stroke="none" stroke-width="0"/>
+<text x="77.5" y="61" font-family="Arial, PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-size="22" font-weight="700" fill="#ffffff" text-anchor="middle" >02</text>
+<text x="116" y="61" font-family="Arial, PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-size="23" font-weight="700" fill="#1d52ad" text-anchor="start" >多任务切换的注意力税</text>
+<text x="54" y="137" font-family="Arial, PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-size="50" font-weight="700" fill="#10283a" text-anchor="start" >33 秒里，我两次请 AI 帮我找回上下文</text>
+<text x="55" y="198" font-family="Arial, PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-size="27" font-weight="400" fill="#4b6474" text-anchor="start" >两个工作区，两次都得先弄清一件事。眼前的改动是哪个会话做的？</text>
+<rect x="54" y="279" width="628" height="437" rx="18" fill="#ffffff" stroke="#cfdbdf" stroke-width="1.7"/>
+<text x="88" y="361" font-family="Arial, PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-size="46" font-weight="700" fill="#1d52ad" text-anchor="start" >第一次</text>
+<text x="647" y="356" font-family="Arial, PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-size="23" font-weight="500" fill="#4b6474" text-anchor="end" >工作区一</text>
+<path d="M88 405L648 405" stroke="#cfdbdf" stroke-width="1.5" fill="none" stroke-linecap="round"/>
+<text x="88" y="482" font-family="Arial, PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-size="35" font-weight="700" fill="#10283a" text-anchor="start" >清理代码</text>
+<text x="647" y="479" font-family="Arial, PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-size="26" font-weight="600" fill="#4b6474" text-anchor="end" >待查 13 个文件</text>
+<path d="M92 520 V546 Q92 556 102 556 H121" stroke="#1d52ad" stroke-width="2.7" stroke-linejoin="round" stroke-linecap="round" fill="none"/>
+<path d="M113 549 L121 556 L113 563" stroke="#1d52ad" stroke-width="2.7" stroke-linejoin="round" stroke-linecap="round" fill="none"/>
+<rect x="141" y="532" width="188" height="46" rx="23" fill="#e6efff" stroke="none" stroke-width="0"/>
+<text x="235" y="563.16" font-family="Arial, PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-size="24" font-weight="700" fill="#1d52ad" text-anchor="middle" >AI</text>
+<text x="88" y="649" font-family="Arial, PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-size="29" font-weight="600" fill="#10283a" text-anchor="start" >上个会话改了什么？</text>
+<rect x="757" y="279" width="628" height="437" rx="18" fill="#ffffff" stroke="#cfdbdf" stroke-width="1.7"/>
+<text x="791" y="361" font-family="Arial, PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-size="46" font-weight="700" fill="#006c60" text-anchor="start" >+33 秒</text>
+<text x="1350" y="356" font-family="Arial, PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-size="23" font-weight="500" fill="#4b6474" text-anchor="end" >工作区二</text>
+<path d="M791 405L1351 405" stroke="#cfdbdf" stroke-width="1.5" fill="none" stroke-linecap="round"/>
+<text x="791" y="482" font-family="Arial, PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-size="35" font-weight="700" fill="#10283a" text-anchor="start" >修复问题</text>
+<text x="1350" y="479" font-family="Arial, PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-size="26" font-weight="600" fill="#4b6474" text-anchor="end" >待查 2 个文件</text>
+<path d="M795 520 V546 Q795 556 805 556 H824" stroke="#006c60" stroke-width="2.7" stroke-linejoin="round" stroke-linecap="round" fill="none"/>
+<path d="M816 549 L824 556 L816 563" stroke="#006c60" stroke-width="2.7" stroke-linejoin="round" stroke-linecap="round" fill="none"/>
+<rect x="844" y="532" width="111" height="46" rx="23" fill="#dbf3ed" stroke="none" stroke-width="0"/>
+<text x="899.5" y="563.16" font-family="Arial, PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-size="24" font-weight="700" fill="#006c60" text-anchor="middle" >AI</text>
+<text x="791" y="649" font-family="Arial, PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-size="29" font-weight="600" fill="#10283a" text-anchor="start" >这边又改了什么？</text>
+<path d="M695 498L743 498" stroke="#1d52ad" stroke-width="3.8" fill="none" stroke-linecap="round"/>
+<path d="M733 488L744 498L733 508" stroke="#1d52ad" stroke-width="3.8" stroke-linejoin="round" stroke-linecap="round" fill="none"/>
+</svg></figure><div class="mini"><div class="kicker"><span>02　多任务切换的注意力税</span></div><h1>33 秒里，我两次请 AI 帮我找回上下文</h1><p class="sub">两个工作区</p><p>两次都得先弄清一件事。眼前的改动是哪个会话做的？</p><section><h3>第一次　工作区一</h3><p><b>清理代码</b>　待查 13 个文件</p><p>上个会话改了什么？</p></section><section><h3>+33 秒　工作区二</h3><p><b>修复问题</b>　待查 2 个文件</p><p>这边又改了什么？</p></section></div></section>
+<section class="slide" aria-label="第 3 页 · 验收成本" data-name="验收成本" data-duration="2 分钟" hidden><figure class="sheet"><svg xmlns="http://www.w3.org/2000/svg" width="1440" height="810" viewBox="0 0 1440 810" id="frame3" role="img" aria-labelledby="ttl3" aria-describedby="dsc3" xml:lang="zh-CN">
+<title id="ttl3">AI 审了 13 轮，我又开了 3 个会话</title><desc id="dsc3">13 轮包括方案、实现和收尾。我开了 3 个会话看数据流、核对记录、处理审查意见。</desc>
+<rect x="0" y="0" width="1440" height="810" rx="0" fill="#f9fbfc" stroke="none" stroke-width="0"/>
+<rect x="54" y="36" width="47" height="35" rx="9" fill="#1d52ad" stroke="none" stroke-width="0"/>
+<text x="77.5" y="61" font-family="Arial, PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-size="22" font-weight="700" fill="#ffffff" text-anchor="middle" >03</text>
+<text x="116" y="61" font-family="Arial, PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-size="23" font-weight="700" fill="#1d52ad" text-anchor="start" >越积越多的验收工作</text>
+<text x="54" y="137" font-family="Arial, PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-size="50" font-weight="700" fill="#10283a" text-anchor="start" >AI 审了 13 轮，我又开了 3 个会话</text>
+<text x="55" y="195" font-family="Arial, PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-size="26" font-weight="700" fill="#1d52ad" text-anchor="start" >同一个需求的验收</text>
+<text x="424" y="195" font-family="Arial, PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-size="26" font-weight="400" fill="#4b6474" text-anchor="start" >13 轮是整个开发流程的审查记录，包含方案、实现和收尾检查。</text>
+<rect x="54" y="268" width="421" height="230" rx="16" fill="#ffffff" stroke="#cfdbdf" stroke-width="1.6"/>
+<text x="80" y="321" font-family="Arial, PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-size="26" font-weight="700" fill="#1d52ad" text-anchor="start" >01</text>
+<text x="80" y="377" font-family="Arial, PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-size="35" font-weight="700" fill="#10283a" text-anchor="start" >先看懂</text>
+<text x="80" y="427" font-family="Arial, PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-size="25" font-weight="400" fill="#4b6474" text-anchor="start" >画出数据流和关键步骤，</text>
+<text x="80" y="463" font-family="Arial, PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-size="25" font-weight="400" fill="#4b6474" text-anchor="start" >看改动影响哪一步。</text>
+<rect x="509" y="268" width="421" height="230" rx="16" fill="#ffffff" stroke="#cfdbdf" stroke-width="1.6"/>
+<text x="535" y="321" font-family="Arial, PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-size="26" font-weight="700" fill="#1d52ad" text-anchor="start" >02</text>
+<text x="535" y="377" font-family="Arial, PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-size="35" font-weight="700" fill="#10283a" text-anchor="start" >再核对</text>
+<text x="535" y="427" font-family="Arial, PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-size="25" font-weight="400" fill="#4b6474" text-anchor="start" >查实际执行记录，</text>
+<text x="535" y="463" font-family="Arial, PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-size="25" font-weight="400" fill="#4b6474" text-anchor="start" >核实哪些检查真的通过了。</text>
+<rect x="964" y="268" width="421" height="230" rx="16" fill="#ffffff" stroke="#cfdbdf" stroke-width="1.6"/>
+<text x="990" y="321" font-family="Arial, PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-size="26" font-weight="700" fill="#1d52ad" text-anchor="start" >03</text>
+<text x="990" y="377" font-family="Arial, PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-size="35" font-weight="700" fill="#10283a" text-anchor="start" >改完再验</text>
+<text x="990" y="427" font-family="Arial, PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-size="25" font-weight="400" fill="#4b6474" text-anchor="start" >处理我的 3 条 Review 意见，</text>
+<text x="990" y="463" font-family="Arial, PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-size="25" font-weight="400" fill="#4b6474" text-anchor="start" >改完再做审查和验证。</text>
+<rect x="54" y="538" width="1332" height="118" rx="15" fill="#ffead9" stroke="none" stroke-width="0"/>
+<text x="83" y="588" font-family="Arial, PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-size="25" font-weight="700" fill="#aa430f" text-anchor="start" >复核发现</text>
+<text x="252" y="588" font-family="Arial, PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-size="29" font-weight="700" fill="#10283a" text-anchor="start" >验收记录写着全部通过，完整跑一遍却有一条失败。</text>
+<text x="252" y="630" font-family="Arial, PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-size="24" font-weight="400" fill="#4b6474" text-anchor="start" >未修改的版本也能复现。</text>
+<text x="55" y="725" font-family="Arial, PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-size="25" font-weight="700" fill="#006c60" text-anchor="start" >后来</text>
+<text x="171" y="725" font-family="Arial, PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-size="26" font-weight="500" fill="#10283a" text-anchor="start" >我又让 AI 检查过度设计，核对后精简了 8 处。</text>
+</svg></figure><div class="mini"><div class="kicker"><span>03　越积越多的验收工作</span></div><h1>AI 审了 13 轮，<span class="keep">我又开了 3 个会话</span></h1><p class="sub">同一个需求的验收</p><p>13 轮是整个开发流程的审查记录，包含方案、实现和收尾检查。</p>
+<ol class="rows"><li><b class="step">01</b><span><b>先看懂</b>　画出数据流，看改动影响哪一步。</span></li><li><b class="step">02</b><span><b>再核对</b>　查实际执行记录，核实哪些检查通过了。</span></li><li><b class="step">03</b><span><b>改完再验</b>　处理我的 3 条 Review 意见，重新验证。</span></li></ol>
+<p class="risk">验收记录写着全部通过，完整跑一遍却有一条失败。未修改的版本也能复现。</p>
+<p>追加过度设计检查，核对后精简了 8 处。</p></div></section>
+<section class="slide" aria-label="第 4 页 · 工作时间表" data-name="工作时间表" data-duration="3 分钟" hidden><figure class="sheet"><svg xmlns="http://www.w3.org/2000/svg" width="1440" height="810" viewBox="0 0 1440 810" id="frame4" role="img" aria-labelledby="ttl4" aria-describedby="dsc4" xml:lang="zh-CN">
+<title id="ttl4">AI 可以并行干活，我一次只做一件事</title><desc id="dsc4">睡前派出适合独立推进的任务。次日 10:00 开始，先验收昨天的结果，确认今天的优先级，派发今天的任务，开始下一轮验收。白天专注时段每小时先花 50 分钟推进一件事，再用 10 分钟快速验收。12:00–14:00 和 18:30–19:30 休息，16:30–17:15 集中看大改动，19:30–21:00 复验收尾。</desc>
+<rect x="0" y="0" width="1440" height="810" rx="0" fill="#f9fbfc" stroke="none" stroke-width="0"/>
+<rect x="54" y="36" width="47" height="35" rx="9" fill="#1d52ad" stroke="none" stroke-width="0"/>
+<text x="77.5" y="61" font-family="Arial, PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-size="22" font-weight="700" fill="#ffffff" text-anchor="middle" >04</text>
+<text x="116" y="61" font-family="Arial, PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-size="23" font-weight="700" fill="#1d52ad" text-anchor="start" >我的工作日 · 试排</text>
+<text x="54" y="137" font-family="Arial, PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-size="50" font-weight="700" fill="#10283a" text-anchor="start" >AI 可以并行干活，我一次只做一件事</text>
+<text x="55" y="205" font-family="Arial, PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-size="25" font-weight="700" fill="#253c5d" text-anchor="start" >睡前派单</text>
+<text x="343" y="205" font-family="Arial, PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-size="25" font-weight="700" fill="#1d52ad" text-anchor="start" >第二天早上 · 10:00 开始</text>
+<rect x="54" y="227" width="228" height="80" rx="13" fill="#253c5d" stroke="none" stroke-width="0"/>
+<text x="168" y="276" font-family="Arial, PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-size="21" font-weight="700" fill="#ffffff" text-anchor="middle" >适合独立推进的任务</text>
+<path d="M295 267L327 267" stroke="#4b6474" stroke-width="3.8" fill="none" stroke-linecap="round"/>
+<path d="M317 257L328 267L317 277" stroke="#4b6474" stroke-width="3.8" stroke-linejoin="round" stroke-linecap="round" fill="none"/>
+<rect x="342" y="227" width="235" height="80" rx="13" fill="#dbf3ed" stroke="none" stroke-width="0"/>
+<text x="459.5" y="276" font-family="Arial, PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-size="25" font-weight="700" fill="#006c60" text-anchor="middle" >先验收昨天的结果</text>
+<path d="M586 267L611 267" stroke="#4b6474" stroke-width="3.8" fill="none" stroke-linecap="round"/>
+<path d="M601 257L612 267L601 277" stroke="#4b6474" stroke-width="3.8" stroke-linejoin="round" stroke-linecap="round" fill="none"/>
+<rect x="622" y="227" width="239" height="80" rx="13" fill="#e6efff" stroke="none" stroke-width="0"/>
+<text x="741.5" y="276" font-family="Arial, PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-size="25" font-weight="700" fill="#1d52ad" text-anchor="middle" >确认今天的优先级</text>
+<path d="M870 267L895 267" stroke="#4b6474" stroke-width="3.8" fill="none" stroke-linecap="round"/>
+<path d="M885 257L896 267L885 277" stroke="#4b6474" stroke-width="3.8" stroke-linejoin="round" stroke-linecap="round" fill="none"/>
+<rect x="906" y="227" width="197" height="80" rx="13" fill="#e6efff" stroke="none" stroke-width="0"/>
+<text x="1004.5" y="276" font-family="Arial, PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-size="25" font-weight="700" fill="#1d52ad" text-anchor="middle" >派发今天的任务</text>
+<path d="M1112 267L1137 267" stroke="#4b6474" stroke-width="3.8" fill="none" stroke-linecap="round"/>
+<path d="M1127 257L1138 267L1127 277" stroke="#4b6474" stroke-width="3.8" stroke-linejoin="round" stroke-linecap="round" fill="none"/>
+<rect x="1148" y="227" width="238" height="80" rx="13" fill="#dbf3ed" stroke="none" stroke-width="0"/>
+<text x="1267" y="276" font-family="Arial, PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-size="25" font-weight="700" fill="#006c60" text-anchor="middle" >开始下一轮验收</text>
+<text x="55" y="378" font-family="Arial, PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-size="28" font-weight="700" fill="#10283a" text-anchor="start" >白天的专注时段</text>
+<text x="1384" y="377" font-family="Arial, PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-size="23" font-weight="600" fill="#4b6474" text-anchor="end" >每小时重复一次</text>
+<rect x="54" y="401" width="1332" height="100" rx="14" fill="#1d52ad" stroke="none" stroke-width="0"/>
+<rect x="1164" y="401" width="222" height="100" rx="14" fill="#006c60" stroke="none" stroke-width="0"/>
+<rect x="1164" y="401" width="28" height="100" rx="0" fill="#006c60" stroke="none" stroke-width="0"/>
+<text x="178" y="466" font-family="Arial, PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-size="42" font-weight="700" fill="#ffffff" text-anchor="middle" >50 分钟</text>
+<path d="M299 426L299 476" stroke="#8aa9e9" stroke-width="2" fill="none" stroke-linecap="round"/>
+<text x="337" y="463" font-family="Arial, PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-size="34" font-weight="700" fill="#ffffff" text-anchor="start" >专心推进一件事</text>
+<text x="1275" y="444" font-family="Arial, PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-size="31" font-weight="700" fill="#ffffff" text-anchor="middle" >10 分钟</text>
+<text x="1275" y="479" font-family="Arial, PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-size="24" font-weight="700" fill="#ffffff" text-anchor="middle" >快速验收</text>
+<text x="55" y="551" font-family="Arial, PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-size="25" font-weight="400" fill="#10283a" text-anchor="start" >大改动单独留时间看。16:30–17:15 集中审代码。</text>
+<text x="60" y="616" font-family="Arial, PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-size="23" font-weight="700" fill="#4b6474" text-anchor="start" >10:00</text>
+<path d="M60 627L60 637" stroke="#aabdc8" stroke-width="2" fill="none" stroke-linecap="round"/>
+<rect x="62" y="644" width="236" height="62" rx="9" fill="#e6efff" stroke="none" stroke-width="0"/>
+<text x="180" y="684" font-family="Arial, PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-size="24" font-weight="700" fill="#1d52ad" text-anchor="middle" >晨间验收、派单</text>
+<text x="300" y="616" font-family="Arial, PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-size="23" font-weight="700" fill="#4b6474" text-anchor="middle" >12:00</text>
+<path d="M300 627L300 637" stroke="#aabdc8" stroke-width="2" fill="none" stroke-linecap="round"/>
+<rect x="302" y="644" width="236" height="62" rx="9" fill="#e8edf0" stroke="none" stroke-width="0"/>
+<text x="420" y="684" font-family="Arial, PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-size="25" font-weight="700" fill="#4b6474" text-anchor="middle" >午休</text>
+<text x="540" y="616" font-family="Arial, PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-size="23" font-weight="700" fill="#4b6474" text-anchor="middle" >14:00</text>
+<path d="M540 627L540 637" stroke="#aabdc8" stroke-width="2" fill="none" stroke-linecap="round"/>
+<rect x="542" y="644" width="296" height="62" rx="9" fill="#e6efff" stroke="none" stroke-width="0"/>
+<text x="690" y="684" font-family="Arial, PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-size="25" font-weight="700" fill="#1d52ad" text-anchor="middle" >专注时段</text>
+<text x="840" y="616" font-family="Arial, PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-size="23" font-weight="700" fill="#aa430f" text-anchor="middle" >16:30</text>
+<path d="M840 627L840 637" stroke="#aa430f" stroke-width="2" fill="none" stroke-linecap="round"/>
+<rect x="842" y="644" width="86" height="62" rx="9" fill="#ffead9" stroke="none" stroke-width="0"/>
+<text x="885" y="684" font-family="Arial, PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-size="25" font-weight="700" fill="#aa430f" text-anchor="middle" >验收</text>
+<text x="930" y="616" font-family="Arial, PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-size="23" font-weight="700" fill="#4b6474" text-anchor="middle" >17:15</text>
+<path d="M930 627L930 637" stroke="#aabdc8" stroke-width="2" fill="none" stroke-linecap="round"/>
+<rect x="932" y="644" width="146" height="62" rx="9" fill="#e6efff" stroke="none" stroke-width="0"/>
+<text x="1005" y="684" font-family="Arial, PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-size="25" font-weight="700" fill="#1d52ad" text-anchor="middle" >回到主线</text>
+<text x="1080" y="616" font-family="Arial, PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-size="23" font-weight="700" fill="#4b6474" text-anchor="middle" >18:30</text>
+<path d="M1080 627L1080 637" stroke="#aabdc8" stroke-width="2" fill="none" stroke-linecap="round"/>
+<rect x="1082" y="644" width="116" height="62" rx="9" fill="#e8edf0" stroke="none" stroke-width="0"/>
+<text x="1140" y="684" font-family="Arial, PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-size="25" font-weight="700" fill="#4b6474" text-anchor="middle" >晚休</text>
+<text x="1200" y="616" font-family="Arial, PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-size="23" font-weight="700" fill="#4b6474" text-anchor="middle" >19:30</text>
+<path d="M1200 627L1200 637" stroke="#aabdc8" stroke-width="2" fill="none" stroke-linecap="round"/>
+<rect x="1202" y="644" width="176" height="62" rx="9" fill="#dbf3ed" stroke="none" stroke-width="0"/>
+<text x="1290" y="684" font-family="Arial, PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-size="25" font-weight="700" fill="#006c60" text-anchor="middle" >复验收尾</text>
+<text x="1380" y="616" font-family="Arial, PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-size="23" font-weight="700" fill="#4b6474" text-anchor="end" >21:00</text>
+<path d="M1380 627L1380 637" stroke="#aabdc8" stroke-width="2" fill="none" stroke-linecap="round"/>
+<circle cx="68" cy="757" r="6" fill="#006c60"/>
+<text x="89" y="765" font-family="Arial, PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-size="23" font-weight="700" fill="#006c60" text-anchor="start" >18:30</text>
+<text x="175" y="765" font-family="Arial, PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-size="23" font-weight="400" fill="#4b6474" text-anchor="start" >晚休时核对需求文档是否同步，回来只看异常。</text>
+</svg></figure><div class="mini"><div class="kicker"><span>04　我的工作日 · 试排</span></div><h1>AI 可以并行干活，我一次只做一件事</h1><p class="sub">睡前派出适合独立推进的任务</p><p>次日 10:00，先验收昨天的结果，再确认今天的优先级，派发今天的任务，开始下一轮验收。</p>
+<div class="timesplit"><div><b>50 分钟</b><span>专心推进一件事</span></div><div><b>10 分钟</b><span>快速验收</span></div></div>
+<p>白天的专注时段每小时重复一次。大改动单独留时间看。</p>
+<ol class="rows schedule"><li><b class="step">10:00–12:00</b><span>晨间验收、派单</span></li><li><b class="step">12:00–14:00</b><span>午休</span></li><li><b class="step">14:00–16:30</b><span>专注时段</span></li><li><b class="step">16:30–17:15</b><span>集中审代码</span></li><li><b class="step">17:15–18:30</b><span>回到主线</span></li><li><b class="step">18:30–19:30</b><span>晚休</span></li><li><b class="step">19:30–21:00</b><span>复验收尾</span></li></ol>
+<p class="bottom">晚休时核对需求文档是否同步，回来只看异常。</p></div></section>
+<section class="slide" aria-label="第 5 页 · 开发流程" data-name="开发流程" data-duration="5 分钟" hidden><figure class="sheet"><svg xmlns="http://www.w3.org/2000/svg" width="1440" height="810" viewBox="0 0 1440 810" id="frame5" role="img" aria-labelledby="ttl5" aria-describedby="dsc5" xml:lang="zh-CN">
+<title id="ttl5">从需求案到合入，我怎么和 AI 一起开发？</title><desc id="dsc5">先确认基本方案、依赖、性能、兼容性和待澄清的问题。实现后先做端到端验证，再按三个问题裁剪代码。AI 审查和修复并复验，接着由我审代码。最后用待合入版本做端到端验收，通过后合入。同步整理需求案、技术方案、验收记录和客户端接口文档。</desc>
+<rect x="0" y="0" width="1440" height="810" rx="0" fill="#f9fbfc" stroke="none" stroke-width="0"/>
+<rect x="54" y="36" width="47" height="35" rx="9" fill="#1d52ad" stroke="none" stroke-width="0"/>
+<text x="77.5" y="61" font-family="Arial, PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-size="22" font-weight="700" fill="#ffffff" text-anchor="middle" >05</text>
+<text x="116" y="61" font-family="Arial, PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-size="23" font-weight="700" fill="#1d52ad" text-anchor="start" >我的开发流程 · 试行</text>
+<text x="54" y="137" font-family="Arial, PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-size="50" font-weight="700" fill="#10283a" text-anchor="start" >从需求案到合入，我怎么和 AI 一起开发？</text>
+<rect x="54" y="170" width="439" height="144" rx="15" fill="#ffffff" stroke="#cfdbdf" stroke-width="1.6"/>
+<rect x="75" y="190" width="48" height="35" rx="17.5" fill="#e6efff" stroke="none" stroke-width="0"/>
+<text x="99" y="214.64" font-family="Arial, PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-size="21" font-weight="700" fill="#1d52ad" text-anchor="middle" >01</text>
+<text x="136" y="217" font-family="Arial, PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-size="28" font-weight="700" fill="#1d52ad" text-anchor="start" >拿到需求案，梳理方案</text>
+<text x="76" y="257" font-family="Arial, PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-size="23" font-weight="400" fill="#10283a" text-anchor="start" >想清基本方案、依赖、性能和兼容性</text>
+<text x="76" y="292" font-family="Arial, PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-size="23" font-weight="400" fill="#10283a" text-anchor="start" >列出注意事项，问清需求和验收条件</text>
+<rect x="544" y="170" width="342" height="144" rx="15" fill="#ffffff" stroke="#cfdbdf" stroke-width="1.6"/>
+<rect x="565" y="190" width="48" height="35" rx="17.5" fill="#dbf3ed" stroke="none" stroke-width="0"/>
+<text x="589" y="214.64" font-family="Arial, PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-size="21" font-weight="700" fill="#006c60" text-anchor="middle" >02</text>
+<text x="626" y="217" font-family="Arial, PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-size="28" font-weight="700" fill="#006c60" text-anchor="start" >AI 实现</text>
+<text x="566" y="257" font-family="Arial, PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-size="23" font-weight="400" fill="#10283a" text-anchor="start" >AI 按已确认范围实现</text>
+<text x="566" y="292" font-family="Arial, PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-size="23" font-weight="400" fill="#10283a" text-anchor="start" >跑单测和静态检查</text>
+<rect x="937" y="170" width="449" height="144" rx="15" fill="#ffffff" stroke="#cfdbdf" stroke-width="1.6"/>
+<rect x="958" y="190" width="48" height="35" rx="17.5" fill="#dbf3ed" stroke="none" stroke-width="0"/>
+<text x="982" y="214.64" font-family="Arial, PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-size="21" font-weight="700" fill="#006c60" text-anchor="middle" >03</text>
+<text x="1019" y="217" font-family="Arial, PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-size="28" font-weight="700" fill="#006c60" text-anchor="start" >实现后 · 端到端验证</text>
+<text x="959" y="257" font-family="Arial, PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-size="23" font-weight="400" fill="#10283a" text-anchor="start" >用具体场景跑通关键链路</text>
+<text x="959" y="292" font-family="Arial, PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-size="23" font-weight="400" fill="#10283a" text-anchor="start" >核对输入、回包和日志</text>
+<path d="M503 242L532 242" stroke="#1d52ad" stroke-width="3.8" fill="none" stroke-linecap="round"/>
+<path d="M522 232L533 242L522 252" stroke="#1d52ad" stroke-width="3.8" stroke-linejoin="round" stroke-linecap="round" fill="none"/>
+<path d="M896 242L925 242" stroke="#006c60" stroke-width="3.8" fill="none" stroke-linecap="round"/>
+<path d="M915 232L926 242L915 252" stroke="#006c60" stroke-width="3.8" stroke-linejoin="round" stroke-linecap="round" fill="none"/>
+<path d="M1160 321L1160 343" stroke="#4b6474" stroke-width="3" fill="none" stroke-linecap="round"/>
+<path d="M1151 335 L1160 344 L1169 335" stroke="#4b6474" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" fill="none"/>
+<rect x="54" y="352" width="1332" height="112" rx="14" fill="#e8f0fd" stroke="none" stroke-width="0"/>
+<rect x="54" y="352" width="251" height="112" rx="14" fill="#1d52ad" stroke="none" stroke-width="0"/>
+<rect x="277" y="352" width="28" height="112" rx="0" fill="#1d52ad" stroke="none" stroke-width="0"/>
+<text x="179" y="416" font-family="Arial, PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-size="25" font-weight="700" fill="#ffffff" text-anchor="middle" >04   本地代码裁剪</text>
+<text x="479" y="399" font-family="Arial, PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-size="25" font-weight="700" fill="#10283a" text-anchor="middle" >这处改动有必要吗？</text>
+<text x="479" y="437" font-family="Arial, PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-size="21" font-weight="400" fill="#4b6474" text-anchor="middle" >is the change necessary?</text>
+<text x="814" y="399" font-family="Arial, PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-size="25" font-weight="700" fill="#10283a" text-anchor="middle" >改动还能更小吗？</text>
+<text x="814" y="437" font-family="Arial, PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-size="21" font-weight="400" fill="#4b6474" text-anchor="middle" >is it minimal?</text>
+<text x="1168" y="399" font-family="Arial, PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-size="25" font-weight="700" fill="#10283a" text-anchor="middle" >和文件里的其他写法一致吗？</text>
+<text x="1168" y="437" font-family="Arial, PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-size="21" font-weight="400" fill="#4b6474" text-anchor="middle" >does it match the rest of the file?</text>
+<path d="M655 375L655 441" stroke="#c3d2e6" stroke-width="2" fill="none" stroke-linecap="round"/>
+<path d="M954 375L954 441" stroke="#c3d2e6" stroke-width="2" fill="none" stroke-linecap="round"/>
+<path d="M272 471L272 493" stroke="#4b6474" stroke-width="3" fill="none" stroke-linecap="round"/>
+<path d="M263 485 L272 494 L281 485" stroke="#4b6474" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" fill="none"/>
+<rect x="54" y="502" width="439" height="144" rx="15" fill="#ffffff" stroke="#cfdbdf" stroke-width="1.6"/>
+<rect x="75" y="522" width="48" height="35" rx="17.5" fill="#dbf3ed" stroke="none" stroke-width="0"/>
+<text x="99" y="546.64" font-family="Arial, PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-size="21" font-weight="700" fill="#006c60" text-anchor="middle" >05</text>
+<text x="136" y="549" font-family="Arial, PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-size="28" font-weight="700" fill="#006c60" text-anchor="start" >AI Review 与修复</text>
+<text x="76" y="589" font-family="Arial, PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-size="23" font-weight="400" fill="#10283a" text-anchor="start" >检查裁剪后的代码，发现问题就修复</text>
+<text x="76" y="624" font-family="Arial, PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-size="23" font-weight="400" fill="#10283a" text-anchor="start" >修复后重新验证，再做 Review</text>
+<rect x="544" y="502" width="342" height="144" rx="15" fill="#ffffff" stroke="#cfdbdf" stroke-width="1.6"/>
+<rect x="565" y="522" width="48" height="35" rx="17.5" fill="#e6efff" stroke="none" stroke-width="0"/>
+<text x="589" y="546.64" font-family="Arial, PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-size="21" font-weight="700" fill="#1d52ad" text-anchor="middle" >06</text>
+<text x="626" y="549" font-family="Arial, PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-size="28" font-weight="700" fill="#1d52ad" text-anchor="start" >我来 Review</text>
+<text x="566" y="589" font-family="Arial, PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-size="23" font-weight="400" fill="#10283a" text-anchor="start" >重点看业务判断、关键改动</text>
+<text x="566" y="624" font-family="Arial, PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-size="23" font-weight="400" fill="#10283a" text-anchor="start" >核对证据，补查遗漏</text>
+<rect x="937" y="502" width="449" height="144" rx="15" fill="#ffffff" stroke="#cfdbdf" stroke-width="1.6"/>
+<rect x="958" y="522" width="48" height="35" rx="17.5" fill="#e6efff" stroke="none" stroke-width="0"/>
+<text x="982" y="546.64" font-family="Arial, PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-size="21" font-weight="700" fill="#1d52ad" text-anchor="middle" >07</text>
+<text x="1019" y="549" font-family="Arial, PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-size="28" font-weight="700" fill="#1d52ad" text-anchor="start" >最终端到端验收与合入</text>
+<text x="959" y="589" font-family="Arial, PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-size="23" font-weight="400" fill="#10283a" text-anchor="start" >对照需求，在最终代码上重跑用例</text>
+<text x="959" y="624" font-family="Arial, PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-size="23" font-weight="400" fill="#10283a" text-anchor="start" >确认通过后合入</text>
+<path d="M503 574L532 574" stroke="#006c60" stroke-width="3.8" fill="none" stroke-linecap="round"/>
+<path d="M522 564L533 574L522 584" stroke="#006c60" stroke-width="3.8" stroke-linejoin="round" stroke-linecap="round" fill="none"/>
+<path d="M896 574L925 574" stroke="#1d52ad" stroke-width="3.8" fill="none" stroke-linecap="round"/>
+<path d="M915 564L926 574L915 584" stroke="#1d52ad" stroke-width="3.8" stroke-linejoin="round" stroke-linecap="round" fill="none"/>
+<path d="M1161 647 V675 Q1161 688 1148 688 H287 Q274 688 274 675 V657" stroke="#aa430f" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" fill="none"/>
+<path d="M265 666 L274 656 L283 666" stroke="#aa430f" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" fill="none"/>
+<rect x="477" y="666" width="487" height="42" rx="4" fill="#f9fbfc" stroke="none" stroke-width="0"/>
+<text x="720" y="696" font-family="Arial, PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-size="23" font-weight="700" fill="#aa430f" text-anchor="middle" >人工审查或最终验收发现问题，返回修复</text>
+<path d="M54 723L1386 723" stroke="#cfdbdf" stroke-width="1.7" fill="none" stroke-linecap="round"/>
+<text x="54" y="773" font-family="Arial, PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-size="26" font-weight="700" fill="#1d52ad" text-anchor="start" >文档交付</text>
+<text x="204" y="773" font-family="Arial, PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-size="25" font-weight="500" fill="#10283a" text-anchor="start" >整理、检查并输出需求案</text>
+<circle cx="523" cy="764" r="4" fill="#4b6474"/>
+<text x="552" y="773" font-family="Arial, PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-size="25" font-weight="500" fill="#10283a" text-anchor="start" >更新技术方案和验收记录</text>
+<circle cx="876" cy="764" r="4" fill="#4b6474"/>
+<text x="905" y="773" font-family="Arial, PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-size="25" font-weight="500" fill="#10283a" text-anchor="start" >为客户端提供接口文档</text>
+</svg></figure><div class="mini"><div class="kicker"><span>05　我的开发流程 · 试行</span></div><h1>从需求案到合入，我怎么和 AI 一起开发？</h1><ol class="process">
+<li><b>拿到需求案，梳理方案</b><p>想清基本方案、依赖、性能和兼容性。列出注意事项，问清需求和验收条件。</p></li>
+<li><b>AI 实现</b><p>AI 按已确认范围实现，跑单测和静态检查。</p></li>
+<li><b>实现后做端到端验证</b><p>用具体场景跑通关键链路，核对输入、回包和日志。</p></li>
+<li><b>本地代码裁剪</b><div class="qset">这处改动有必要吗？<small>is the change necessary?</small>改动还能更小吗？<small>is it minimal?</small>和文件里的其他写法一致吗？<small>does it match the rest of the file?</small></div></li>
+<li><b>AI Review 与修复</b><p>发现问题就修复。修复后重新验证，再做 Review。</p></li>
+<li><b>我来 Review</b><p>重点看业务判断、关键改动，核对证据，补查遗漏。</p></li>
+<li><b>最终端到端验收与合入</b><p>对照需求，在最终代码上重跑用例。发现问题就返回修复，确认通过后合入。</p></li></ol>
+<p class="bottom">整理、检查并输出需求案，更新技术方案和验收记录，为客户端提供接口文档。</p></div></section>
+<section class="slide" aria-label="第 6 页 · 定时任务" data-name="定时任务" data-duration="1 分钟" hidden><figure class="sheet"><svg xmlns="http://www.w3.org/2000/svg" width="1440" height="810" viewBox="0 0 1440 810" id="frame6" role="img" aria-labelledby="ttl6" aria-describedby="dsc6" xml:lang="zh-CN">
+<title id="ttl6">我交给定时任务的四件事</title><desc id="dsc6">工作日检查工作区与磁盘，核对需求文档是否同步，每周三只读检查配置变更，每周五盘点多余工作区。</desc>
+<rect x="0" y="0" width="1440" height="810" rx="0" fill="#f9fbfc" stroke="none" stroke-width="0"/>
+<rect x="54" y="36" width="47" height="35" rx="9" fill="#1d52ad" stroke="none" stroke-width="0"/>
+<text x="77.5" y="61" font-family="Arial, PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-size="22" font-weight="700" fill="#ffffff" text-anchor="middle" >06</text>
+<text x="116" y="61" font-family="Arial, PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-size="23" font-weight="700" fill="#1d52ad" text-anchor="start" >定时任务</text>
+<text x="54" y="137" font-family="Arial, PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-size="50" font-weight="700" fill="#10283a" text-anchor="start" >我交给定时任务的四件事</text>
+<text x="77" y="246" font-family="Arial, PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-size="24" font-weight="600" fill="#4b6474" text-anchor="start" >频率</text>
+<text x="312" y="246" font-family="Arial, PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-size="24" font-weight="600" fill="#4b6474" text-anchor="start" >时间</text>
+<text x="543" y="246" font-family="Arial, PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-size="24" font-weight="600" fill="#4b6474" text-anchor="start" >任务</text>
+<path d="M54 272L1386 272" stroke="#cfdbdf" stroke-width="1.8" fill="none" stroke-linecap="round"/>
+<text x="77" y="342" font-family="Arial, PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-size="32" font-weight="600" fill="#10283a" text-anchor="start" >工作日</text>
+<text x="311" y="343" font-family="Arial, PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-size="36" font-weight="700" fill="#1d52ad" text-anchor="start" >09:30</text>
+<text x="543" y="342" font-family="Arial, PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-size="31" font-weight="600" fill="#10283a" text-anchor="start" >工作区与磁盘巡检</text>
+<path d="M54 387L1386 387" stroke="#cfdbdf" stroke-width="1.8" fill="none" stroke-linecap="round"/>
+<text x="77" y="457" font-family="Arial, PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-size="32" font-weight="600" fill="#10283a" text-anchor="start" >工作日</text>
+<text x="311" y="458" font-family="Arial, PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-size="36" font-weight="700" fill="#1d52ad" text-anchor="start" >18:30</text>
+<text x="543" y="457" font-family="Arial, PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-size="31" font-weight="600" fill="#10283a" text-anchor="start" >核对需求文档是否同步</text>
+<path d="M54 502L1386 502" stroke="#cfdbdf" stroke-width="1.8" fill="none" stroke-linecap="round"/>
+<text x="77" y="572" font-family="Arial, PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-size="32" font-weight="600" fill="#10283a" text-anchor="start" >每周三</text>
+<text x="311" y="573" font-family="Arial, PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-size="36" font-weight="700" fill="#1d52ad" text-anchor="start" >09:00</text>
+<text x="543" y="572" font-family="Arial, PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-size="31" font-weight="600" fill="#10283a" text-anchor="start" >只读检查配置变更</text>
+<path d="M54 617L1386 617" stroke="#cfdbdf" stroke-width="1.8" fill="none" stroke-linecap="round"/>
+<text x="77" y="687" font-family="Arial, PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-size="32" font-weight="600" fill="#10283a" text-anchor="start" >每周五</text>
+<text x="311" y="688" font-family="Arial, PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-size="36" font-weight="700" fill="#1d52ad" text-anchor="start" >16:00</text>
+<text x="543" y="687" font-family="Arial, PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-size="31" font-weight="600" fill="#10283a" text-anchor="start" >盘点多余的工作区</text>
+<path d="M54 732L1386 732" stroke="#cfdbdf" stroke-width="1.8" fill="none" stroke-linecap="round"/>
+</svg></figure><div class="mini"><div class="kicker"><span>06　定时任务</span></div><h1>我交给定时任务的四件事</h1><ol class="rows tasks">
+<li><b class="step">工作日<br>09:30</b><span>工作区与磁盘巡检</span></li>
+<li><b class="step">工作日<br>18:30</b><span>核对需求文档是否同步</span></li>
+<li><b class="step">每周三<br>09:00</b><span>只读检查配置变更</span></li>
+<li><b class="step">每周五<br>16:00</b><span>盘点多余的工作区</span></li></ol></div></section>
+</main>
+</div>
+<nav id="bar" class="controls" aria-label="演示控制"><div id="progress"></div>
+<div class="group"><button id="overviewBtn" title="总览 · O" aria-label="六页总览" aria-haspopup="dialog"><svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18" stroke="currentColor" fill="none" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z"/></svg><span id="overviewText">总览</span></button><div id="page"><span id="count">01 / 06</span><span id="label">同步陪跑</span></div></div>
+<div class="group center"><button id="prev" title="上一页 · ←" aria-label="上一页"><svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18" stroke="currentColor" fill="none" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12H4m7-7-7 7 7 7"/></svg><span>上一页</span></button><div id="dots"></div><button id="next" title="下一页 · → 或空格"><span id="nextText">下一页</span><svg id="nextIcon" aria-hidden="true" viewBox="0 0 24 24" width="18" height="18" stroke="currentColor" fill="none" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></button></div>
+<div class="group"><span class="time" id="time"></span><button id="fullBtn" title="全屏 · F" aria-label="全屏"><svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18" stroke="currentColor" fill="none" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9V4h5 M15 4h5v5 M20 15v5h-5 M9 20H4v-5"/></svg><span id="fullText">全屏</span><span class="key">F</span></button></div>
+</nav>
+<dialog id="overview" aria-labelledby="menuTitle"><div class="dlghead"><h2 id="menuTitle">第一版 · 六页总览</h2><button type="button" class="icon" id="close" aria-label="关闭总览"><svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18" stroke="currentColor" fill="none" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M5 5l14 14 M19 5 5 19"/></svg></button></div><div id="grid"></div><p class="guide">空格或方向键翻页　 ·　 1–6 跳转　 ·　 O 总览　 ·　 F 全屏　 ·　 全屏时移动鼠标到底部可唤出控制栏</p></dialog>
+<div aria-live="polite" id="announce" class="sr"></div>
+<script>
+(()=>{
+'use strict';
+const $=id=>document.getElementById(id),all=s=>Array.from(document.querySelectorAll(s));
+const pages=all('.slide'),dlg=$('overview'),bar=$('bar'),body=document.body,stage=$('stage');
+const previous=$('prev'),next=$('next'),full=$('fullBtn'),menu=$('overviewBtn'),nav=$('dots'),grid=$('grid');
+let current=-1,hideTimer=0;
+const indexFromHash=()=>/^#p[1-6]$/.test(location.hash)?Number(location.hash.slice(2))-1:0;
+const setKey=(node,label)=>{node.title=label;node.setAttribute('aria-label',label)};
+function setBar(timeout=2100){
+ body.classList.remove('hidebar');clearTimeout(hideTimer);
+ if(document.fullscreenElement&&!dlg.open)hideTimer=setTimeout(()=>{
+ if(!bar.matches(':hover')&&!bar.contains(document.activeElement))body.classList.add('hidebar')
+ },timeout);
+}
+function show(n,write=true){
+ if(n<0||n>=pages.length)return;
+ const p=pages[n];
+ pages.forEach((el,i)=>{
+   const active=i===n;
+   el.hidden=!active;
+   for(const b of [nav.children[i],grid.children[i]]){
+    if(active)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current');
+   }
+ });
+ current=n;
+ $('count').textContent='0'+(n+1)+' / 06';
+ $('label').textContent=p.dataset.name;
+ $('progress').style.width=100*(n+1)/pages.length+'%';
+ $('announce').textContent='第'+(n+1)+'页，共六页。'+p.dataset.name;
+ $('time').textContent=p.dataset.duration;
+ previous.disabled=n===0;
+ const last=n===pages.length-1;
+ $('nextText').textContent=last?'回到开头':'下一页';
+ setKey(next,last?'回到开头':'下一页 · 右方向键或空格');
+ $('nextIcon').style.transform=last?'rotate(180deg)':'';
+ if(write&&location.hash!=='#p'+(n+1)){
+   try{history.replaceState(null,'','#p'+(n+1))}catch(e){location.hash='p'+(n+1)}
+ }
+ if(document.fullscreenElement&&!dlg.open){body.classList.add('hidebar')}
+}
+function overview(){
+ if(dlg.open){dlg.close();return}
+ setBar();dlg.showModal();
+ grid.children[current].focus({preventScroll:true});
+ grid.children[current].scrollIntoView({block:'nearest'});
+}
+pages.forEach((el,i)=>{
+ const letter=String(i+1),name=el.dataset.name;
+ const b=document.createElement('button');b.type='button';setKey(b,letter+' · '+name);
+ b.addEventListener('click',e=>{release(e);show(i)});nav.appendChild(b);
+ const card=document.createElement('button');card.type='button';
+ const mini=el.querySelector('svg').cloneNode(true);
+ mini.removeAttribute('id');mini.removeAttribute('aria-labelledby');mini.removeAttribute('aria-describedby');mini.setAttribute('aria-hidden','true');
+ mini.querySelectorAll('[id]').forEach(el=>el.removeAttribute('id'));
+ const caption=document.createElement('span');caption.className='thumbtitle';
+ caption.append('0'+(i+1)+'　'+name);const small=document.createElement('small');small.textContent=el.dataset.duration;caption.append(small);
+ card.append(mini,caption);
+ card.addEventListener('click',()=>{dlg.close();show(i);stage.focus({preventScroll:true})});grid.append(card);
+});
+function release(e){if(e.detail!==0)e.currentTarget.blur()}
+next.addEventListener('click',e=>{release(e);show((current+1)%pages.length)});
+previous.addEventListener('click',e=>{release(e);show(current-1)});
+menu.addEventListener('click',e=>{release(e);overview()});$('close').addEventListener('click',()=>dlg.close());
+dlg.addEventListener('close',()=>setBar());dlg.addEventListener('click',e=>{if(e.target===dlg){const r=dlg.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)dlg.close()}});
+const nativeFull=!!document.fullscreenEnabled&&!!document.documentElement.requestFullscreen;
+full.hidden=!nativeFull;
+async function toggleFullscreen(){
+ if(!nativeFull)return;
+ try{if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen()}
+ catch{full.hidden=true}
+}
+full.addEventListener('click',e=>{release(e);toggleFullscreen()});
+document.addEventListener('fullscreenchange',()=>{
+ const active=!!document.fullscreenElement;
+ $('fullText').textContent=active?'退出':'全屏';
+ setKey(full,active?'退出全屏 · F':'全屏 · F');setBar(1200);
+});
+document.addEventListener('pointermove',e=>{if(document.fullscreenElement&&e.clientY>innerHeight-96)setBar()},{passive:true});
+bar.addEventListener('pointerleave',()=>setBar(1100));
+stage.addEventListener('click',()=>{if(document.fullscreenElement){if(body.classList.contains('hidebar'))setBar();else body.classList.add('hidebar')}});
+let touch=null;
+stage.addEventListener('touchstart',e=>{touch=e.touches.length===1?[e.touches[0].clientX,e.touches[0].clientY]:null},{passive:true});
+stage.addEventListener('touchend',e=>{
+ if(!touch||dlg.open||e.touches.length)return;
+ const dx=e.changedTouches[0].clientX-touch[0],dy=e.changedTouches[0].clientY-touch[1];touch=null;
+ if(Math.abs(dx)>65&&Math.abs(dx)>Math.abs(dy)*1.7)show(current+(dx<0?1:-1));
+},{passive:true});
+document.addEventListener('keydown',e=>{
+ if(e.ctrlKey||e.metaKey||e.altKey||e.isComposing||e.repeat)return;
+ const k=e.key.toLowerCase();
+ if(/^[1-6]$/.test(k)){e.preventDefault();if(dlg.open)dlg.close();show(Number(k)-1);return}
+ if(k==='o'){e.preventDefault();overview();return}
+ if(dlg.open)return;
+ if(k==='f'){e.preventDefault();toggleFullscreen();return}
+ if(k===' '&&(e.target.closest('button,summary,a')))return;
+ if(k===' '||k==='arrowright'||k==='pagedown'){e.preventDefault();show(current+1)}
+ else if(k==='arrowleft'||k==='pageup'){e.preventDefault();show(current-1)}
+ else if(k==='home'){e.preventDefault();show(0)}
+ else if(k==='end'){e.preventDefault();show(pages.length-1)}
+});
+window.addEventListener('hashchange',()=>show(indexFromHash(),false));
+show(indexFromHash(),false)
+})();
+</script>
+</body></html>
