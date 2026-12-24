@@ -987,6 +987,11 @@ th{font-size:var(--type-tiny);color:var(--mute);font-weight:600;letter-spacing:.
 </section>
 
 </deck-stage>
+<script>
+  if (window.self !== window.top) {
+    document.querySelector('deck-stage').setAttribute('no-rail', '');
+  }
+</script>
 <script src="deck-stage.js"></script>
 <script>
 (function(){

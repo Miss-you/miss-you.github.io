@@ -1,0 +1,26 @@
+{{- $src := printf "/talks/%s/" (.Get "id") -}}
+<div class="post-talk{{ if .Get "portrait" }} post-talk-portrait{{ end }}">
+  <iframe src="{{ $src }}" title="{{ .Page.Title }}" loading="lazy" allowfullscreen></iframe>
+  <div class="post-talk-actions">
+    <a href="{{ $src }}">{{ .Get "label" }}</a>
+    {{- if .Get "fullscreen" }}
+    <button type="button" hidden>全屏播放</button>
+    <script>
+      (() => {
+        const button = document.currentScript.previousElementSibling;
+        const frame = button.closest('.post-talk').querySelector('iframe');
+        if (!document.fullscreenEnabled || !frame.requestFullscreen) return;
+        button.hidden = false;
+        button.addEventListener('click', async () => {
+          try {
+            await frame.requestFullscreen();
+            frame.focus();
+          } catch {
+            location.assign(frame.src);
+          }
+        });
+      })();
+    </script>
+    {{- end }}
+  </div>
+</div>
