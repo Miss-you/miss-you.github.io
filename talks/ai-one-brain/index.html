@@ -484,7 +484,7 @@ dialog::backdrop{background:#151b25ad}
 </svg></div>
 <div class="phone">
 <div class="topic">我的 AI Coding 试验</div><h1><span>AI 可以并发，</span><span>但我只有一个脑子</span></h1>
-<svg class="figure" viewBox="687 99 725 610" aria-hidden="true">
+<svg class="figure" viewBox="687 94 725 615" aria-hidden="true">
 <use href="#scene-intro"></use>
 </svg></div>
 </section>
@@ -1317,6 +1317,10 @@ dialog::backdrop{background:#151b25ad}
 (() => {
   const $ = id => document.getElementById(id);
   const screen = $('screen'), dlg = $('catalogue'), body = document.body;
+  // Let vertical swipes continue scrolling the article at the edge of a slide.
+  if (window.self !== window.top) {
+    body.style.overscrollBehavior = screen.style.overscrollBehavior = 'auto';
+  }
   const pages = [...screen.querySelectorAll('section.page')];
   const start = new URLSearchParams(location.hash.slice(1));
   const pad = n => String(n).padStart(2,'0');
