@@ -15,17 +15,21 @@ draft: false
 ```text
 整理当前未推送分支的 commit 历史，不要合入主干，也不要推送：
 1. 先确认工作区干净、提交都没推送过；分支里有合并提交就停下问我。
-2. 建备份分支，记下整理前的 HEAD 和 git merge-base <主干> HEAD 得到的分叉点。
+2. 建备份分支，记下整理前的 HEAD 和 git merge-base <最新的远端主干，如 origin/main> HEAD 得到的分叉点。
 3. 给出「原 N 条 → 新 M 条」方案，按能否单独回滚切分，条数不设目标。等我确认再动手。
 4. 同功能多文件放一条，不同功能分开，重构与行为变更分开，测试跟实现走。
-5. 只改消息的生成代码单列；新增接口可连薄转发层放一条，不写临时空实现。
+5. 只改协议消息定义时，生成代码单列；新增接口可连薄转发层放一条，不写临时空实现。
 6. 去掉标题里的过程标签（比如 [Task]），说明里写清改动原因。
 7. 用 git rebase -i <分叉点> 整理。你操作不了编辑器时，先写好 todo 文件，
    再运行 GIT_SEQUENCE_EDITOR='cp <todo 的绝对路径>' git rebase -i <分叉点>。
-   拆分和改说明都用 edit，停下后用 git commit --amend -m 或分批提交，再 git rebase --continue。
+   合并用 fixup，不用 squash，免得弹出编辑器。改说明用 edit，停下后 git commit --amend -m。
+   拆分也用 edit，停下后先 git reset HEAD^，再分批 add 和 commit。
+   每次停下处理完都要 git rebase --continue。
 8. git diff <整理前的 HEAD> HEAD 必须为空。
 9. 运行 git rebase <分叉点> --exec '<编译> && <单测>'，分叉点用第 2 步记下的那个，
-   不要换成已经前进的主干。某条失败就修好它，git rebase --continue 走完整个 rebase，再重做第 8、9 步。
+   不要换成已经前进的主干。
+   某条失败就修好，git add 后 git commit --amend --no-edit，再 git rebase --continue。
+   走完整个 rebase 后重做第 8、9 步。
 10. 发对照表和检查结果，停下等我确认。
 ```
 
