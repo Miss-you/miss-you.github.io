@@ -6,9 +6,15 @@ import {
   SLOT_MINUTES,
   DAY_START_MINUTE,
   DAY_END_MINUTE,
+  SLOTS_PER_DAY,
+  TIME_PRESETS,
+  MAX_COMPARE_TIMEZONES,
   isValidTimeZone,
+  getTimeZoneShortCode,
+  formatAxisComparison,
   localToUtcSlot,
   utcSlotToLocal,
+  buildSlotsForMinuteRange,
   mergeSlotsToRanges,
   expandRangesToSlots,
   encodeHash,
@@ -26,8 +32,19 @@ test('DEFAULT_TIMEZONES lists Beijing, Los Angeles, and New York first', () => {
     ['Asia/Shanghai', 'America/Los_Angeles', 'America/New_York']
   );
   assert.equal(SLOT_MINUTES, 30);
-  assert.equal(DAY_START_MINUTE, 8 * 60);
-  assert.equal(DAY_END_MINUTE, 22 * 60);
+  assert.equal(DAY_START_MINUTE, 0);
+  assert.equal(DAY_END_MINUTE, 24 * 60);
+  assert.equal(SLOTS_PER_DAY, 48);
+  assert.equal(TIME_PRESETS.length, 5);
+});
+
+test('buildSlotsForMinuteRange expands across multiple dates cleanly', () => {
+  const slots = buildSlotsForMinuteRange(['2027-01-01', '2027-01-02'], 9 * 60, 11 * 60, 'Asia/Shanghai');
+  // 2 hours = 4 half-hour slots per day * 2 days = 8 slots
+  assert.equal(slots.length, 8);
+  assert.deepEqual(mergeSlotsToRanges(slots).length, 2);
+  // Inverted range produces empty list
+  assert.deepEqual(buildSlotsForMinuteRange(['2027-01-01'], 12 * 60, 10 * 60, 'Asia/Shanghai'), []);
 });
 
 test('localToUtcSlot and utcSlotToLocal convert across year boundary accurately', () => {
@@ -124,7 +141,7 @@ test('groupRangesByLocalDate splits ranges across midnight and detects out-of-wi
   assert.equal(grouped.days[1].dateStr, '2027-01-02');
   assert.equal(grouped.days[1].ranges[0].startMinute, 0);
   assert.equal(grouped.days[1].ranges[0].endMinute, 60);
-  assert.equal(grouped.hasOffWindow, true);
+  assert.equal(grouped.hasOffWindow, false);
 });
 
 test('formatUtcSlotRange and formatMatchSummary show both timezones', () => {
@@ -138,6 +155,27 @@ test('formatUtcSlotRange and formatMatchSummary show both timezones', () => {
   assert.ok(summary.includes('2026-12-31 18:00–19:00'));
   assert.ok(summary.includes('北京'));
   assert.ok(summary.includes('洛杉矶'));
+});
+
+test('formatAxisComparison reports day offset and night hours accurately', () => {
+  assert.equal(MAX_COMPARE_TIMEZONES, 3);
+  assert.equal(getTimeZoneShortCode('Asia/Shanghai'), 'BJ');
+  assert.equal(getTimeZoneShortCode('America/Los_Angeles'), 'LA');
+  assert.equal(getTimeZoneShortCode('America/New_York'), 'NY');
+
+  // 2027-01-01 09:00 BJ = 2026-12-31 17:00 LA (-1 day, awake)
+  const slotMorning = localToUtcSlot('2027-01-01', 9 * 60, 'Asia/Shanghai');
+  const laMorning = formatAxisComparison(slotMorning, '2027-01-01', 'America/Los_Angeles');
+  assert.equal(laMorning.timeStr, '17:00');
+  assert.equal(laMorning.dayDiff, -1);
+  assert.equal(laMorning.isNight, false);
+
+  // 2027-01-01 20:00 BJ = 2027-01-01 04:00 LA (same day, night sleeping hour)
+  const slotEvening = localToUtcSlot('2027-01-01', 20 * 60, 'Asia/Shanghai');
+  const laNight = formatAxisComparison(slotEvening, '2027-01-01', 'America/Los_Angeles');
+  assert.equal(laNight.timeStr, '04:00');
+  assert.equal(laNight.dayDiff, 0);
+  assert.equal(laNight.isNight, true);
 });
 
 test('getCalendarGrid produces Monday-first 2027-01 calendar', () => {

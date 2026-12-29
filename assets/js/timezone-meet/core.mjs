@@ -1,33 +1,47 @@
 export const SLOT_MINUTES = 30;
 export const SLOT_MS = SLOT_MINUTES * 60 * 1000;
-export const DAY_START_MINUTE = 8 * 60;
-export const DAY_END_MINUTE = 22 * 60;
+export const DAY_START_MINUTE = 0;
+export const DAY_END_MINUTE = 24 * 60;
 export const SLOTS_PER_DAY = (DAY_END_MINUTE - DAY_START_MINUTE) / SLOT_MINUTES;
 
+export const TIME_PRESETS = [
+  { id: 'morning', label: '上午', startMinute: 8 * 60, endMinute: 12 * 60 },
+  { id: 'afternoon', label: '下午', startMinute: 13 * 60, endMinute: 18 * 60 },
+  { id: 'evening', label: '晚上', startMinute: 19 * 60, endMinute: 23 * 60 },
+  { id: 'daytime', label: '白天', startMinute: 8 * 60, endMinute: 22 * 60 },
+  { id: 'allday', label: '全天', startMinute: 0, endMinute: 24 * 60 },
+];
+
 export const DEFAULT_TIMEZONES = [
-  { id: 'Asia/Shanghai', label: '北京', short: 'CST / UTC+8' },
-  { id: 'America/Los_Angeles', label: '洛杉矶', short: 'PT' },
-  { id: 'America/New_York', label: '纽约', short: 'ET' },
+  { id: 'Asia/Shanghai', label: '北京', short: 'CST / UTC+8', code: 'BJ' },
+  { id: 'America/Los_Angeles', label: '洛杉矶', short: 'PT', code: 'LA' },
+  { id: 'America/New_York', label: '纽约', short: 'ET', code: 'NY' },
 ];
 
 export const EXTRA_TIMEZONES = [
-  { id: 'Asia/Tokyo', label: '东京' },
-  { id: 'Asia/Singapore', label: '新加坡' },
-  { id: 'Asia/Hong_Kong', label: '香港' },
-  { id: 'Asia/Taipei', label: '台北' },
-  { id: 'Asia/Seoul', label: '首尔' },
-  { id: 'Europe/London', label: '伦敦' },
-  { id: 'Europe/Paris', label: '巴黎' },
-  { id: 'Europe/Berlin', label: '柏林' },
-  { id: 'America/Chicago', label: '芝加哥' },
-  { id: 'America/Toronto', label: '多伦多' },
-  { id: 'America/Vancouver', label: '温哥华' },
-  { id: 'Australia/Sydney', label: '悉尼' },
-  { id: 'UTC', label: 'UTC' },
+  { id: 'Asia/Tokyo', label: '东京', code: 'TYO' },
+  { id: 'Asia/Singapore', label: '新加坡', code: 'SG' },
+  { id: 'Asia/Hong_Kong', label: '香港', code: 'HK' },
+  { id: 'Asia/Taipei', label: '台北', code: 'TPE' },
+  { id: 'Asia/Seoul', label: '首尔', code: 'SEL' },
+  { id: 'Europe/London', label: '伦敦', code: 'LON' },
+  { id: 'Europe/Paris', label: '巴黎', code: 'PAR' },
+  { id: 'Europe/Berlin', label: '柏林', code: 'BER' },
+  { id: 'America/Chicago', label: '芝加哥', code: 'CHI' },
+  { id: 'America/Toronto', label: '多伦多', code: 'TOR' },
+  { id: 'America/Vancouver', label: '温哥华', code: 'VAN' },
+  { id: 'Australia/Sydney', label: '悉尼', code: 'SYD' },
+  { id: 'UTC', label: 'UTC', code: 'UTC' },
 ];
+
+export const MAX_COMPARE_TIMEZONES = 3;
 
 const ALL_KNOWN_TZ_LABELS = new Map(
   [...DEFAULT_TIMEZONES, ...EXTRA_TIMEZONES].map((z) => [z.id, z.label])
+);
+
+const ALL_KNOWN_TZ_CODES = new Map(
+  [...DEFAULT_TIMEZONES, ...EXTRA_TIMEZONES].map((z) => [z.id, z.code])
 );
 
 const formatterCache = new Map();
@@ -61,6 +75,36 @@ export function isValidTimeZone(tz) {
 
 export function getTimeZoneLabel(tz) {
   return ALL_KNOWN_TZ_LABELS.get(tz) || tz;
+}
+
+export function getTimeZoneShortCode(tz) {
+  const known = ALL_KNOWN_TZ_CODES.get(tz);
+  if (known) return known;
+  const parts = String(tz).split('/');
+  const city = parts[parts.length - 1].replace(/_/g, ' ');
+  return city.slice(0, 3).toUpperCase();
+}
+
+function dateDiffDays(aStr, bStr) {
+  const a = parseDateStr(aStr);
+  const b = parseDateStr(bStr);
+  const diffMs = Date.UTC(b.year, b.month - 1, b.day) - Date.UTC(a.year, a.month - 1, a.day);
+  return Math.round(diffMs / (24 * 60 * 60 * 1000));
+}
+
+/**
+ * Format a UTC slot in `compareTz` relative to `refDateStr` (the primary timezone's date).
+ * Returns `{ timeStr, dayDiff, isNight }` for compact multi-timezone axis labels.
+ */
+export function formatAxisComparison(utcSlot, refDateStr, compareTz) {
+  const local = utcSlotToLocal(utcSlot, compareTz);
+  const dayDiff = dateDiffDays(refDateStr, local.dateStr);
+  const hour = Math.floor(local.minuteOfDay / 60);
+  return {
+    timeStr: formatMinuteOfDay(local.minuteOfDay),
+    dayDiff,
+    isNight: hour >= 0 && hour < 7,
+  };
 }
 
 export function getTimeZoneOffsetText(tz, refMs = Date.now()) {
@@ -135,6 +179,26 @@ export function localToUtcSlot(dateStr, minuteOfDay, timeZone) {
 
 export function utcSlotToLocal(utcSlot, timeZone) {
   return getDatePartsInTz(utcSlot * SLOT_MS, timeZone);
+}
+
+/**
+ * Expand a local [startMinute, endMinute) interval across one or more dates
+ * into integer UTC 30-minute slot indices.
+ */
+export function buildSlotsForMinuteRange(dateStrs, startMinute, endMinute, timeZone) {
+  if (!Array.isArray(dateStrs) || dateStrs.length === 0) return [];
+  if (!Number.isFinite(startMinute) || !Number.isFinite(endMinute) || endMinute <= startMinute) {
+    return [];
+  }
+  const start = Math.max(DAY_START_MINUTE, startMinute);
+  const end = Math.min(DAY_END_MINUTE, endMinute);
+  const out = [];
+  for (const dateStr of dateStrs) {
+    for (let m = start; m < end; m += SLOT_MINUTES) {
+      out.push(localToUtcSlot(dateStr, m, timeZone));
+    }
+  }
+  return Array.from(new Set(out)).sort((a, b) => a - b);
 }
 
 export function mergeSlotsToRanges(slots) {

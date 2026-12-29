@@ -32,7 +32,7 @@
         <button type="button" class="tzm-link-btn" id="btn-new-invite" hidden>新建我的邀约</button>
       </div>
       <h1>跨时区约时间</h1>
-      <p class="tzm-lead" id="hero-lead">选择你的时区和方便的时间段（早上 8 点到晚上 10 点，30 分钟一格），生成链接发给朋友。对方打开后选自己的时区和时间，就能找出双方都合适的时间。</p>
+      <p class="tzm-lead" id="hero-lead">选择你的时区和方便的时间段（00:00–24:00，30 分钟一格），生成链接发给朋友。对方打开后选自己的时区并确认方便时段，就能快速算出交集。</p>
       <div class="tzm-banner" id="mode-banner" hidden></div>
     </header>
 
@@ -45,12 +45,30 @@
         </div>
       </div>
 
-      <div class="tzm-tz-row">
-        <div class="tzm-tz-pills" id="tz-pills" role="radiogroup" aria-label="常用时区"></div>
-        <label class="tzm-select-wrap">
-          <span class="sr-only">其他时区</span>
-          <select id="tz-select" aria-label="其他时区"></select>
-        </label>
+      <div class="tzm-tz-block">
+        <div class="tzm-tz-label-row">
+          <span class="tzm-tz-sublabel">主时区（单选 · 决定日历与时间刻度）</span>
+        </div>
+        <div class="tzm-tz-row">
+          <div class="tzm-tz-pills" id="tz-pills" role="radiogroup" aria-label="常用主时区"></div>
+          <label class="tzm-select-wrap">
+            <span class="sr-only">其他主时区</span>
+            <select id="tz-select" aria-label="其他主时区"></select>
+          </label>
+        </div>
+      </div>
+
+      <div class="tzm-compare-block">
+        <div class="tzm-tz-label-row">
+          <span class="tzm-tz-sublabel">同时对照的时区（最多 3 个 · 联动左侧时间轴与汇总）</span>
+        </div>
+        <div class="tzm-compare-row">
+          <div class="tzm-compare-chips" id="compare-chips"></div>
+          <label class="tzm-select-wrap">
+            <span class="sr-only">添加对照时区</span>
+            <select id="compare-add-select" aria-label="添加对照时区"></select>
+          </label>
+        </div>
       </div>
     </section>
 
@@ -76,7 +94,6 @@
       </div>
 
       <div class="tzm-selected-dates" id="selected-dates"></div>
-      <div class="tzm-off-window" id="off-window-note" hidden></div>
     </section>
 
     <section class="tzm-card" aria-labelledby="step-slot-title">
@@ -84,14 +101,36 @@
         <div class="tzm-section-title-group">
           <span class="tzm-step-num">3</span>
           <div>
-            <h2 id="step-slot-title">勾选方便的时间（08:00–22:00）</h2>
-            <p class="tzm-hint" id="slot-hint">30 分钟一格，支持点击或按住拖动连选。</p>
+            <h2 id="step-slot-title">选择方便的时间（00:00–24:00）</h2>
+            <p class="tzm-hint" id="slot-hint">可用快捷按钮一键批量添加，或在下方网格按住拖动矩形框选（默认定位在 08:00）。</p>
           </div>
         </div>
         <button type="button" class="tzm-ghost-btn" id="btn-clear-slots">清空所选</button>
       </div>
 
-      <div class="tzm-legend" id="slot-legend" aria-label="图例"></div>
+      <div class="tzm-candidates" id="guest-candidates" hidden>
+        <div class="tzm-candidates-head">
+          <strong>对方候选时段（点击直接响应）</strong>
+          <button type="button" class="tzm-ghost-btn" id="btn-accept-all">全选对方时段</button>
+        </div>
+        <div class="tzm-candidates-list" id="guest-candidates-list"></div>
+      </div>
+
+      <div class="tzm-quick-bar" id="quick-add-bar">
+        <div class="tzm-quick-presets" id="preset-buttons" role="group" aria-label="快捷时间段预设"></div>
+        <div class="tzm-quick-custom">
+          <select id="quick-scope" aria-label="应用到哪些日期"></select>
+          <select id="quick-start" aria-label="开始时间"></select>
+          <span class="tzm-quick-sep" aria-hidden="true">至</span>
+          <select id="quick-end" aria-label="结束时间"></select>
+          <button type="button" class="tzm-secondary-btn tzm-quick-add-btn" id="btn-quick-add">添加时段</button>
+        </div>
+      </div>
+
+      <div class="tzm-legend-row">
+        <div class="tzm-legend" id="slot-legend" aria-label="图例"></div>
+        <button type="button" class="tzm-jump-btn" id="btn-scroll-morning">定位到 08:00</button>
+      </div>
 
       <div class="tzm-grid-wrap" id="grid-wrap">
         <p class="tzm-empty" id="grid-empty">请先在上一步选择至少一个日期。</p>
