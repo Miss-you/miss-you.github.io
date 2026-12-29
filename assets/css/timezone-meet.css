@@ -87,6 +87,15 @@ body {
 }
 .skip-link:focus { left: 12px; top: 12px; }
 
+.notice {
+  padding: 12px 14px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--amber-border);
+  background: var(--amber-soft);
+  color: var(--amber-text);
+  font-size: 14px;
+}
+
 .tzm-page {
   width: min(920px, calc(100% - 28px));
   margin: 24px auto 64px;
@@ -199,7 +208,8 @@ input[type="text"] {
 
 button:focus-visible,
 select:focus-visible,
-input:focus-visible {
+input:focus-visible,
+.tzm-cal-export-link:focus-visible {
   outline: 2px solid var(--focus);
   outline-offset: 2px;
 }
@@ -819,12 +829,14 @@ input:focus-visible {
 }
 
 .tzm-grid tr.is-hour-start td,
-.tzm-grid tr.is-hour-start th.tzm-time-label {
+.tzm-grid tr.is-hour-start th.tzm-time-label,
+.tzm-grid tr.is-hour-start th.tzm-compare-cell {
   border-top: 1px solid var(--border-strong);
 }
 
 .tzm-grid tbody tr:first-child td,
-.tzm-grid tbody tr:first-child th.tzm-time-label {
+.tzm-grid tbody tr:first-child th.tzm-time-label,
+.tzm-grid tbody tr:first-child th.tzm-compare-cell {
   border-top: 0;
 }
 
@@ -944,6 +956,41 @@ input:focus-visible {
 .tzm-summary-item--overlap {
   border-color: var(--teal-border);
   background: var(--teal-soft);
+  flex-wrap: wrap;
+}
+
+.tzm-export-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  width: 100%;
+  padding-top: 6px;
+  margin-top: 2px;
+  border-top: 1px dashed var(--teal-border);
+}
+
+.tzm-cal-export-link,
+.tzm-cal-export-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 10px;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--teal-border);
+  background: var(--surface);
+  color: var(--teal);
+  font-size: 12px;
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+  transition: background-color 0.12s ease, border-color 0.12s ease;
+}
+
+.tzm-cal-export-link:hover,
+.tzm-cal-export-btn:hover {
+  border-color: var(--teal);
+  background: var(--subtle);
 }
 
 .tzm-summary-primary {

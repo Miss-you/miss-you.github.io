@@ -367,7 +367,77 @@ export function groupRangesByLocalDate(ranges, timeZone) {
 export function isNonexistentLocalSlot(dateStr, minuteOfDay, timeZone) {
   const slot = localToUtcSlot(dateStr, minuteOfDay, timeZone);
   const back = utcSlotToLocal(slot, timeZone);
-  return back.dateStr !== dateStr || back.minuteOfDay !== minuteOfDay;
+  if (back.dateStr === dateStr && back.minuteOfDay === minuteOfDay) return false;
+  // For :15/:45 offset zones (e.g. Asia/Kathmandu UTC+5:45), localToUtcSlot rounds to the nearest 30-min slot.
+  const { year, month, day } = parseDateStr(dateStr);
+  const targetMs = Date.UTC(year, month - 1, day, Math.floor(minuteOfDay / 60), minuteOfDay % 60);
+  const backMs = Date.UTC(back.year, back.month - 1, back.day, Math.floor(back.minuteOfDay / 60), back.minuteOfDay % 60);
+  const diffMin = Math.abs(backMs - targetMs) / 60000;
+  return diffMin >= SLOT_MINUTES;
+}
+
+export function formatIcsUtcStamp(epochMs) {
+  const iso = new Date(epochMs).toISOString();
+  return iso.replace(/[-:]/g, '').replace(/\.\d{3}Z$/, 'Z');
+}
+
+function escapeIcsText(text) {
+  return String(text)
+    .replace(/\\/g, '\\\\')
+    .replace(/\r?\n/g, '\\n')
+    .replace(/;/g, '\\;')
+    .replace(/,/g, '\\,');
+}
+
+function buildEventDetails([startSlot, endSlot], initiatorTz, guestTz) {
+  const lines = [];
+  if (initiatorTz) {
+    lines.push(`${getTimeZoneLabel(initiatorTz)}：${formatUtcSlotRange([startSlot, endSlot], initiatorTz)}`);
+  }
+  if (guestTz && guestTz !== initiatorTz) {
+    lines.push(`${getTimeZoneLabel(guestTz)}：${formatUtcSlotRange([startSlot, endSlot], guestTz)}`);
+  }
+  lines.push('由 yousali.me/tools/timezone-meet 生成');
+  return lines.join('\n');
+}
+
+export function buildGoogleCalendarUrl(range, { title = '跨时区约定会议', initiatorTz, guestTz } = {}) {
+  const [startSlot, endSlot] = range;
+  const start = formatIcsUtcStamp(startSlot * SLOT_MS);
+  const end = formatIcsUtcStamp(endSlot * SLOT_MS);
+  const details = buildEventDetails(range, initiatorTz, guestTz);
+  const params = new URLSearchParams({
+    action: 'TEMPLATE',
+    text: title,
+    dates: `${start}/${end}`,
+    details,
+  });
+  return `https://calendar.google.com/calendar/render?${params.toString()}`;
+}
+
+export function buildIcsContent(range, { title = '跨时区约定会议', initiatorTz, guestTz, nowMs = Date.now() } = {}) {
+  const [startSlot, endSlot] = range;
+  const start = formatIcsUtcStamp(startSlot * SLOT_MS);
+  const end = formatIcsUtcStamp(endSlot * SLOT_MS);
+  const stamp = formatIcsUtcStamp(nowMs);
+  const uid = `tzm-${startSlot}-${endSlot}@yousali.me`;
+  const details = buildEventDetails(range, initiatorTz, guestTz);
+  return [
+    'BEGIN:VCALENDAR',
+    'VERSION:2.0',
+    'PRODID:-//Yousa Driven Development//Timezone Meet//ZH',
+    'CALSCALE:GREGORIAN',
+    'BEGIN:VEVENT',
+    `UID:${uid}`,
+    `DTSTAMP:${stamp}`,
+    `DTSTART:${start}`,
+    `DTEND:${end}`,
+    `SUMMARY:${escapeIcsText(title)}`,
+    `DESCRIPTION:${escapeIcsText(details)}`,
+    'END:VEVENT',
+    'END:VCALENDAR',
+    '',
+  ].join('\r\n');
 }
 
 export function formatUtcSlotRange([startSlot, endSlot], timeZone) {
