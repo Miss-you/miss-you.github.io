@@ -162,10 +162,13 @@ test('buildGoogleCalendarUrl and buildIcsContent encode exact UTC instants', () 
     nowMs: Date.UTC(2026, 11, 29, 4, 0, 0),
   });
   assert.ok(ics.includes('BEGIN:VCALENDAR\r\n'));
+  assert.ok(ics.includes(`UID:tzm-${start}-${start + 2}@yousali.me\r\n`));
   assert.ok(ics.includes('DTSTART:20270101T010000Z\r\n'));
   assert.ok(ics.includes('DTEND:20270101T020000Z\r\n'));
   assert.ok(ics.includes('DTSTAMP:20261229T040000Z\r\n'));
   assert.ok(ics.includes('SUMMARY:跨时区讨论\r\n'));
+  assert.ok(ics.includes('DESCRIPTION:'));
+  assert.ok(ics.includes('yousali.me/tools/timezone-meet'));
   assert.ok(ics.includes('END:VCALENDAR\r\n'));
 });
 

@@ -390,13 +390,14 @@ function escapeIcsText(text) {
 }
 
 function buildEventDetails([startSlot, endSlot], initiatorTz, guestTz) {
-  const lines = [
-    `${getTimeZoneLabel(initiatorTz)}：${formatUtcSlotRange([startSlot, endSlot], initiatorTz)}`,
-  ];
+  const lines = [];
+  if (initiatorTz) {
+    lines.push(`${getTimeZoneLabel(initiatorTz)}：${formatUtcSlotRange([startSlot, endSlot], initiatorTz)}`);
+  }
   if (guestTz && guestTz !== initiatorTz) {
     lines.push(`${getTimeZoneLabel(guestTz)}：${formatUtcSlotRange([startSlot, endSlot], guestTz)}`);
   }
-  lines.push('由 yousali.com/tools/timezone-meet 生成');
+  lines.push('由 yousali.me/tools/timezone-meet 生成');
   return lines.join('\n');
 }
 
@@ -419,7 +420,7 @@ export function buildIcsContent(range, { title = '跨时区约定会议', initia
   const start = formatIcsUtcStamp(startSlot * SLOT_MS);
   const end = formatIcsUtcStamp(endSlot * SLOT_MS);
   const stamp = formatIcsUtcStamp(nowMs);
-  const uid = `tzm-${startSlot}-${endSlot}@yousali.com`;
+  const uid = `tzm-${startSlot}-${endSlot}@yousali.me`;
   const details = buildEventDetails(range, initiatorTz, guestTz);
   return [
     'BEGIN:VCALENDAR',

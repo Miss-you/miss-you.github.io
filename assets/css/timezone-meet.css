@@ -208,7 +208,8 @@ input[type="text"] {
 
 button:focus-visible,
 select:focus-visible,
-input:focus-visible {
+input:focus-visible,
+.tzm-cal-export-link:focus-visible {
   outline: 2px solid var(--focus);
   outline-offset: 2px;
 }
@@ -834,7 +835,8 @@ input:focus-visible {
 }
 
 .tzm-grid tbody tr:first-child td,
-.tzm-grid tbody tr:first-child th.tzm-time-label {
+.tzm-grid tbody tr:first-child th.tzm-time-label,
+.tzm-grid tbody tr:first-child th.tzm-compare-cell {
   border-top: 0;
 }
 
@@ -1072,16 +1074,7 @@ input:focus-visible {
 }
 
 @media (max-width: 640px) {
-  .notice {
-  padding: 12px 14px;
-  border-radius: var(--radius-md);
-  border: 1px solid var(--amber-border);
-  background: var(--amber-soft);
-  color: var(--amber-text);
-  font-size: 14px;
-}
-
-.tzm-page {
+  .tzm-page {
     width: calc(100% - 20px);
     margin: 16px auto 48px;
     gap: 14px;

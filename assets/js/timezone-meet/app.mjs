@@ -1030,6 +1030,8 @@ function renderResults() {
       const exportRow = document.createElement('div');
       exportRow.className = 'tzm-export-actions';
 
+      const rangeLabel = formatUtcSlotRange(r, state.guestTz);
+
       const gcalLink = document.createElement('a');
       gcalLink.className = 'tzm-cal-export-link';
       gcalLink.href = buildGoogleCalendarUrl(r, {
@@ -1039,11 +1041,13 @@ function renderResults() {
       });
       gcalLink.target = '_blank';
       gcalLink.rel = 'noopener noreferrer';
+      gcalLink.setAttribute('aria-label', `将 ${rangeLabel} 添加到 Google 日历`);
       gcalLink.textContent = '添加到 Google 日历 ↗';
 
       const icsBtn = document.createElement('button');
       icsBtn.type = 'button';
       icsBtn.className = 'tzm-cal-export-btn';
+      icsBtn.setAttribute('aria-label', `下载 ${rangeLabel} 的 .ics 日历文件`);
       icsBtn.textContent = '下载 .ics';
       icsBtn.addEventListener('click', () => downloadIcsFile(r));
 
