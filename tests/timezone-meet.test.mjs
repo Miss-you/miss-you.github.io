@@ -1,0 +1,151 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+
+import {
+  DEFAULT_TIMEZONES,
+  SLOT_MINUTES,
+  DAY_START_MINUTE,
+  DAY_END_MINUTE,
+  isValidTimeZone,
+  localToUtcSlot,
+  utcSlotToLocal,
+  mergeSlotsToRanges,
+  expandRangesToSlots,
+  encodeHash,
+  decodeHash,
+  computeOverlap,
+  groupRangesByLocalDate,
+  formatUtcSlotRange,
+  formatMatchSummary,
+  getCalendarGrid,
+} from '../assets/js/timezone-meet/core.mjs';
+
+test('DEFAULT_TIMEZONES lists Beijing, Los Angeles, and New York first', () => {
+  assert.deepEqual(
+    DEFAULT_TIMEZONES.map((z) => z.id),
+    ['Asia/Shanghai', 'America/Los_Angeles', 'America/New_York']
+  );
+  assert.equal(SLOT_MINUTES, 30);
+  assert.equal(DAY_START_MINUTE, 8 * 60);
+  assert.equal(DAY_END_MINUTE, 22 * 60);
+});
+
+test('localToUtcSlot and utcSlotToLocal convert across year boundary accurately', () => {
+  // 2027-01-01 09:00 Asia/Shanghai (UTC+8) = 2026-12-31 17:00 America/Los_Angeles (PST UTC-8)
+  const slot = localToUtcSlot('2027-01-01', 9 * 60, 'Asia/Shanghai');
+  const bj = utcSlotToLocal(slot, 'Asia/Shanghai');
+  const la = utcSlotToLocal(slot, 'America/Los_Angeles');
+  const ny = utcSlotToLocal(slot, 'America/New_York');
+
+  assert.equal(bj.dateStr, '2027-01-01');
+  assert.equal(bj.minuteOfDay, 9 * 60);
+
+  assert.equal(la.dateStr, '2026-12-31');
+  assert.equal(la.minuteOfDay, 17 * 60);
+
+  assert.equal(ny.dateStr, '2026-12-31');
+  assert.equal(ny.minuteOfDay, 20 * 60);
+});
+
+test('handles summer DST offsets for Los Angeles and New York', () => {
+  // 2027-07-01 21:00 Asia/Shanghai (UTC+8) = 2027-07-01 06:00 PDT (UTC-7) = 2027-07-01 09:00 EDT (UTC-4)
+  const slot = localToUtcSlot('2027-07-01', 21 * 60, 'Asia/Shanghai');
+  const la = utcSlotToLocal(slot, 'America/Los_Angeles');
+  const ny = utcSlotToLocal(slot, 'America/New_York');
+
+  assert.equal(la.dateStr, '2027-07-01');
+  assert.equal(la.minuteOfDay, 6 * 60);
+
+  assert.equal(ny.dateStr, '2027-07-01');
+  assert.equal(ny.minuteOfDay, 9 * 60);
+});
+
+test('handles 30-minute boundary round-trip', () => {
+  const slot = localToUtcSlot('2027-01-02', 21 * 60 + 30, 'Asia/Shanghai');
+  const bj = utcSlotToLocal(slot, 'Asia/Shanghai');
+  assert.equal(bj.dateStr, '2027-01-02');
+  assert.equal(bj.minuteOfDay, 21 * 60 + 30);
+});
+
+test('mergeSlotsToRanges merges consecutive slots and deduplicates', () => {
+  const ranges = mergeSlotsToRanges([105, 100, 101, 102, 100, 110, 111]);
+  assert.deepEqual(ranges, [
+    [100, 103],
+    [105, 106],
+    [110, 112],
+  ]);
+  assert.deepEqual(expandRangesToSlots(ranges), [100, 101, 102, 105, 110, 111]);
+});
+
+test('encodeHash and decodeHash round-trip initiator and guest payloads', () => {
+  const slot1 = localToUtcSlot('2027-01-01', 9 * 60, 'Asia/Shanghai');
+  const slot2 = localToUtcSlot('2027-01-01', 9 * 60 + 30, 'Asia/Shanghai');
+  const slot3 = localToUtcSlot('2027-01-02', 20 * 60, 'Asia/Shanghai');
+  const hash = encodeHash({
+    initiatorTz: 'Asia/Shanghai',
+    initiatorSlots: [slot1, slot2, slot3],
+    guestTz: 'America/Los_Angeles',
+    guestSlots: [slot2],
+  });
+
+  assert.ok(hash.startsWith('#data=v1.'));
+  const decoded = decodeHash(hash);
+  assert.equal(decoded.initiatorTz, 'Asia/Shanghai');
+  assert.deepEqual(decoded.initiatorSlots, [slot1, slot2, slot3]);
+  assert.equal(decoded.guestTz, 'America/Los_Angeles');
+  assert.deepEqual(decoded.guestSlots, [slot2]);
+});
+
+test('decodeHash handles invalid or empty hashes gracefully', () => {
+  assert.equal(decodeHash(''), null);
+  assert.equal(decodeHash('#data=garbage'), null);
+  assert.equal(decodeHash('#data=v1.Invalid_TZ.1-2'), null);
+  assert.equal(isValidTimeZone('Asia/Shanghai'), true);
+  assert.equal(isValidTimeZone('Mars/Olympus'), false);
+});
+
+test('computeOverlap returns sorted intersection slots and merged ranges', () => {
+  const res = computeOverlap([10, 11, 12, 20, 21], [11, 12, 13, 21]);
+  assert.deepEqual(res.slots, [11, 12, 21]);
+  assert.deepEqual(res.ranges, [
+    [11, 13],
+    [21, 22],
+  ]);
+});
+
+test('groupRangesByLocalDate splits ranges across midnight and detects out-of-window slots', () => {
+  // 2027-01-01 23:00 to 2027-01-02 01:00 in Asia/Shanghai (4 half-hour slots)
+  const start = localToUtcSlot('2027-01-01', 23 * 60, 'Asia/Shanghai');
+  const grouped = groupRangesByLocalDate([[start, start + 4]], 'Asia/Shanghai');
+  assert.equal(grouped.days.length, 2);
+  assert.equal(grouped.days[0].dateStr, '2027-01-01');
+  assert.equal(grouped.days[0].ranges[0].startMinute, 23 * 60);
+  assert.equal(grouped.days[0].ranges[0].endMinute, 24 * 60);
+  assert.equal(grouped.days[1].dateStr, '2027-01-02');
+  assert.equal(grouped.days[1].ranges[0].startMinute, 0);
+  assert.equal(grouped.days[1].ranges[0].endMinute, 60);
+  assert.equal(grouped.hasOffWindow, true);
+});
+
+test('formatUtcSlotRange and formatMatchSummary show both timezones', () => {
+  const start = localToUtcSlot('2027-01-01', 10 * 60, 'Asia/Shanghai');
+  const range = [start, start + 2]; // 10:00–11:00 BJ = 2026-12-31 18:00–19:00 LA
+  const text = formatUtcSlotRange(range, 'Asia/Shanghai');
+  assert.equal(text, '2027-01-01 10:00–11:00');
+
+  const summary = formatMatchSummary([range], 'Asia/Shanghai', 'America/Los_Angeles');
+  assert.ok(summary.includes('2027-01-01 10:00–11:00'));
+  assert.ok(summary.includes('2026-12-31 18:00–19:00'));
+  assert.ok(summary.includes('北京'));
+  assert.ok(summary.includes('洛杉矶'));
+});
+
+test('getCalendarGrid produces Monday-first 2027-01 calendar', () => {
+  // 2027-01-01 is a Friday (index 4 in Mon-first week)
+  const grid = getCalendarGrid(2027, 1);
+  assert.equal(grid.length, 35);
+  assert.equal(grid[0], null);
+  assert.equal(grid[3], null);
+  assert.equal(grid[4], '2027-01-01');
+  assert.equal(grid[34], '2027-01-31');
+});

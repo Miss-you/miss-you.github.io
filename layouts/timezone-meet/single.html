@@ -1,0 +1,134 @@
+{{- $css := resources.Get "css/timezone-meet.css" | resources.Minify | fingerprint "sha384" -}}
+{{- $script := resources.Get "js/timezone-meet/app.mjs" | js.Build (dict "targetPath" "assets/js/timezone-meet.js" "target" "es2020" "format" "esm" "minify" true) | fingerprint "sha384" -}}
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'; media-src 'none'">
+  <meta name="referrer" content="no-referrer">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="{{ .Description }}">
+  <title>{{ .Title }} | {{ site.Title }}</title>
+  <link rel="canonical" href="{{ .Permalink }}">
+  {{- if hugo.IsProduction | or (eq site.Params.env "production") }}
+  {{- partial "templates/opengraph.html" . }}
+  {{- partial "templates/twitter_cards.html" . }}
+  {{- end }}
+  <link rel="stylesheet" href="{{ $css.RelPermalink }}" integrity="{{ $css.Data.Integrity }}" crossorigin="anonymous">
+  {{ partial "site-header-assets.html" (dict "page" . "isolated" true) }}
+  <script type="module" src="{{ $script.RelPermalink }}" integrity="{{ $script.Data.Integrity }}" crossorigin="anonymous"></script>
+</head>
+<body>
+  <a class="skip-link" href="#workspace">{{ .Title }}</a>
+  {{ partial "site-header.html" (dict "page" . "isolated" true) }}
+  <main id="workspace" class="tzm-page">
+    <noscript>
+      <p class="notice">此工具需要启用 JavaScript 才能在浏览器本地换算时区与生成分享链接。</p>
+    </noscript>
+
+    <header class="tzm-hero">
+      <div class="tzm-hero-top">
+        <p class="tzm-eyebrow">TIMEZONE MEET · 纯前端跨时区约时间</p>
+        <button type="button" class="tzm-link-btn" id="btn-new-invite" hidden>新建我的邀约</button>
+      </div>
+      <h1>跨时区约时间</h1>
+      <p class="tzm-lead" id="hero-lead">选择你的时区和方便的时间段（早上 8 点到晚上 10 点，30 分钟一格），生成链接发给朋友。对方打开后选自己的时区和时间，就能找出双方都合适的时间。</p>
+      <div class="tzm-banner" id="mode-banner" hidden></div>
+    </header>
+
+    <section class="tzm-card" aria-labelledby="step-tz-title">
+      <div class="tzm-section-head">
+        <span class="tzm-step-num">1</span>
+        <div>
+          <h2 id="step-tz-title">选择你的时区</h2>
+          <p class="tzm-hint" id="tz-current-hint"></p>
+        </div>
+      </div>
+
+      <div class="tzm-tz-row">
+        <div class="tzm-tz-pills" id="tz-pills" role="radiogroup" aria-label="常用时区"></div>
+        <label class="tzm-select-wrap">
+          <span class="sr-only">其他时区</span>
+          <select id="tz-select" aria-label="其他时区"></select>
+        </label>
+      </div>
+    </section>
+
+    <section class="tzm-card" aria-labelledby="step-date-title">
+      <div class="tzm-section-head">
+        <span class="tzm-step-num">2</span>
+        <div>
+          <h2 id="step-date-title">选择日期</h2>
+          <p class="tzm-hint" id="date-hint">点击月历可多选日期，例如连续选三天。</p>
+        </div>
+      </div>
+
+      <div id="calendar-wrap">
+        <div class="tzm-cal-bar">
+          <button type="button" class="tzm-icon-btn" id="btn-prev-month" aria-label="上一个月">‹</button>
+          <strong id="cal-month-label" class="tzm-cal-month"></strong>
+          <button type="button" class="tzm-icon-btn" id="btn-next-month" aria-label="下一个月">›</button>
+        </div>
+        <div class="tzm-cal-weekdays" aria-hidden="true">
+          <span>一</span><span>二</span><span>三</span><span>四</span><span>五</span><span>六</span><span>日</span>
+        </div>
+        <div class="tzm-cal-grid" id="cal-grid" role="group" aria-label="选择日期"></div>
+      </div>
+
+      <div class="tzm-selected-dates" id="selected-dates"></div>
+      <div class="tzm-off-window" id="off-window-note" hidden></div>
+    </section>
+
+    <section class="tzm-card" aria-labelledby="step-slot-title">
+      <div class="tzm-section-head tzm-section-head--split">
+        <div class="tzm-section-title-group">
+          <span class="tzm-step-num">3</span>
+          <div>
+            <h2 id="step-slot-title">勾选方便的时间（08:00–22:00）</h2>
+            <p class="tzm-hint" id="slot-hint">30 分钟一格，支持点击或按住拖动连选。</p>
+          </div>
+        </div>
+        <button type="button" class="tzm-ghost-btn" id="btn-clear-slots">清空所选</button>
+      </div>
+
+      <div class="tzm-legend" id="slot-legend" aria-label="图例"></div>
+
+      <div class="tzm-grid-wrap" id="grid-wrap">
+        <p class="tzm-empty" id="grid-empty">请先在上一步选择至少一个日期。</p>
+        <div class="tzm-grid-scroll" id="grid-scroll" hidden>
+          <table class="tzm-grid" id="slot-table"></table>
+        </div>
+      </div>
+    </section>
+
+    <section class="tzm-card tzm-card--result" aria-labelledby="step-result-title" id="result-card">
+      <div class="tzm-section-head">
+        <span class="tzm-step-num">4</span>
+        <div>
+          <h2 id="step-result-title">生成分享链接</h2>
+          <p class="tzm-hint" id="result-hint">把链接发给朋友，对方选好时间后会自动匹配双方重叠时段。</p>
+        </div>
+      </div>
+
+      <div id="initiator-result">
+        <div class="tzm-summary-list" id="initiator-summary"></div>
+        <div class="tzm-share-box">
+          <input type="text" id="share-url-input" readonly aria-label="分享链接" placeholder="选择至少一个时间段后自动生成链接">
+          <button type="button" class="tzm-primary-btn" id="btn-copy-share" disabled>复制分享链接</button>
+        </div>
+      </div>
+
+      <div id="guest-result" hidden>
+        <div class="tzm-summary-list" id="match-summary"></div>
+        <div class="tzm-action-row">
+          <button type="button" class="tzm-primary-btn" id="btn-copy-summary" disabled>复制匹配摘要</button>
+          <button type="button" class="tzm-secondary-btn" id="btn-copy-reply" disabled>复制确认链接发回对方</button>
+        </div>
+      </div>
+
+      <p class="tzm-feedback" id="copy-feedback" role="status" aria-live="polite"></p>
+      <p class="tzm-privacy">所有时间信息保存在链接 <code>#data=</code> 中，不上传服务器；打开同一个链接即可查看。</p>
+    </section>
+  </main>
+</body>
+</html>

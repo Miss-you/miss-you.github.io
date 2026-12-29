@@ -8,6 +8,12 @@ lang = "zh"
 欢迎来到 **Yousa Driven Development** 的工具台。这里会陆续放上一些日常开发/写作/排查时常用的小工具。  
 
 <div class="tool-card">
+  <h2>跨时区约时间</h2>
+  <p>默认提供北京、洛杉矶、纽约时区快捷切换，在 08:00–22:00（30 分钟一格）选好可用时间段后生成分享链接；朋友打开选好自己的时区和时间，自动匹配双方都合适的时间。纯前端本地运行。</p>
+  <p><a class="cursor-btn" href="/tools/timezone-meet/">开始约时间 ↗</a></p>
+</div>
+
+<div class="tool-card">
   <h2>职场作战风格测试 · 陆军还是海军？</h2>
   <p>12 道打工人都遇过的真实两难局，没有标准答案。2 分钟测出你更适合守大盘（陆军）还是闯新坑（海军），顺便看看换个业务阶段最容易在哪翻车。纯本地算分，支持保存 PNG 分享卡。</p>
   <p><a class="cursor-btn" href="/tools/workstyle-quiz/">开始测测 ↗</a></p>
