@@ -10,6 +10,7 @@ import {
   TIME_PRESETS,
   MAX_COMPARE_TIMEZONES,
   isValidTimeZone,
+  isNonexistentLocalSlot,
   getTimeZoneShortCode,
   formatAxisComparison,
   localToUtcSlot,
@@ -113,12 +114,31 @@ test('encodeHash and decodeHash round-trip initiator and guest payloads', () => 
   assert.deepEqual(decoded.guestSlots, [slot2]);
 });
 
-test('decodeHash handles invalid or empty hashes gracefully', () => {
+test('decodeHash handles invalid, non-base36, and unsafe integer hashes gracefully', () => {
   assert.equal(decodeHash(''), null);
   assert.equal(decodeHash('#data=garbage'), null);
   assert.equal(decodeHash('#data=v1.Invalid_TZ.1-2'), null);
+  // Crafted unsafe integer (> MAX_SAFE_INTEGER) must be rejected, not loop forever
+  assert.equal(decodeHash('#data=v1.UTC.2gosa7pa2gvg-2gosa7pa2gvi'), null);
+  // Trailing non-base36 garbage must be rejected
+  assert.equal(decodeHash('#data=v1.UTC.1-2foo'), null);
   assert.equal(isValidTimeZone('Asia/Shanghai'), true);
   assert.equal(isValidTimeZone('Mars/Olympus'), false);
+});
+
+test('isNonexistentLocalSlot detects DST spring-forward gap', () => {
+  // 2027-03-14 02:00 does not exist in America/Los_Angeles
+  assert.equal(isNonexistentLocalSlot('2027-03-14', 2 * 60, 'America/Los_Angeles'), true);
+  assert.equal(isNonexistentLocalSlot('2027-03-14', 3 * 60, 'America/Los_Angeles'), false);
+  assert.equal(isNonexistentLocalSlot('2027-01-01', 2 * 60, 'Asia/Shanghai'), false);
+});
+
+test('formatUtcSlotRange handles single-day midnight and multi-day midnight accurately', () => {
+  // Single day 00:00-24:00
+  const jan1 = localToUtcSlot('2027-01-01', 0, 'Asia/Shanghai');
+  assert.equal(formatUtcSlotRange([jan1, jan1 + 48], 'Asia/Shanghai'), '2027-01-01 00:00–24:00');
+  // Two full days Jan 1 00:00 - Jan 3 00:00 (must NOT print Jan 3 24:00)
+  assert.equal(formatUtcSlotRange([jan1, jan1 + 96], 'Asia/Shanghai'), '2027-01-01 00:00 – 2027-01-03 00:00');
 });
 
 test('computeOverlap returns sorted intersection slots and merged ranges', () => {
@@ -130,7 +150,7 @@ test('computeOverlap returns sorted intersection slots and merged ranges', () =>
   ]);
 });
 
-test('groupRangesByLocalDate splits ranges across midnight and detects out-of-window slots', () => {
+test('groupRangesByLocalDate splits ranges across midnight', () => {
   // 2027-01-01 23:00 to 2027-01-02 01:00 in Asia/Shanghai (4 half-hour slots)
   const start = localToUtcSlot('2027-01-01', 23 * 60, 'Asia/Shanghai');
   const grouped = groupRangesByLocalDate([[start, start + 4]], 'Asia/Shanghai');
@@ -141,7 +161,6 @@ test('groupRangesByLocalDate splits ranges across midnight and detects out-of-wi
   assert.equal(grouped.days[1].dateStr, '2027-01-02');
   assert.equal(grouped.days[1].ranges[0].startMinute, 0);
   assert.equal(grouped.days[1].ranges[0].endMinute, 60);
-  assert.equal(grouped.hasOffWindow, false);
 });
 
 test('formatUtcSlotRange and formatMatchSummary show both timezones', () => {

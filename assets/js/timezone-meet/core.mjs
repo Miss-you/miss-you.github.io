@@ -234,16 +234,24 @@ function encodeRanges(ranges) {
     .join(',');
 }
 
+const MAX_DECODED_RANGES = 200;
+const MAX_SLOT_INDEX = 10_000_000; // Well past year 2500
+const BASE36_RE = /^[0-9a-z]+$/i;
+
 function decodeRanges(raw) {
   if (!raw) return [];
+  const tokens = raw.split(',');
+  if (tokens.length > MAX_DECODED_RANGES) return null;
   const ranges = [];
-  for (const token of raw.split(',')) {
+  for (const token of tokens) {
     const parts = token.split('-');
     if (parts.length !== 2) return null;
+    if (!BASE36_RE.test(parts[0]) || !BASE36_RE.test(parts[1])) return null;
     const start = parseInt(parts[0], 36);
     const end = parseInt(parts[1], 36);
-    if (!Number.isInteger(start) || !Number.isInteger(end) || end <= start) return null;
-    // Guard against abusive URL payloads expanding millions of slots.
+    if (!Number.isSafeInteger(start) || !Number.isSafeInteger(end)) return null;
+    if (start < 0 || end <= start || end > MAX_SLOT_INDEX) return null;
+    // Guard against abusive URL payloads expanding huge slot counts.
     if (end - start > 48 * 62) return null;
     ranges.push([start, end]);
   }
@@ -325,13 +333,9 @@ export function computeOverlap(slotsA, slotsB) {
 export function groupRangesByLocalDate(ranges, timeZone) {
   const slots = expandRangesToSlots(ranges);
   const byDate = new Map();
-  let hasOffWindow = false;
 
   for (const slot of slots) {
     const local = utcSlotToLocal(slot, timeZone);
-    if (local.minuteOfDay < DAY_START_MINUTE || local.minuteOfDay >= DAY_END_MINUTE) {
-      hasOffWindow = true;
-    }
     let list = byDate.get(local.dateStr);
     if (!list) {
       list = [];
@@ -356,18 +360,25 @@ export function groupRangesByLocalDate(ranges, timeZone) {
       return { dateStr, ranges: dayRanges };
     });
 
-  return { days, hasOffWindow };
+  return { days };
+}
+
+export function isNonexistentLocalSlot(dateStr, minuteOfDay, timeZone) {
+  const slot = localToUtcSlot(dateStr, minuteOfDay, timeZone);
+  const back = utcSlotToLocal(slot, timeZone);
+  return back.dateStr !== dateStr || back.minuteOfDay !== minuteOfDay;
 }
 
 export function formatUtcSlotRange([startSlot, endSlot], timeZone) {
   const start = utcSlotToLocal(startSlot, timeZone);
   const end = utcSlotToLocal(endSlot, timeZone);
   const startTime = formatMinuteOfDay(start.minuteOfDay);
-  const endTime = formatMinuteOfDay(end.minuteOfDay === 0 && end.dateStr !== start.dateStr ? 24 * 60 : end.minuteOfDay);
-  if (start.dateStr === end.dateStr || (end.minuteOfDay === 0 && isNextDay(start.dateStr, end.dateStr))) {
+  const endsAtNextMidnight = end.minuteOfDay === 0 && isNextDay(start.dateStr, end.dateStr);
+  if (start.dateStr === end.dateStr || endsAtNextMidnight) {
+    const endTime = endsAtNextMidnight ? '24:00' : formatMinuteOfDay(end.minuteOfDay);
     return `${start.dateStr} ${startTime}–${endTime}`;
   }
-  return `${start.dateStr} ${startTime} – ${end.dateStr} ${endTime}`;
+  return `${start.dateStr} ${startTime} – ${end.dateStr} ${formatMinuteOfDay(end.minuteOfDay)}`;
 }
 
 function isNextDay(a, b) {

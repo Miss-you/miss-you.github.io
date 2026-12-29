@@ -487,16 +487,6 @@ input:focus-visible {
 }
 .tzm-date-chip button:hover { color: var(--accent); }
 
-.tzm-off-window {
-  margin-top: 12px;
-  padding: 10px 12px;
-  border-radius: var(--radius-md);
-  border: 1px dashed var(--amber-border);
-  background: var(--amber-soft);
-  color: var(--amber-text);
-  font-size: 13px;
-}
-
 /* Guest quick-respond candidates */
 .tzm-candidates {
   margin-bottom: 14px;
@@ -717,6 +707,7 @@ input:focus-visible {
 }
 
 .tzm-grid-scroll {
+  position: relative;
   overflow: auto;
   max-height: 440px;
   border: 1px solid var(--border);
@@ -725,7 +716,8 @@ input:focus-visible {
 }
 
 .tzm-grid {
-  width: 100%;
+  min-width: 100%;
+  width: max-content;
   border-collapse: separate;
   border-spacing: 0;
   table-layout: fixed;
@@ -743,6 +735,7 @@ input:focus-visible {
   padding: 8px 6px;
   font-size: 12px;
   font-weight: 600;
+  width: 104px;
   min-width: 96px;
   text-align: center;
   font-variant-numeric: tabular-nums;
@@ -901,6 +894,13 @@ input:focus-visible {
   opacity: 0.5;
 }
 
+.tzm-slot-btn:disabled {
+  cursor: not-allowed;
+  color: var(--muted);
+  background: var(--subtle);
+  opacity: 0.55;
+}
+
 .tzm-range-remove {
   border: 0;
   background: transparent;
@@ -1046,6 +1046,7 @@ input:focus-visible {
   }
 
   .tzm-grid th {
+    width: 88px;
     min-width: 84px;
   }
 

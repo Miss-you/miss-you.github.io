@@ -7,6 +7,7 @@ import {
   DAY_START_MINUTE,
   DAY_END_MINUTE,
   isValidTimeZone,
+  isNonexistentLocalSlot,
   getTimeZoneLabel,
   getTimeZoneShortCode,
   getTimeZoneOffsetText,
@@ -191,8 +192,7 @@ async function copyText(text, successMsg) {
   } catch {
     const tmp = document.createElement('textarea');
     tmp.value = text;
-    tmp.style.position = 'fixed';
-    tmp.style.opacity = '0';
+    tmp.className = 'sr-only';
     document.body.appendChild(tmp);
     tmp.select();
     try {
@@ -809,11 +809,20 @@ function renderSlotGrid() {
     state.selectedDates.forEach((dateStr, colIndex) => {
       const td = document.createElement('td');
       const slot = localToUtcSlot(dateStr, min, tz);
+      const nonexistent = isNonexistentLocalSlot(dateStr, min, tz);
       const btn = document.createElement('button');
       btn.type = 'button';
       btn.className = 'tzm-slot-btn';
       btn.dataset.slot = String(slot);
       btn.setAttribute('aria-label', `${dateStr} ${formatMinuteOfDay(min)}–${formatMinuteOfDay(min + SLOT_MINUTES)}`);
+      if (nonexistent) {
+        btn.disabled = true;
+        btn.textContent = '夏令时';
+        btn.title = '夏令时切换，此时段在当地不存在';
+        td.appendChild(btn);
+        tr.appendChild(td);
+        return;
+      }
       updateSlotButtonVisual(btn, slot, currentRow, colIndex);
       state.buttonMap.set(`${currentRow}:${colIndex}`, { btn, slot });
 
