@@ -220,6 +220,7 @@
 ## Tools
 
 - [Tools · 常用小工具](https://yousali.me/tools/): 本地文本对比、Unix 时间戳转换等常用小工具。
+- [跨时区约时间](https://yousali.me/tools/timezone-meet/): 选择你的时区和方便的时间段（默认北京、洛杉矶、纽约，30 分钟一格），生成链接发给朋友，对方选好自己的时区和时间后自动匹配双方共同可用时段。
 - [文本对比](https://yousali.me/tools/text-diff/): 本地比较与编辑文本、代码和数据，支持逐字高亮、合并、文件导入和报告导出。
 - [职场作战风格测试](https://yousali.me/tools/workstyle-quiz/): 12 道没有标准答案的互联网职场情境题，从业务阶段、风险偏好、协作方式和精力分配四个维度，测出你更适合守大盘还是闯新坑。
 
