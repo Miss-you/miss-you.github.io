@@ -25,6 +25,8 @@ import {
   formatUtcSlotRange,
   formatWeekdayShort,
   formatMatchSummary,
+  buildGoogleCalendarUrl,
+  buildIcsContent,
   getCalendarGrid,
   shiftMonth,
 } from './core.mjs';
@@ -370,9 +372,12 @@ function renderTimezones() {
   addPh.textContent = canAddMore ? '+ 添加对照时区…' : `已满 ${MAX_COMPARE_TIMEZONES} 个`;
   ui.compareAddSelect.appendChild(addPh);
   if (canAddMore) {
-    const candidates = [...DEFAULT_TIMEZONES, ...EXTRA_TIMEZONES]
-      .filter((z) => z.id !== current && !state.compareTzs.includes(z.id));
-    for (const z of candidates) {
+    const candidates = [...DEFAULT_TIMEZONES, ...EXTRA_TIMEZONES];
+    if (browserTz && !candidates.some((z) => z.id === browserTz)) {
+      candidates.unshift({ id: browserTz, label: `本地 (${browserTz})` });
+    }
+    const filtered = candidates.filter((z) => z.id !== current && !state.compareTzs.includes(z.id));
+    for (const z of filtered) {
       const opt = document.createElement('option');
       opt.value = z.id;
       opt.textContent = `${z.label} (${getTimeZoneOffsetText(z.id, refMs)})`;
@@ -588,6 +593,40 @@ function renderQuickBar() {
   }
 }
 
+function ensureDatesVisibleForSlots(slots, tz) {
+  let changed = false;
+  const set = new Set(state.selectedDates);
+  for (const s of slots) {
+    const d = utcSlotToLocal(s, tz).dateStr;
+    if (!set.has(d)) {
+      set.add(d);
+      changed = true;
+    }
+  }
+  if (changed) {
+    state.selectedDates = Array.from(set).sort();
+  }
+  return changed;
+}
+
+function downloadIcsFile(range) {
+  const ics = buildIcsContent(range, {
+    title: '跨时区约定会议',
+    initiatorTz: state.initiatorTz,
+    guestTz: state.guestTz,
+  });
+  const blob = new Blob([ics], { type: 'text/calendar;charset=utf-8' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `timezone-meet-${range[0]}.ics`;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+  setFeedback('已生成并下载 .ics 日历文件。');
+}
+
 function renderGuestCandidates() {
   if (state.mode !== 'guest') return;
   const initRanges = mergeSlotsToRanges(Array.from(state.initiatorSlots));
@@ -628,13 +667,23 @@ function renderGuestCandidates() {
     btn.setAttribute('aria-pressed', String(rangeAccepted));
     btn.textContent = rangeAccepted ? '✓ 已选中' : '我也行';
     btn.addEventListener('click', () => {
+      const added = [];
       for (let s = start; s < end; s += 1) {
         if (rangeAccepted) state.guestSlots.delete(s);
-        else state.guestSlots.add(s);
+        else {
+          state.guestSlots.add(s);
+          added.push(s);
+        }
       }
+      const datesRestored = added.length > 0 && ensureDatesVisibleForSlots(added, state.guestTz);
       renderCalendar();
       renderGuestCandidates();
-      refreshAllGridButtons();
+      if (datesRestored) {
+        renderQuickBar();
+        renderSlotGrid();
+      } else {
+        refreshAllGridButtons();
+      }
       renderResults();
     });
 
@@ -978,7 +1027,28 @@ function renderResults() {
       body.className = 'tzm-summary-body';
       body.append(primary, secondary);
 
-      item.append(body, meta);
+      const exportRow = document.createElement('div');
+      exportRow.className = 'tzm-export-actions';
+
+      const gcalLink = document.createElement('a');
+      gcalLink.className = 'tzm-cal-export-link';
+      gcalLink.href = buildGoogleCalendarUrl(r, {
+        title: '跨时区约定会议',
+        initiatorTz: state.initiatorTz,
+        guestTz: state.guestTz,
+      });
+      gcalLink.target = '_blank';
+      gcalLink.rel = 'noopener noreferrer';
+      gcalLink.textContent = '添加到 Google 日历 ↗';
+
+      const icsBtn = document.createElement('button');
+      icsBtn.type = 'button';
+      icsBtn.className = 'tzm-cal-export-btn';
+      icsBtn.textContent = '下载 .ics';
+      icsBtn.addEventListener('click', () => downloadIcsFile(r));
+
+      exportRow.append(gcalLink, icsBtn);
+      item.append(body, meta, exportRow);
       ui.matchSummary.appendChild(item);
     }
 
@@ -1045,14 +1115,21 @@ function bindEvents() {
   ui.btnAcceptAll.addEventListener('click', () => {
     const initArr = Array.from(state.initiatorSlots);
     const allAccepted = initArr.length > 0 && initArr.every((s) => state.guestSlots.has(s));
+    let datesRestored = false;
     if (allAccepted) {
       for (const s of initArr) state.guestSlots.delete(s);
     } else {
       for (const s of initArr) state.guestSlots.add(s);
+      datesRestored = ensureDatesVisibleForSlots(initArr, state.guestTz);
     }
     renderCalendar();
     renderGuestCandidates();
-    refreshAllGridButtons();
+    if (datesRestored) {
+      renderQuickBar();
+      renderSlotGrid();
+    } else {
+      refreshAllGridButtons();
+    }
     renderResults();
   });
 

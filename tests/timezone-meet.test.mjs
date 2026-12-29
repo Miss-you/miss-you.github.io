@@ -24,6 +24,9 @@ import {
   groupRangesByLocalDate,
   formatUtcSlotRange,
   formatMatchSummary,
+  formatIcsUtcStamp,
+  buildGoogleCalendarUrl,
+  buildIcsContent,
   getCalendarGrid,
 } from '../assets/js/timezone-meet/core.mjs';
 
@@ -126,14 +129,44 @@ test('decodeHash handles invalid, non-base36, and unsafe integer hashes graceful
   assert.equal(isValidTimeZone('Mars/Olympus'), false);
 });
 
-test('isNonexistentLocalSlot detects DST spring-forward gap', () => {
+test('isNonexistentLocalSlot detects DST spring-forward gap without disabling :45 offset zones', () => {
   // 2027-03-14 02:00 does not exist in America/Los_Angeles
   assert.equal(isNonexistentLocalSlot('2027-03-14', 2 * 60, 'America/Los_Angeles'), true);
   assert.equal(isNonexistentLocalSlot('2027-03-14', 3 * 60, 'America/Los_Angeles'), false);
   assert.equal(isNonexistentLocalSlot('2027-01-01', 2 * 60, 'Asia/Shanghai'), false);
+  // Asia/Kathmandu (UTC+5:45) must not be falsely disabled as DST gap
+  assert.equal(isNonexistentLocalSlot('2027-01-01', 9 * 60, 'Asia/Kathmandu'), false);
   // buildSlotsForMinuteRange skips nonexistent 02:00-03:00 slots instead of spilling to 03:00-04:00
   const slots = buildSlotsForMinuteRange(['2027-03-14'], 1 * 60, 3 * 60, 'America/Los_Angeles');
   assert.equal(slots.length, 2); // Only 01:00 and 01:30 PST
+});
+
+test('buildGoogleCalendarUrl and buildIcsContent encode exact UTC instants', () => {
+  // 2027-01-01 09:00-10:00 BJ = 2027-01-01 01:00-02:00 UTC
+  const start = localToUtcSlot('2027-01-01', 9 * 60, 'Asia/Shanghai');
+  const range = [start, start + 2];
+  assert.equal(formatIcsUtcStamp(start * 30 * 60 * 1000), '20270101T010000Z');
+
+  const gcalUrl = buildGoogleCalendarUrl(range, {
+    title: '跨时区讨论',
+    initiatorTz: 'Asia/Shanghai',
+    guestTz: 'America/Los_Angeles',
+  });
+  assert.ok(gcalUrl.startsWith('https://calendar.google.com/calendar/render?'));
+  assert.ok(gcalUrl.includes('dates=20270101T010000Z%2F20270101T020000Z'));
+
+  const ics = buildIcsContent(range, {
+    title: '跨时区讨论',
+    initiatorTz: 'Asia/Shanghai',
+    guestTz: 'America/Los_Angeles',
+    nowMs: Date.UTC(2026, 11, 29, 4, 0, 0),
+  });
+  assert.ok(ics.includes('BEGIN:VCALENDAR\r\n'));
+  assert.ok(ics.includes('DTSTART:20270101T010000Z\r\n'));
+  assert.ok(ics.includes('DTEND:20270101T020000Z\r\n'));
+  assert.ok(ics.includes('DTSTAMP:20261229T040000Z\r\n'));
+  assert.ok(ics.includes('SUMMARY:跨时区讨论\r\n'));
+  assert.ok(ics.includes('END:VCALENDAR\r\n'));
 });
 
 test('formatUtcSlotRange handles single-day midnight and multi-day midnight accurately', () => {
