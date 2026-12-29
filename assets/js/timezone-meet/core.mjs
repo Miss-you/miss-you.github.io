@@ -195,6 +195,7 @@ export function buildSlotsForMinuteRange(dateStrs, startMinute, endMinute, timeZ
   const out = [];
   for (const dateStr of dateStrs) {
     for (let m = start; m < end; m += SLOT_MINUTES) {
+      if (isNonexistentLocalSlot(dateStr, m, timeZone)) continue;
       out.push(localToUtcSlot(dateStr, m, timeZone));
     }
   }

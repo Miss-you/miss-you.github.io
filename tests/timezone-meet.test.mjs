@@ -131,6 +131,9 @@ test('isNonexistentLocalSlot detects DST spring-forward gap', () => {
   assert.equal(isNonexistentLocalSlot('2027-03-14', 2 * 60, 'America/Los_Angeles'), true);
   assert.equal(isNonexistentLocalSlot('2027-03-14', 3 * 60, 'America/Los_Angeles'), false);
   assert.equal(isNonexistentLocalSlot('2027-01-01', 2 * 60, 'Asia/Shanghai'), false);
+  // buildSlotsForMinuteRange skips nonexistent 02:00-03:00 slots instead of spilling to 03:00-04:00
+  const slots = buildSlotsForMinuteRange(['2027-03-14'], 1 * 60, 3 * 60, 'America/Los_Angeles');
+  assert.equal(slots.length, 2); // Only 01:00 and 01:30 PST
 });
 
 test('formatUtcSlotRange handles single-day midnight and multi-day midnight accurately', () => {

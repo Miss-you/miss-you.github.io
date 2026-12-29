@@ -773,8 +773,6 @@ input:focus-visible {
 }
 
 .tzm-grid tbody th.tzm-compare-cell {
-  position: sticky;
-  z-index: 1;
   width: 66px;
   min-width: 66px;
   background: var(--subtle);

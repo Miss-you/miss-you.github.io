@@ -429,6 +429,20 @@ function getDatesWithSelectedSlots() {
   return set;
 }
 
+function removeSelectedDate(dateStr) {
+  state.selectedDates = state.selectedDates.filter((d) => d !== dateStr);
+  const tz = activeTz();
+  const target = activeSlots();
+  for (const s of Array.from(target)) {
+    if (utcSlotToLocal(s, tz).dateStr === dateStr) target.delete(s);
+  }
+  renderCalendar();
+  renderQuickBar();
+  renderGuestCandidates();
+  renderSlotGrid();
+  renderResults();
+}
+
 function renderCalendar() {
   ui.calMonthLabel.textContent = `${state.viewYear} 年 ${state.viewMonth} 月`;
   const grid = getCalendarGrid(state.viewYear, state.viewMonth);
@@ -460,13 +474,13 @@ function renderCalendar() {
 
     btn.addEventListener('click', () => {
       if (selectedSet.has(dateStr)) {
-        state.selectedDates = state.selectedDates.filter((d) => d !== dateStr);
+        removeSelectedDate(dateStr);
       } else {
         state.selectedDates = [...state.selectedDates, dateStr].sort();
+        renderCalendar();
+        renderQuickBar();
+        renderSlotGrid();
       }
-      renderCalendar();
-      renderQuickBar();
-      renderSlotGrid();
     });
     ui.calGrid.appendChild(btn);
   }
@@ -481,12 +495,7 @@ function renderCalendar() {
     remove.type = 'button';
     remove.setAttribute('aria-label', `移除 ${d}`);
     remove.textContent = '×';
-    remove.addEventListener('click', () => {
-      state.selectedDates = state.selectedDates.filter((x) => x !== d);
-      renderCalendar();
-      renderQuickBar();
-      renderSlotGrid();
-    });
+    remove.addEventListener('click', () => removeSelectedDate(d));
     chip.append(label, remove);
     ui.selectedDates.appendChild(chip);
   }
@@ -1076,6 +1085,13 @@ function bindEvents() {
   });
 
   window.addEventListener('pointercancel', () => {
+    if (state.drag) {
+      state.drag = null;
+      refreshAllGridButtons();
+    }
+  });
+
+  window.addEventListener('blur', () => {
     if (state.drag) {
       state.drag = null;
       refreshAllGridButtons();
