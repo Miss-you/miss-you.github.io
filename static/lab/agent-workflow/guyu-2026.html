@@ -1,0 +1,520 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<title>后来呢？和谷雨聊 2026 · Yousa Lab</title>
+<meta name="description" content="同样拿着手机，哪一步变了？如果 AI 自带这些功能，你会留下什么？AI 在进步，你学会了什么？">
+<style>:root{
+ --page:#faf7ee;--ink:#1c302e;--soft:#4e605c;--rule:#cfcdbf;--warm:#ab4529;--salmon:#d66d49;
+ --sans:"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+ --song:"Songti SC","STSong","Noto Serif CJK SC","SimSun",serif;
+ --pad:clamp(25px,5vw,118px);
+ color-scheme:light;
+ background:var(--page);font:16px/1.55 var(--sans);color:var(--ink);
+}
+*{box-sizing:border-box}
+body{margin:0;-webkit-text-size-adjust:100%;-webkit-font-smoothing:antialiased}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;min-height:42px;cursor:pointer;touch-action:manipulation}
+button:focus-visible{outline:3px solid var(--warm);outline-offset:4px}
+[hidden]{display:none!important}
+figure,h1,p,blockquote{margin:0}
+body.blacked{overflow:hidden}
+.wrap{min-height:100vh;min-height:100svh;display:grid;grid-template-rows:auto 1fr auto;padding-inline:var(--pad)}
+header,footer,nav,.brand,.tools,.actions,figcaption,.byline{display:flex;align-items:center}
+header,footer{justify-content:space-between;position:relative;flex-wrap:wrap;gap:8px 20px}
+header{min-height:clamp(88px,11svh,142px);padding-block:15px;border-bottom:1px solid var(--rule)}
+.brand{gap:10px;white-space:nowrap}
+.mark{color:var(--warm);width:clamp(27px,2.65vw,54px);height:auto}
+.brand b{letter-spacing:.02em;font-size:clamp(21px,1.85vw,38px);font-weight:670}
+.brand span{border-left:1px solid var(--rule);font-size:clamp(15px,1.14vw,24px);color:var(--soft);padding-left:20px;line-height:1.18;letter-spacing:.08em}
+nav{gap:clamp(20px,2.75vw,65px)}
+nav button,.now{font-size:clamp(15px,1.16vw,24px);letter-spacing:.09em;color:var(--soft)}
+nav button{position:relative;padding-inline:3px}
+nav button[aria-pressed=true]{font-weight:650;color:var(--warm)}
+nav button[aria-pressed=true]::after{content:"";height:2px;position:absolute;left:2px;right:2px;bottom:2px;background:currentColor}
+.now{position:absolute;right:0;color:var(--soft);visibility:hidden;letter-spacing:.06em;pointer-events:none}
+main{display:grid;justify-items:center;align-items:center;width:100%;min-width:0;padding:clamp(34px,6svh,100px) 0}
+.content{width:100%;display:grid;justify-items:center;align-content:center}
+.speech{width:min(100%,79vw);margin:0 auto clamp(52px,10svh,140px)}
+.byline{justify-content:center;font-size:clamp(16px,1.28vw,32px);line-height:1.4;letter-spacing:.08em;color:var(--soft);text-align:center;font-weight:450}
+.voices{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));position:relative;gap:clamp(56px,8vw,192px);margin-top:clamp(24px,4.5svh,74px)}
+figure{position:relative;isolation:isolate;width:100%;text-align:left}
+figcaption{font-size:clamp(18px,1.47vw,32px);line-height:1.4;color:var(--warm);margin:0 0 clamp(13px,2.3svh,36px);position:relative;gap:12px;font-weight:610;letter-spacing:.055em;font-variant-numeric:tabular-nums}
+figcaption span{color:var(--soft);font-size:.87em;font-weight:450;letter-spacing:.04em;line-height:1.15}
+figcaption:before{content:"";height:10px;width:10px;border-radius:50%;background:currentColor}
+figcaption:after{content:"";height:1px;background:var(--rule);flex:1;margin-left:3px}
+blockquote{font-family:var(--song);font-weight:560;line-height:1.58;font-size:clamp(27px,min(2.54vw,5.1svh),64px);letter-spacing:.015em;color:var(--ink);text-wrap:pretty;word-break:normal;overflow-wrap:break-word}
+blockquote.direct{text-indent:-.48em}
+blockquote.paraphrase{font-family:var(--sans);font-size:clamp(24px,min(2.13vw,4.55svh),50px);line-height:1.65;font-weight:460}
+h1{font-size:clamp(42px,min(4.95vw,9.3svh),125px);letter-spacing:-.025em;line-height:1.33;font-weight:675;text-align:center;padding-bottom:.16em}
+h1 span{display:inline-block}
+.last{position:relative;color:var(--warm)}
+.brush{position:absolute;left:0;bottom:-.06em;width:94%;height:.24em;color:var(--salmon);fill:currentColor;stroke:currentColor;pointer-events:none}
+[data-topic="1"] h1{font-size:clamp(37px,min(4.12vw,8.1svh),108px)}
+.one{max-width:63vw}
+.one .voices{grid-template-columns:minmax(0,1fr);gap:0}
+.one figure{text-align:center}
+.one figcaption{justify-content:center}
+.one figcaption:before{width:auto;height:1px;background:var(--rule);flex:1;border-radius:0;margin-right:4px}
+.one blockquote{font-size:clamp(30px,min(2.85vw,5.3svh),68px);line-height:1.65;text-indent:0}
+[data-topic="2"][data-view="follow"] .one blockquote{font-size:clamp(25px,min(2.4vw,4.3svh),52px)}
+[data-layout="bare"] h1{font-size:clamp(55px,min(6.35vw,12svh),170px);line-height:1.38}
+[data-layout="bare"] h1 span{display:block}
+[data-layout="bare"] .last{width:fit-content;margin:0 auto}
+[data-layout="bare"] h1 .brush{width:92%;left:1%}
+.intro{font-size:clamp(24px,2.25vw,46px);color:var(--soft);letter-spacing:.14em;margin-bottom:clamp(21px,4svh,55px);font-weight:490}
+.aside{margin-top:clamp(34px,6svh,94px);font-size:clamp(21px,1.93vw,41px);color:var(--soft)}
+footer{min-height:clamp(76px,10svh,130px);color:var(--soft);padding-bottom:10px}
+.tools,.actions{gap:clamp(15px,2vw,45px)}
+footer button{font-size:clamp(14px,1.06vw,21px);position:relative;letter-spacing:.03em}
+footer button[aria-pressed=true],button:hover{color:var(--warm)}
+footer button[aria-pressed=true]{font-weight:650;text-decoration:underline;text-underline-offset:5px}
+.split{height:16px;width:1px;background:var(--rule)}
+.actions{gap:5px}
+.actions button{width:44px;display:grid;place-items:center}
+.actions svg{stroke:currentColor;stroke-linecap:round;stroke-linejoin:round;fill:none;stroke-width:1.6;width:22px}
+#shade{position:fixed;inset:0;width:100%;height:100%;border:0;outline:0;background:#000;z-index:30;cursor:none}
+#toast{position:fixed;left:50%;bottom:50px;transform:translateX(-50%);padding:10px 18px;color:var(--page);background:var(--ink);border-radius:7px;font-size:15px;text-align:center}
+nav,footer,.now{transition:opacity .18s ease}
+.quiet:not(.keynav){cursor:none}
+.quiet:not(.keynav) :is(nav,footer){opacity:0;pointer-events:none}
+.quiet:not(.keynav) nav+.now{visibility:visible}
+.blacked .wrap{visibility:hidden}
+@media (min-width:850px) and (max-aspect-ratio:19/16){
+ .speech{width:92%}
+ .voices{gap:6vw}
+ blockquote{font-size:3.05vw}
+ .one{max-width:74vw}
+ [data-layout=bare] h1{font-size:7vw}
+}
+@media(min-width:801px) and (max-height:665px){
+ header{min-height:58px;padding:8px 0}
+ footer{min-height:52px;padding-bottom:3px}
+ main{padding:20px 0}
+ .speech{margin-bottom:6.8svh}
+ .voices{margin-top:4svh}
+ figcaption{margin-bottom:2.5svh}
+}
+@media(max-width:800px){
+ :root{--pad:6.4vw}
+ header{min-height:77px;padding-block:14px}
+ .brand b{font-size:20px}
+ .brand span{font-size:14px;padding-left:13px}
+ .brand{gap:8px}
+ nav{gap:16px}
+ main{padding:40px 0}
+ .speech,.one{width:100%;max-width:none;margin-bottom:clamp(38px,6.9svh,80px)}
+ .voices{gap:5vw}
+ figcaption{font-size:17px}
+ .byline{font-size:16px}
+ blockquote{font-size:clamp(24px,3.25vw,28px)}
+ h1,[data-topic="1"] h1{font-size:5.65vw}
+ [data-layout="bare"] h1{font-size:7.3vw}
+ footer{min-height:69px;gap:4px}
+ .tools{gap:16px}
+}
+@media(max-width:680px){
+ .brand span{display:none}
+ .voices{grid-template-columns:1fr;gap:clamp(20px,4.3svh,40px);margin-top:22px}
+ figcaption{margin-bottom:8px;font-size:16px;gap:8px}
+ figcaption:before{width:7px;height:7px}
+ main{padding:32px 0}
+ blockquote,blockquote.paraphrase{font-size:clamp(22px,5.6vw,29px);line-height:1.48}
+ blockquote.direct{text-indent:-.38em}
+ .byline{justify-content:flex-start;text-align:left;font-size:14px;line-height:1.5;letter-spacing:.04em}
+ .one .byline{justify-content:center}
+ .one blockquote{font-size:clamp(23px,6vw,32px)}
+ .speech{margin-bottom:clamp(31px,5.6svh,65px)}
+ h1,[data-topic="1"] h1{font-size:clamp(28px,8.2vw,45px);line-height:1.36}
+ [data-layout="bare"] h1{font-size:clamp(30px,8.7vw,48px)}
+ [data-topic="1"][data-view="intro"] h1{font-size:min(7.85vw,46px)}
+ h1 span{display:block;margin-inline:auto;width:fit-content}
+ .aside{font-size:18px}
+ .tools{gap:clamp(10px,3vw,22px)}
+ footer button{font-size:14px}
+ .actions{gap:0}
+ .actions button{width:35px}
+ .actions svg{width:19px}
+ .split{display:none}
+ footer{min-height:67px;padding-bottom:max(9px,env(safe-area-inset-bottom))}
+ .now{font-size:14px}
+}
+@media(max-width:445px){
+ :root{--pad:5.6vw}
+ .actions #full{display:none}
+ .tools{gap:3.7vw}
+ header{min-height:65px;padding:9px 0}
+ .brand{gap:7px}
+ .brand b{font-size:19px}
+ .mark{width:23px}
+ nav{gap:10px}
+ nav button{font-size:14px;min-height:44px;letter-spacing:.03em}
+ .tools button{font-size:clamp(12px,3.56vw,15px);min-height:44px}
+ .actions button{min-width:35px}
+ .now{font-size:13px}
+}
+@media(max-width:375px){
+ .tools{gap:3vw}
+ main{padding:24px 0}
+ footer{min-height:60px}
+ .now{letter-spacing:0}
+}
+@media(pointer:coarse){
+ nav button,footer button{min-height:44px;min-width:44px}
+ .quiet nav,.quiet footer{opacity:1!important;pointer-events:auto!important}
+ .quiet nav+.now{visibility:hidden!important}
+}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+
+.speech:not(.one){width:82vw}
+.speech:not(.one) .voices{gap:6.6vw}
+.speech:not(.one) blockquote.direct{font-size:clamp(23px,min(2.38vw,5svh),63px)}
+.speech:not(.one) blockquote.paraphrase{font-size:clamp(20px,min(2.17vw,4.7svh),55px)}
+.speech:not(.one) figcaption{gap:10px}
+.speech:not(.one) figure:first-child figcaption:after{margin-right:-4.9vw}
+.speech.one figcaption span{font-size:.82em}
+@media(max-width:1020px) and (min-width:681px){
+ .speech:not(.one){width:100%}
+ .speech:not(.one) .voices{gap:4vw}
+ .speech:not(.one) figure:first-child figcaption:after{margin-right:-2vw}
+ .speech:not(.one) blockquote.direct{font-size:2.58vw}
+ .speech:not(.one) blockquote.paraphrase{font-size:2.45vw}
+ .speech:not(.one) figcaption{font-size:15px;gap:7px}
+}
+@media(max-width:680px){
+ .speech:not(.one){width:100%}
+ .speech:not(.one) .voices{gap:clamp(20px,4.3svh,40px)}
+ .speech:not(.one) figure:first-child figcaption:after{margin-right:0}
+ .speech:not(.one) blockquote.direct,.speech:not(.one) blockquote.paraphrase{font-size:clamp(19px,5.5vw,30px)}
+ figcaption{font-size:15px}
+ .one .rhythm,.speech:not(.one) figure:first-child .rhythm{display:none}
+ [data-view="intro"][data-topic="2"] .speech:not(.one) figure:first-child .rhythm{display:initial}
+ .one figcaption:before,.one figcaption:after{min-width:5px}
+ .one figcaption{column-gap:6px;font-size:14px}
+ .speech.one figcaption span{font-size:13px}
+ .speech:not(.one) blockquote.paraphrase .rhythm{display:none}
+}
+@media(max-width:360px){
+  .speech:not(.one) figcaption{gap:6px;font-size:14px}
+  .speech:not(.one) blockquote.direct{font-size:5.36vw}
+  .tools{gap:2.4vw}
+  .tools button{font-size:12px}
+}
+@media(max-height:605px) and (max-width:680px){
+ main{padding:14px 0}
+ .speech:not(.one) .voices{margin-top:16px;gap:14px}
+ .speech:not(.one) blockquote.paraphrase{font-size:clamp(17px,5.2vw,24px)}
+ .speech{margin-bottom:25px}
+ .byline{font-size:13px}
+}
+
+@media (min-width:520px) and (max-height:510px) and (orientation:landscape){
+ :root{--pad:4vw}
+ header,footer{min-height:50px;padding-block:2px}
+ main{padding:8px 0}
+ .speech,.speech.one,.speech:not(.one){width:100%;max-width:none;margin-bottom:5svh}
+ .byline{justify-content:center;font-size:clamp(13px,3.5svh,16px)}
+ .voices,.speech:not(.one) .voices{margin-top:3svh;gap:4vw}
+ .speech:not(.one) .voices{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .speech figcaption,.speech:not(.one) figcaption{gap:6px;margin-bottom:5px;font-size:clamp(13px,3.5svh,16px)}
+ .speech:not(.one) figure:first-child figcaption:after{margin-right:-2vw}
+ .speech:not(.one) blockquote.direct,.speech:not(.one) blockquote.paraphrase{font-size:clamp(15px,min(2.65vw,5svh),25px);line-height:1.43}
+ .speech:not(.one) blockquote .rhythm{display:initial}
+ .one blockquote,[data-topic="2"][data-view="follow"] .one blockquote{font-size:clamp(17px,5.2svh,23px);line-height:1.45}
+ body[data-view][data-layout] h1{font-size:min(4.7vw,8.5svh)}
+ body[data-layout] h1 span{display:inline-block}
+ body[data-view][data-layout=bare] h1{font-size:min(6.9vw,11svh)}
+ body[data-layout=bare] h1 span{display:block}
+ .intro{font-size:18px;margin-bottom:10px}
+ .aside{font-size:17px;margin-top:14px}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+ <header>
+  <div class="brand">
+   <svg class="mark" width="44" height="35" viewBox="0 0 52 40" fill="none" aria-hidden="true"><path d="M7 34c8-5 11-8 12-14-1 1-4 2-6 2a9 9 0 1 1 0-18c6 0 11 4 11 12 0 10-7 18-15 21Z" fill="currentColor"/><path d="M31 34c8-5 11-8 12-14-1 1-4 2-6 2a9 9 0 1 1 0-18c6 0 11 4 11 12 0 10-7 18-15 21Z" fill="currentColor"/></svg>
+   <b>后来呢？</b><span>和谷雨聊 2026</span>
+  </div>
+  <nav aria-label="三条话题"><button data-n="0">放手</button><button data-n="1">积累</button><button data-n="2">成长</button></nav>
+  <span class="now" id="now"></span>
+ </header>
+ <main id="scene" aria-live="polite" aria-atomic="true">
+  <h1>后来呢？和谷雨聊 2026</h1>
+  <noscript>请启用 JavaScript 查看三场对谈。</noscript>
+ </main>
+ <footer id="footer">
+   <div class="tools" aria-label="现场画面">
+    <button id="extra">再问一句</button>
+    <button id="focus">只留问题</button>
+    <span class="split"></span>
+    <button id="join">群友接话</button>
+    <button id="end">收尾</button>
+   </div>
+   <div class="actions">
+    <button id="dim" title="暂时黑屏，按 B 或点击恢复" aria-label="暂时黑屏，按 B 或点击恢复"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.9 13A9 9 0 0 1 11 3.1 9 9 0 1 0 20.9 13Z"/></svg></button>
+    <button id="full" title="全屏 F" aria-label="全屏"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5m6 0h5v5M4 15v5h5m6 0h5v-5"/></svg></button>
+   </div>
+ </footer>
+</div>
+<button id="shade" aria-label="恢复画面" hidden></button>
+<div id="toast" role="status" hidden></div>
+<script type="application/json" id="sourced">
+{
+  "topics": [
+    {
+      "short": "放手",
+      "intro": {
+        "what": "pair",
+        "head": "谷雨的群聊原话节选",
+        "lead": "同样拿着手机，",
+        "accent": "哪一步变了？",
+        "voices": [
+          {
+            "when": "2026-03-01",
+            "body": "只是工作从电脑移动到了手机上",
+            "tag": "谈 Mobile Agent",
+            "cut": 7
+          },
+          {
+            "when": "2026-11-10",
+            "body": "我现在每天就是边走路边派活，派完活之后到公司验收",
+            "tag": "",
+            "cut": 14
+          }
+        ],
+        "aside": ""
+      },
+      "follow": {
+        "what": "single",
+        "head": "群友的原话节选",
+        "lead": "上次掏出手机，",
+        "accent": "你在等什么？",
+        "voices": [
+          {
+            "when": "2026-12-25",
+            "body": "过一会儿就拿起手机看看ai活干完没",
+            "tag": "",
+            "cut": 0
+          }
+        ],
+        "aside": ""
+      }
+    },
+    {
+      "short": "积累",
+      "intro": {
+        "what": "pair",
+        "head": "HappyHerd · 谷雨的群聊原话节选",
+        "lead": "如果 AI 自带这些功能，",
+        "accent": "你会留下什么？",
+        "voices": [
+          {
+            "when": "2026-09-13",
+            "body": "这玩意现在已经没价值了看来",
+            "tag": "看到类似产品",
+            "cut": 0
+          },
+          {
+            "when": "2026-12-03",
+            "body": "我觉得是之前自己的几十倍",
+            "tag": "谈自用效率和产出质量",
+            "cut": 0
+          }
+        ],
+        "aside": ""
+      },
+      "follow": {
+        "what": "pair",
+        "head": "个人知识库 · 两次不同的尝试，按谷雨发言转述",
+        "paraphrase": true,
+        "lead": "换个模型，",
+        "accent": "哪份资料你一定带走？",
+        "voices": [
+          {
+            "when": "2026-12-20",
+            "body": "没读个人知识库，改文档时跳过了已有规则。",
+            "tag": "",
+            "cut": 8
+          },
+          {
+            "when": "2026-12-22",
+            "body": "清掉旧资料后，他自测对话轮次减少，效果没变。",
+            "tag": "",
+            "cut": 7
+          }
+        ],
+        "aside": ""
+      }
+    },
+    {
+      "short": "成长",
+      "intro": {
+        "what": "pair",
+        "head": "谷雨的群聊原话节选",
+        "lead": "AI 在进步，",
+        "accent": "你学会了什么？",
+        "voices": [
+          {
+            "when": "2026-01-20",
+            "body": "干出去100多commit 但是感觉啥也没学到",
+            "tag": "一周的代码提交",
+            "cut": 13
+          },
+          {
+            "when": "2026-06-19",
+            "body": "我觉得好，我才发出去，但就这样压根儿记不住",
+            "tag": "逐字读过的文章",
+            "cut": 11
+          }
+        ],
+        "aside": ""
+      },
+      "follow": {
+        "what": "single",
+        "head": "谷雨的群聊原话节选",
+        "lead": "上次让 AI 挑完错，",
+        "accent": "你改主意了吗？",
+        "voices": [
+          {
+            "when": "2026-10-20",
+            "body": "判断由我自己来做。做完判断之后，再让 AI 给我 critique。",
+            "tag": "先让 AI 列选项和分析",
+            "cut": 9
+          }
+        ],
+        "aside": ""
+      }
+    }
+  ],
+  "open": {
+    "what": "open",
+    "head": "轮到你了",
+    "lead": "哪一段，",
+    "accent": "和你的经历正好相反？",
+    "voices": [],
+    "aside": "或者，你有更好的办法吗？"
+  },
+  "end": {
+    "what": "end",
+    "head": "2027 年",
+    "lead": "你想坚持什么？",
+    "accent": "又想停掉什么？",
+    "voices": [],
+    "aside": ""
+  }
+}
+</script>
+<script>'use strict';
+(()=>{
+ const $=id=>document.getElementById(id);
+ const A=JSON.parse($('sourced').textContent);
+ const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+ const body=document.body;
+ const hashScene=location.hash.slice(1);
+ let state={topic:Math.max(0,['1','2','3'].indexOf(hashScene)),mode:['open','end'].includes(hashScene)?hashScene:'intro',focus:false,dark:false};
+ let delay=0,notice=0;
+ function toast(s){clearTimeout(notice);$('toast').textContent=s;$('toast').hidden=false;notice=setTimeout(()=>$('toast').hidden=true,2400)}
+ const brush='<svg class="brush" viewBox="0 0 340 18" preserveAspectRatio="none" aria-hidden="true"><path d="M4 12 Q156 -1 335 9 Q271 7 184 9 C108 10 63 14 4 15 Z"/><path d="M6 13 C93 8 191 2 334 9" fill="none" stroke-width="2" stroke-linecap="round"/></svg>';
+ const toDate=iso=>Number(iso.substring(5,7))+' 月 '+Number(iso.substring(8,10))+' 日';
+ function quote(v,paraphrase){
+  const open='“', close='”';
+  const bodyText=v.cut?esc(v.body.slice(0,v.cut))+'<br class="rhythm">'+esc(v.body.slice(v.cut)):esc(v.body);
+  return '<figure><figcaption><time datetime="'+v.when+'">'+toDate(v.when)+'</time>'+(v.tag?'<span>'+esc(v.tag)+'</span>':'')+'</figcaption>'+
+   '<blockquote class="'+(paraphrase?'paraphrase':'direct')+'">'+(paraphrase?'':open)+bodyText+(paraphrase?'':close)+'</blockquote></figure>';
+ }
+ function render(){
+  const s=state,t=A.topics[s.topic],v=t[s.mode]||A[s.mode],talk=!!t[s.mode],isQuiet=s.focus||!talk;
+  const para=!!v.paraphrase;
+  body.dataset.layout=isQuiet?'bare':v.what;
+  body.dataset.view=s.mode;
+  body.dataset.topic=s.topic;
+  body.classList.toggle('blacked',s.dark);
+  $('shade').hidden=!s.dark;
+  document.querySelector('.wrap').inert=s.dark;
+  if(s.dark){$('toast').hidden=true;$('shade').focus({preventScroll:true})}
+  const main=$('scene');
+  let content='<div class="content">';
+  if(!isQuiet){
+    content+='<div class="speech '+(v.voices.length===1?'one':'')+'">'+
+      '<div class="byline">'+esc(v.head)+'</div><div class="voices">'+
+      v.voices.map(q=>quote(q,para)).join('')+'</div></div>';
+  }else if(!talk)content+='<div class="intro">'+esc(v.head)+'</div>';
+  content+='<h1><span>'+esc(v.lead)+'</span><span class="last">'+esc(v.accent)+brush+'</span></h1>'+
+     (v.aside?'<p class="aside">'+esc(v.aside)+'</p>':'')+'</div>';
+  main.innerHTML=content;
+  for(const btn of document.querySelectorAll('nav [data-n]'))btn.setAttribute('aria-pressed',String(talk&&Number(btn.dataset.n)===s.topic));
+  $('now').textContent=talk?t.short:s.mode==='open'?'群友接话':'';
+  $('extra').hidden=!talk;$('focus').hidden=!talk;document.querySelector('.split').hidden=!talk;
+  $('extra').textContent=s.mode==='intro'?'再问一句':'回到开场';
+  $('extra').setAttribute('aria-pressed',String(s.mode==='follow'));
+  $('focus').textContent=s.focus?(para?'恢复对照':'展开原话'):'只留问题';
+  $('focus').setAttribute('aria-pressed',String(s.focus));
+  $('join').setAttribute('aria-pressed',String(s.mode==='open'));
+  $('end').setAttribute('aria-pressed',String(s.mode==='end'));
+  if(window.scrollY>0)window.scrollTo(0,0);
+ }
+ function change(ev,v){
+   if(ev==='topic')state={topic:v,mode:'intro',focus:false,dark:false};
+   if(ev==='focus'&&['intro','follow'].includes(state.mode))state.focus=!state.focus;
+   if(ev==='extra'&&['intro','follow'].includes(state.mode)){state.mode=state.mode==='intro'?'follow':'intro';state.focus=false}
+   if(ev==='join'||ev==='end'){state.mode=ev==='join'?'open':'end';state.focus=false}
+   if(ev==='dim')state.dark=!state.dark;
+   render();
+ }
+ const inFullScreen=()=>document.fullscreenElement||document.webkitFullscreenElement;
+ async function full(){
+   try{
+    if(document.fullscreenElement)await document.exitFullscreen();
+    else if(document.webkitFullscreenElement)document.webkitExitFullscreen();
+    else if(document.documentElement.requestFullscreen)await document.documentElement.requestFullscreen();
+    else if(document.documentElement.webkitRequestFullscreen)document.documentElement.webkitRequestFullscreen();
+    else toast('可用浏览器菜单进入全屏');
+   }catch(e){toast('可用浏览器菜单进入全屏')}
+ }
+ function idle(){
+  clearTimeout(delay);
+  if(!state.dark)body.classList.remove('quiet');
+  if(!inFullScreen())return;
+  delay=setTimeout(()=>{if(!(body.classList.contains('keynav')&&document.activeElement?.matches('button:focus-visible'))||state.dark){body.classList.add('quiet')}},4200);
+ }
+ $('full').onclick=full;
+ function onFullScreen(){
+  idle();
+  $('full').setAttribute('aria-label',inFullScreen()?'退出全屏':'全屏');
+ }
+ document.addEventListener('fullscreenchange',onFullScreen);
+ document.addEventListener('webkitfullscreenchange',onFullScreen);
+ $('shade').onclick=()=>{change('dim');idle()};
+ for(const b of document.querySelectorAll('button[data-n]'))b.onclick=()=>change('topic',Number(b.dataset.n));
+ for(const x of ['extra','focus','join','end','dim'])$(x).onclick=()=>change(x);
+ window.addEventListener('pointermove',idle,{passive:true});
+ window.addEventListener('pointerdown',e=>{if(e.pointerType==='touch')idle()},{passive:true});
+ window.addEventListener('keydown',e=>{
+   if(e.metaKey||e.ctrlKey||e.altKey||e.isComposing||e.repeat)return;
+   if(state.dark){
+    if(['b','B',' ','Enter','Escape'].includes(e.key)){e.preventDefault();change('dim');idle()}
+    return;
+  }
+   if(e.key==='Tab'){body.classList.add('keynav');idle();return}
+   const action={'1':()=>change('topic',0),'2':()=>change('topic',1),'3':()=>change('topic',2),
+    'b':()=>change('dim'),'r':()=>change('extra'),'g':()=>change('join'),'e':()=>change('end'),
+    'f':full,' ':()=>change('focus'),
+    'arrowleft':()=>change('topic',Math.max(0,state.topic-1)),
+    'arrowright':()=>change('topic',Math.min(2,state.topic+1))}[e.key.toLowerCase()];
+   if(e.key===' '&&e.target.matches('button:focus-visible')&&body.classList.contains('keynav'))return;
+   if(action){e.preventDefault();body.classList.remove('keynav');action();if(inFullScreen())body.classList.add('quiet')}
+ });
+ window.addEventListener('pointerdown',()=>body.classList.remove('keynav'));
+ if(!document.fullscreenEnabled&&!document.documentElement.webkitRequestFullscreen)$('full').hidden=true;
+ render();
+ idle();
+})();
+
+</script>
+</body>
+</html>
